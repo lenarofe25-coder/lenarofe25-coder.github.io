@@ -21,3 +21,10 @@ est dans [`metro-proxy/`](metro-proxy/). Mise en route : [metro/README.md](metro
 Le dossier [`revisions/`](revisions/) contient mon planner de révision de l’épreuve E6 (BTS SIO SISR) :
 version interactive https://lenarofe25-coder.github.io/revisions/ et PDF A4 paysage imprimable.
 Détails : [revisions/README.md](revisions/README.md).
+
+## Repère, la géographie par Street View
+
+Le dossier [`repere-src/`](repere-src/) contient Repère, une appli React pour apprendre à reconnaître un pays
+grâce aux détails de Street View (balade au joystick, quiz, fiches d’indices, carte de progression).
+La version web est construite dans `repere/` par GitHub Actions : https://lenarofe25-coder.github.io/repere/.
+Clé Google Maps et mise en route : [repere-src/README.md](repere-src/README.md).

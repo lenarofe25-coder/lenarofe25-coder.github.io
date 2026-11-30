@@ -1,0 +1,922 @@
+[
+  {
+    "id": "FR",
+    "iso": "250",
+    "name": "France",
+    "flag": "🇫🇷",
+    "bbox": {
+      "west": -4.8,
+      "south": 42.3,
+      "east": 8.3,
+      "north": 51.1
+    },
+    "cities": [
+      {
+        "name": "Paris",
+        "lat": 48.8566,
+        "lng": 2.3522
+      },
+      {
+        "name": "Lyon",
+        "lat": 45.764,
+        "lng": 4.8357
+      },
+      {
+        "name": "Marseille",
+        "lat": 43.2965,
+        "lng": 5.3698
+      },
+      {
+        "name": "Bordeaux",
+        "lat": 44.8378,
+        "lng": -0.5792
+      },
+      {
+        "name": "Strasbourg",
+        "lat": 48.5734,
+        "lng": 7.7521
+      },
+      {
+        "name": "Toulouse",
+        "lat": 43.6047,
+        "lng": 1.4442
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite, comme dans presque toute l’Europe continentale."
+      },
+      {
+        "category": "plaques",
+        "title": "Bleu des deux côtés",
+        "description": "Format AB-123-CD sur fond blanc : bande bleue UE « F » à gauche et, à droite, une bande bleue avec le logo de la région et le numéro du département."
+      },
+      {
+        "category": "bornes",
+        "title": "Bornes à tête colorée",
+        "description": "Petites bornes blanches au sommet rouge sur les routes nationales, jaune sur les départementales."
+      },
+      {
+        "category": "marquage",
+        "title": "Rives en pointillés",
+        "description": "Marquage entièrement blanc. Sur les routes secondaires, la ligne de rive est souvent discontinue, en tirets courts et serrés."
+      },
+      {
+        "category": "poteaux",
+        "title": "Béton et bois",
+        "description": "Poteaux électriques en béton gris ; en campagne, poteaux en bois pour le téléphone et la basse tension."
+      },
+      {
+        "category": "panneaux",
+        "title": "Bleu = autoroute, vert = grande route",
+        "description": "Directions vers les autoroutes sur fond bleu, vers les grandes routes sur fond vert, routes locales sur fond blanc. Balises de bord de route blanches à bande noire inclinée."
+      },
+      {
+        "category": "langue",
+        "title": "Français",
+        "description": "Alphabet latin avec é, è, ç. Mots fréquents : Rue, Avenue, Boulangerie, Pharmacie, Mairie, Tabac."
+      },
+      {
+        "category": "vegetation",
+        "title": "Très variée",
+        "description": "Bocage et champs au nord, platanes alignés le long des routes, pins et oliviers dans le Midi, montagnes à l’est et au sud."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture très dense",
+        "description": "Presque toutes les routes, y compris les petits chemins de campagne, ont des images ; souvent récentes et nettes."
+      },
+      {
+        "category": "domaine",
+        "title": ".fr",
+        "description": "Sur les enseignes, les camionnettes et les panneaux publicitaires. Numéros de téléphone en 0X XX XX XX XX."
+      }
+    ]
+  },
+  {
+    "id": "ES",
+    "iso": "724",
+    "name": "Espagne",
+    "flag": "🇪🇸",
+    "bbox": {
+      "west": -9.4,
+      "south": 36.0,
+      "east": 3.4,
+      "north": 43.8
+    },
+    "cities": [
+      {
+        "name": "Madrid",
+        "lat": 40.4168,
+        "lng": -3.7038
+      },
+      {
+        "name": "Barcelone",
+        "lat": 41.3874,
+        "lng": 2.1686
+      },
+      {
+        "name": "Séville",
+        "lat": 37.3891,
+        "lng": -5.9845
+      },
+      {
+        "name": "Valence",
+        "lat": 39.4699,
+        "lng": -0.3763
+      },
+      {
+        "name": "Bilbao",
+        "lat": 43.263,
+        "lng": -2.935
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite."
+      },
+      {
+        "category": "plaques",
+        "title": "1234 ABC",
+        "description": "Plaque blanche avec bande bleue UE « E » à gauche, quatre chiffres puis trois consonnes, sans indication de province depuis 2000."
+      },
+      {
+        "category": "bornes",
+        "title": "Points kilométriques",
+        "description": "Petits panneaux rectangulaires réguliers indiquant le numéro de la route et le kilomètre."
+      },
+      {
+        "category": "marquage",
+        "title": "Blanc, larges bas-côtés",
+        "description": "Marquage blanc ; les routes nationales ont souvent un large accotement délimité par une ligne continue."
+      },
+      {
+        "category": "poteaux",
+        "title": "Lignes en campagne",
+        "description": "Poteaux en béton ou en bois le long des routes rurales ; en ville, les câbles passent souvent sur les façades."
+      },
+      {
+        "category": "panneaux",
+        "title": "Numéros de route colorés",
+        "description": "Autovías (A-) et autopistas (AP-) sur fond bleu, routes nationales (N-) sur fond rouge, routes régionales en orange, vert ou jaune selon la communauté autonome."
+      },
+      {
+        "category": "langue",
+        "title": "Espagnol (et langues régionales)",
+        "description": "Ñ, ¿ et ¡. Mots fréquents : Calle, Avenida, Farmacia. Panneaux bilingues en Catalogne, au Pays basque (lettres tx, tz, k) et en Galice."
+      },
+      {
+        "category": "vegetation",
+        "title": "Sèche et ocre",
+        "description": "Plateaux secs et ocres, oliveraies à perte de vue en Andalousie, pins méditerranéens ; le nord-ouest est vert et humide."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture dense",
+        "description": "Bonne couverture des routes ; certaines zones rurales ont des images plus anciennes, moins nettes."
+      },
+      {
+        "category": "domaine",
+        "title": ".es",
+        "description": "Sur les enseignes et les véhicules d’entreprise. Numéros de téléphone à 9 chiffres commençant souvent par 6 ou 9."
+      }
+    ]
+  },
+  {
+    "id": "IT",
+    "iso": "380",
+    "name": "Italie",
+    "flag": "🇮🇹",
+    "bbox": {
+      "west": 6.6,
+      "south": 36.6,
+      "east": 18.6,
+      "north": 47.1
+    },
+    "cities": [
+      {
+        "name": "Rome",
+        "lat": 41.9028,
+        "lng": 12.4964
+      },
+      {
+        "name": "Milan",
+        "lat": 45.4642,
+        "lng": 9.19
+      },
+      {
+        "name": "Naples",
+        "lat": 40.8518,
+        "lng": 14.2681
+      },
+      {
+        "name": "Florence",
+        "lat": 43.7696,
+        "lng": 11.2558
+      },
+      {
+        "name": "Palerme",
+        "lat": 38.1157,
+        "lng": 13.3615
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite."
+      },
+      {
+        "category": "plaques",
+        "title": "Bleu des deux côtés",
+        "description": "Format AB 123 CD : bande bleue UE « I » à gauche et une bande bleue à droite (année d’immatriculation, parfois code de la province)."
+      },
+      {
+        "category": "bornes",
+        "title": "Bornes des routes d’État",
+        "description": "Sur les routes d’État (SS) et provinciales (SP), petites bornes ou plaquettes indiquant le kilomètre."
+      },
+      {
+        "category": "marquage",
+        "title": "Blanc, jaune en travaux",
+        "description": "Marquage blanc ; lignes jaunes provisoires dans les zones de travaux."
+      },
+      {
+        "category": "poteaux",
+        "title": "Béton et métal",
+        "description": "Poteaux en béton ou métalliques ; en ville, câbles et lampadaires souvent fixés aux façades."
+      },
+      {
+        "category": "panneaux",
+        "title": "Vert = autoroute, bleu = grande route",
+        "description": "L’inverse de la France : autoroutes (A) sur fond vert, routes extra-urbaines sur fond bleu. Panneaux touristiques marron."
+      },
+      {
+        "category": "langue",
+        "title": "Italien",
+        "description": "Mots fréquents : Via, Piazza, Comune di, Tabacchi, Farmacia. Mots finissant souvent par une voyelle, accents à et è."
+      },
+      {
+        "category": "vegetation",
+        "title": "Méditerranée et collines",
+        "description": "Cyprès, pins parasols, oliviers et vignes sur les collines ; Alpes et plaine du Pô au nord, maquis sec au sud."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture dense",
+        "description": "Couverture large, y compris les villages perchés et leurs ruelles étroites."
+      },
+      {
+        "category": "domaine",
+        "title": ".it",
+        "description": "Sur les enseignes et les camionnettes. Numéros fixes commençant par 0, mobiles par 3."
+      }
+    ]
+  },
+  {
+    "id": "GB",
+    "iso": "826",
+    "name": "Royaume-Uni",
+    "flag": "🇬🇧",
+    "bbox": {
+      "west": -8.2,
+      "south": 49.9,
+      "east": 1.8,
+      "north": 58.7
+    },
+    "cities": [
+      {
+        "name": "Londres",
+        "lat": 51.5072,
+        "lng": -0.1276
+      },
+      {
+        "name": "Manchester",
+        "lat": 53.4808,
+        "lng": -2.2426
+      },
+      {
+        "name": "Édimbourg",
+        "lat": 55.9533,
+        "lng": -3.1883
+      },
+      {
+        "name": "Cardiff",
+        "lat": 51.4816,
+        "lng": -3.1791
+      },
+      {
+        "name": "Liverpool",
+        "lat": 53.4084,
+        "lng": -2.9916
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À gauche",
+        "description": "On roule à gauche : le volant est à droite et les voitures garées font face au sens de circulation du côté gauche."
+      },
+      {
+        "category": "plaques",
+        "title": "Blanche devant, jaune derrière",
+        "description": "Format AB12 CDE : plaque blanche à l’avant, jaune à l’arrière."
+      },
+      {
+        "category": "bornes",
+        "title": "Distances en miles",
+        "description": "Pas de bornes kilométriques : les distances sont en miles. Sur les autoroutes, petits panneaux bleus de localisation."
+      },
+      {
+        "category": "marquage",
+        "title": "Doubles lignes jaunes",
+        "description": "Doubles lignes jaunes le long des trottoirs (stationnement interdit), mots peints au sol (SLOW, LOOK RIGHT), catadioptres « cat’s eyes » au milieu de la route."
+      },
+      {
+        "category": "poteaux",
+        "title": "Poteaux en bois",
+        "description": "Poteaux en bois pour l’électricité et le téléphone, très présents en campagne."
+      },
+      {
+        "category": "panneaux",
+        "title": "Vert à chiffres jaunes",
+        "description": "Grandes routes (primary routes) sur fond vert avec numéros jaunes, autoroutes en bleu, routes locales en blanc bordé de noir. Limitations en mph."
+      },
+      {
+        "category": "langue",
+        "title": "Anglais (et gallois)",
+        "description": "Alphabet latin sans accents. Au pays de Galles, panneaux bilingues avec des mots comme Araf (lent) ou Canol y Dref (centre-ville)."
+      },
+      {
+        "category": "vegetation",
+        "title": "Vert et haies",
+        "description": "Prairies vertes toute l’année, haies et murets de pierre, moutons, ciel souvent couvert."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture très dense",
+        "description": "Presque toutes les routes ont des images, jusqu’aux petites routes à voie unique."
+      },
+      {
+        "category": "domaine",
+        "title": ".uk / .co.uk",
+        "description": "Sur les enseignes et les camionnettes. Numéros commençant par 01, 02 ou 07."
+      }
+    ]
+  },
+  {
+    "id": "JP",
+    "iso": "392",
+    "name": "Japon",
+    "flag": "🇯🇵",
+    "bbox": {
+      "west": 129.5,
+      "south": 31.0,
+      "east": 145.8,
+      "north": 45.5
+    },
+    "cities": [
+      {
+        "name": "Tokyo",
+        "lat": 35.6762,
+        "lng": 139.6503
+      },
+      {
+        "name": "Osaka",
+        "lat": 34.6937,
+        "lng": 135.5023
+      },
+      {
+        "name": "Kyoto",
+        "lat": 35.0116,
+        "lng": 135.7681
+      },
+      {
+        "name": "Sapporo",
+        "lat": 43.0618,
+        "lng": 141.3545
+      },
+      {
+        "name": "Fukuoka",
+        "lat": 33.5904,
+        "lng": 130.4017
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À gauche",
+        "description": "On roule à gauche."
+      },
+      {
+        "category": "plaques",
+        "title": "Petites plaques carrées",
+        "description": "Plaques presque carrées : blanches à texte vert pour les voitures ordinaires, jaunes à texte noir pour les mini-voitures « kei »."
+      },
+      {
+        "category": "bornes",
+        "title": "Plaquettes de distance",
+        "description": "Petites plaquettes de kilométrage sur les routes nationales, numéro de route dans un écusson bleu."
+      },
+      {
+        "category": "marquage",
+        "title": "Ligne centrale orange",
+        "description": "Ligne centrale blanche, ou orange/jaune quand le dépassement est interdit ; nombreux caractères peints au sol, comme 止まれ (stop)."
+      },
+      {
+        "category": "poteaux",
+        "title": "Forêt de câbles",
+        "description": "Poteaux en béton très nombreux, enchevêtrement de câbles, manchons rayés jaune et noir au pied des poteaux."
+      },
+      {
+        "category": "panneaux",
+        "title": "Bleu, bilingue",
+        "description": "Panneaux de direction bleus en japonais avec traduction en lettres latines. Le stop est un triangle rouge pointe en bas."
+      },
+      {
+        "category": "langue",
+        "title": "Kanji et kana",
+        "description": "Mélange de kanji (caractères chinois) et de kana (hiragana arrondis, katakana anguleux)."
+      },
+      {
+        "category": "vegetation",
+        "title": "Collines boisées et rizières",
+        "description": "Forêts denses de cèdres sur des collines escarpées, rizières dans les vallées, routes étroites."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture extrêmement dense",
+        "description": "Images jusque dans les ruelles et les routes de montagne ; souvent récentes."
+      },
+      {
+        "category": "domaine",
+        "title": ".jp",
+        "description": "Sur les enseignes et les camions (co.jp, ne.jp)."
+      }
+    ]
+  },
+  {
+    "id": "BR",
+    "iso": "076",
+    "name": "Brésil",
+    "flag": "🇧🇷",
+    "bbox": {
+      "west": -73.9,
+      "south": -33.8,
+      "east": -34.8,
+      "north": 5.3
+    },
+    "cities": [
+      {
+        "name": "São Paulo",
+        "lat": -23.5505,
+        "lng": -46.6333
+      },
+      {
+        "name": "Rio de Janeiro",
+        "lat": -22.9068,
+        "lng": -43.1729
+      },
+      {
+        "name": "Brasília",
+        "lat": -15.7975,
+        "lng": -47.8919
+      },
+      {
+        "name": "Salvador",
+        "lat": -12.9777,
+        "lng": -38.5016
+      },
+      {
+        "name": "Porto Alegre",
+        "lat": -30.0346,
+        "lng": -51.2177
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite."
+      },
+      {
+        "category": "plaques",
+        "title": "Plaque Mercosur",
+        "description": "Plaque blanche avec une bande bleue en haut marquée « BRASIL » ; les anciennes plaques grises restent courantes."
+      },
+      {
+        "category": "bornes",
+        "title": "Kilométrage des BR",
+        "description": "Panneaux kilométriques réguliers le long des routes fédérales (BR-xxx)."
+      },
+      {
+        "category": "marquage",
+        "title": "Ligne centrale jaune",
+        "description": "Ligne centrale jaune (souvent double), lignes de rive blanches ; dos-d’âne fréquents."
+      },
+      {
+        "category": "poteaux",
+        "title": "Béton chargé",
+        "description": "Poteaux en béton chargés de câbles et de transformateurs, très visibles en ville."
+      },
+      {
+        "category": "panneaux",
+        "title": "Écussons BR",
+        "description": "Directions sur fond vert ; routes fédérales dans un écusson « BR » ; le stop dit « PARE »."
+      },
+      {
+        "category": "langue",
+        "title": "Portugais",
+        "description": "Lettres ã, õ, ç ; mots fréquents : Rua, Avenida, Farmácia, Lanchonete, Mercado."
+      },
+      {
+        "category": "vegetation",
+        "title": "Terre rouge et tropiques",
+        "description": "Terre rouge, palmiers, bananiers, végétation luxuriante ; prairies plus tempérées au sud."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture inégale",
+        "description": "Très dense dans les villes et le long des grands axes, rare en Amazonie."
+      },
+      {
+        "category": "domaine",
+        "title": ".com.br",
+        "description": "Sur les enseignes, souvent en .com.br."
+      }
+    ]
+  },
+  {
+    "id": "US",
+    "iso": "840",
+    "name": "États-Unis",
+    "flag": "🇺🇸",
+    "bbox": {
+      "west": -124.7,
+      "south": 24.5,
+      "east": -66.9,
+      "north": 49.4
+    },
+    "cities": [
+      {
+        "name": "New York",
+        "lat": 40.7128,
+        "lng": -74.006
+      },
+      {
+        "name": "Los Angeles",
+        "lat": 34.0522,
+        "lng": -118.2437
+      },
+      {
+        "name": "Chicago",
+        "lat": 41.8781,
+        "lng": -87.6298
+      },
+      {
+        "name": "Miami",
+        "lat": 25.7617,
+        "lng": -80.1918
+      },
+      {
+        "name": "Denver",
+        "lat": 39.7392,
+        "lng": -104.9903
+      },
+      {
+        "name": "Seattle",
+        "lat": 47.6062,
+        "lng": -122.3321
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite, souvent sur de très larges routes."
+      },
+      {
+        "category": "plaques",
+        "title": "Une plaque par État",
+        "description": "Chaque État a sa propre plaque, avec son nom et souvent un slogan ; certains États n’imposent pas de plaque à l’avant."
+      },
+      {
+        "category": "bornes",
+        "title": "Mile markers",
+        "description": "Petits panneaux verts verticaux indiquant le numéro du mile."
+      },
+      {
+        "category": "marquage",
+        "title": "Jaune au centre",
+        "description": "Ligne centrale jaune, lignes de rive blanches."
+      },
+      {
+        "category": "poteaux",
+        "title": "Poteaux en bois",
+        "description": "Poteaux en bois avec transformateurs cylindriques gris accrochés en hauteur."
+      },
+      {
+        "category": "panneaux",
+        "title": "Losanges jaunes et mph",
+        "description": "Directions vertes, écussons Interstate rouge et bleu, panneaux « SPEED LIMIT » blancs en mph, panneaux d’avertissement jaunes en losange."
+      },
+      {
+        "category": "langue",
+        "title": "Anglais",
+        "description": "Anglais ; espagnol fréquent dans le sud-ouest et en Floride."
+      },
+      {
+        "category": "vegetation",
+        "title": "Immense variété",
+        "description": "Déserts, forêts de conifères, grandes plaines agricoles ; maisons avec pelouses ouvertes, sans clôture."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture très dense",
+        "description": "Presque toutes les routes, y compris les pistes en grille des zones rurales."
+      },
+      {
+        "category": "domaine",
+        "title": ".com",
+        "description": "Le .us est rare. Numéros de téléphone au format (123) 456-7890."
+      }
+    ]
+  },
+  {
+    "id": "TH",
+    "iso": "764",
+    "name": "Thaïlande",
+    "flag": "🇹🇭",
+    "bbox": {
+      "west": 97.3,
+      "south": 5.6,
+      "east": 105.7,
+      "north": 20.5
+    },
+    "cities": [
+      {
+        "name": "Bangkok",
+        "lat": 13.7563,
+        "lng": 100.5018
+      },
+      {
+        "name": "Chiang Mai",
+        "lat": 18.7883,
+        "lng": 98.9853
+      },
+      {
+        "name": "Phuket",
+        "lat": 7.8804,
+        "lng": 98.3923
+      },
+      {
+        "name": "Pattaya",
+        "lat": 12.9236,
+        "lng": 100.8825
+      },
+      {
+        "name": "Khon Kaen",
+        "lat": 16.4419,
+        "lng": 102.836
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À gauche",
+        "description": "On roule à gauche ; énormément de scooters."
+      },
+      {
+        "category": "plaques",
+        "title": "Caractères thaïs",
+        "description": "Plaques blanches avec caractères thaïs noirs et le nom de la province en dessous."
+      },
+      {
+        "category": "bornes",
+        "title": "Bornes de route",
+        "description": "Bornes de kilométrage le long des grandes routes, avec le numéro de la route."
+      },
+      {
+        "category": "marquage",
+        "title": "Trottoirs rouge et blanc",
+        "description": "Bordures de trottoir peintes en rouge et blanc (arrêt interdit) ou jaune et blanc."
+      },
+      {
+        "category": "poteaux",
+        "title": "Nœuds de câbles",
+        "description": "Poteaux en béton couverts d’enchevêtrements de câbles."
+      },
+      {
+        "category": "panneaux",
+        "title": "Bilingue thaï / anglais",
+        "description": "Panneaux de direction bleus ou verts, en thaï avec traduction en anglais."
+      },
+      {
+        "category": "langue",
+        "title": "Alphabet thaï",
+        "description": "Écriture arrondie à boucles, sans espaces entre les mots."
+      },
+      {
+        "category": "vegetation",
+        "title": "Tropicale",
+        "description": "Rizières, palmiers, bananiers ; temples aux toits dorés et pointus."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture large",
+        "description": "Bonne couverture des routes principales et des villes."
+      },
+      {
+        "category": "domaine",
+        "title": ".co.th",
+        "description": "Sur les enseignes, en .th ou .co.th."
+      }
+    ]
+  },
+  {
+    "id": "ZA",
+    "iso": "710",
+    "name": "Afrique du Sud",
+    "flag": "🇿🇦",
+    "bbox": {
+      "west": 16.4,
+      "south": -34.9,
+      "east": 32.9,
+      "north": -22.1
+    },
+    "cities": [
+      {
+        "name": "Le Cap",
+        "lat": -33.9249,
+        "lng": 18.4241
+      },
+      {
+        "name": "Johannesburg",
+        "lat": -26.2041,
+        "lng": 28.0473
+      },
+      {
+        "name": "Durban",
+        "lat": -29.8587,
+        "lng": 31.0218
+      },
+      {
+        "name": "Pretoria",
+        "lat": -25.7479,
+        "lng": 28.2293
+      },
+      {
+        "name": "Gqeberha",
+        "lat": -33.9608,
+        "lng": 25.6022
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À gauche",
+        "description": "On roule à gauche."
+      },
+      {
+        "category": "plaques",
+        "title": "Selon la province",
+        "description": "Le format change selon la province : au Gauteng, la plaque se termine par « GP » ; au Cap-Occidental, elle commence souvent par « C » (CA pour Le Cap)."
+      },
+      {
+        "category": "bornes",
+        "title": "Routes nationales",
+        "description": "Panneaux de kilométrage le long des routes nationales (N1, N2…)."
+      },
+      {
+        "category": "marquage",
+        "title": "Rives jaunes",
+        "description": "La bande d’arrêt d’urgence est délimitée par une ligne de rive jaune."
+      },
+      {
+        "category": "poteaux",
+        "title": "Poteaux en bois",
+        "description": "Poteaux en bois fréquents le long des routes rurales."
+      },
+      {
+        "category": "panneaux",
+        "title": "Directions vertes",
+        "description": "Directions sur fond vert, numéros de routes nationales (N1, N2…)."
+      },
+      {
+        "category": "langue",
+        "title": "Anglais et afrikaans",
+        "description": "Anglais, afrikaans (mots comme « straat », « weg », voyelles doublées) et langues bantoues comme le zoulou."
+      },
+      {
+        "category": "vegetation",
+        "title": "Savane et fynbos",
+        "description": "Savane sèche aux herbes jaunes, acacias, terre rouge ; fynbos et montagnes près du Cap."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture large",
+        "description": "Grandes routes et villes bien couvertes ; murs d’enceinte et barbelés autour des maisons."
+      },
+      {
+        "category": "domaine",
+        "title": ".co.za",
+        "description": "Sur les enseignes, en .co.za."
+      }
+    ]
+  },
+  {
+    "id": "PL",
+    "iso": "616",
+    "name": "Pologne",
+    "flag": "🇵🇱",
+    "bbox": {
+      "west": 14.1,
+      "south": 49.0,
+      "east": 24.2,
+      "north": 54.9
+    },
+    "cities": [
+      {
+        "name": "Varsovie",
+        "lat": 52.2297,
+        "lng": 21.0122
+      },
+      {
+        "name": "Cracovie",
+        "lat": 50.0647,
+        "lng": 19.945
+      },
+      {
+        "name": "Gdańsk",
+        "lat": 54.352,
+        "lng": 18.6466
+      },
+      {
+        "name": "Wrocław",
+        "lat": 51.1079,
+        "lng": 17.0385
+      },
+      {
+        "name": "Poznań",
+        "lat": 52.4064,
+        "lng": 16.9252
+      }
+    ],
+    "clues": [
+      {
+        "category": "conduite",
+        "title": "À droite",
+        "description": "On roule à droite."
+      },
+      {
+        "category": "plaques",
+        "title": "Bande UE « PL »",
+        "description": "Plaque blanche avec bande bleue UE « PL » ; la première lettre indique la voïvodie (W pour la Mazovie et Varsovie, K pour la Petite-Pologne et Cracovie…)."
+      },
+      {
+        "category": "bornes",
+        "title": "Petites bornes blanches",
+        "description": "Petites bornes de kilométrage le long des routes nationales."
+      },
+      {
+        "category": "marquage",
+        "title": "Rives discrètes",
+        "description": "Marquage blanc ; sur les petites routes, souvent pas de ligne de rive."
+      },
+      {
+        "category": "poteaux",
+        "title": "Béton ajouré",
+        "description": "Poteaux en béton, souvent percés de trous, parfois en forme de A pour les lignes moyenne tension."
+      },
+      {
+        "category": "panneaux",
+        "title": "Triangles jaunes",
+        "description": "Panneaux de danger triangulaires à fond jaune ; directions bleues, vertes pour les autoroutes et voies express."
+      },
+      {
+        "category": "langue",
+        "title": "Polonais",
+        "description": "Lettres ł, ż, ź, ś, ą, ę ; groupes sz, cz, rz ; « ul. » (ulica) devant les noms de rue."
+      },
+      {
+        "category": "vegetation",
+        "title": "Plaine et forêts",
+        "description": "Plaine agricole, forêts de pins et de bouleaux, villages le long de la route."
+      },
+      {
+        "category": "voiture",
+        "title": "Couverture dense",
+        "description": "Bonne couverture, y compris les villages ; certaines zones en images plus anciennes."
+      },
+      {
+        "category": "domaine",
+        "title": ".pl",
+        "description": "Sur les enseignes et les camionnettes."
+      }
+    ]
+  }
+]
