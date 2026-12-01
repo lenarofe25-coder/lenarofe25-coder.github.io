@@ -76,7 +76,7 @@ shots:
       Inès et Chloé applaudissent.
     characters:
       - {id: ines, expr: happy, x: -0.62}
-      - {id: maelle, expr: grin, x: 0}
+      - {id: maelle, expr: grin, x: 0, pose: hold}
       - {id: chloe, expr: eager, x: 0.62}
     props: ["3 sachets de bonbons"]
     lines:
@@ -96,7 +96,7 @@ shots:
     action: >-
       Jade surgit dans le cadre par la gauche, la tête penchée, les yeux brillants, la main déjà tendue.
     characters:
-      - {id: jade, expr: eager, x: -0.4}
+      - {id: jade, expr: eager, x: -0.4, pose: hand_out, enter: left}
       - {id: maelle, expr: happy, x: 0.45}
     lines:
       - jade: "Tu m'en donnes deux ?"
@@ -180,7 +180,7 @@ shots:
       Noah présente une vieille carte bancaire périmée entre deux doigts, très sûr de lui.
       Maëlle le regarde sans cligner des yeux.
     characters:
-      - {id: noah, expr: smug, x: -0.45}
+      - {id: noah, expr: smug, x: -0.45, pose: hand_out}
       - {id: maelle, expr: deadpan, x: 0.45}
     props: ["vieille carte bancaire"]
     lines:
@@ -202,7 +202,7 @@ shots:
     action: >-
       Un minuscule élève de sixième tend un classeur de maths épais comme un dictionnaire, très sérieux.
     characters:
-      - {id: sixieme, expr: stern, x: -0.35}
+      - {id: sixieme, expr: stern, x: -0.35, pose: hold}
       - {id: maelle, expr: shocked, x: 0.5}
     props: ["classeur de maths"]
     lines:
@@ -222,7 +222,7 @@ shots:
       Contre-plongée : une grande de troisième, lunettes de soleil sur la tête, adossée aux casiers,
       fait signe à Maëlle d'approcher d'un mouvement de doigt.
     characters:
-      - {id: troisieme, expr: smug, x: -0.3}
+      - {id: troisieme, expr: smug, x: -0.3, pose: arms_crossed}
       - {id: maelle, expr: confused, x: 0.55}
     lines:
       - narrateur: "Une fille de troisième m'a demandé si je faisais des prix de gros."
@@ -266,7 +266,7 @@ shots:
       La musique s'arrête net. Maëlle sourit en refermant son cahier, et la lumière de la classe se refroidit
       d'un coup autour d'elle.
     characters:
-      - {id: maelle, expr: happy, x: 0}
+      - {id: maelle, expr: happy, x: 0, react: {at: 1.0, expr: deadpan}}
     lines:
       - narrateur: "Et ça… c'était l'erreur de ma vie."
     sfx:
@@ -286,7 +286,7 @@ shots:
       Contre-plongée sur le sol du couloir : une main ramasse la feuille. On remonte jusqu'au visage
       de M. Ferrand, qui plisse les yeux.
     characters:
-      - {id: ferrand, expr: suspicious, x: 0}
+      - {id: ferrand, expr: suspicious, x: 0, pose: hold}
     props: ["la liste de Maëlle"]
     overlays:
       - {text: "JEUDI — 10 H 04", at: 0.2, style: time}
@@ -327,7 +327,7 @@ shots:
       La porte de la classe s'ouvre. Ferrand dans l'encadrement, silhouette à contre-jour.
       Toute la classe se retourne vers Maëlle.
     characters:
-      - {id: ferrand, expr: stern, x: -0.55}
+      - {id: ferrand, expr: stern, x: -0.55, pose: point}
       - {id: maelle, expr: shocked, x: 0.45}
     extras: 6
     lines:
@@ -347,7 +347,7 @@ shots:
     action: >-
       Interrogatoire. Ferrand, penché au-dessus du bureau, pose la liste sous une lampe braquée sur Maëlle.
     characters:
-      - {id: ferrand, expr: stern, x: -0.45}
+      - {id: ferrand, expr: stern, x: -0.45, pose: hold}
       - {id: maelle, expr: confused, x: 0.5}
     props: ["la liste sous la lampe"]
     lines:
@@ -367,9 +367,9 @@ shots:
       Écran partagé qui se multiplie : Ferrand au téléphone, le directeur au téléphone, les parents au téléphone,
       puis une grand-mère qui décroche, perplexe.
     characters:
-      - {id: ferrand, expr: stern, x: -0.6}
-      - {id: lacombe, expr: shocked, x: 0}
-      - {id: papa, expr: confused, x: 0.6}
+      - {id: ferrand, expr: stern, x: -0.6, pose: phone}
+      - {id: lacombe, expr: shocked, x: 0, pose: phone}
+      - {id: papa, expr: confused, x: 0.6, pose: phone}
     lines:
       - narrateur: "Il a appelé le directeur. Le directeur a appelé mes parents. Et mes parents ont appelé ma grand-mère. Je sais toujours pas pourquoi."
     sfx:
@@ -390,10 +390,10 @@ shots:
       Bureau du directeur, stores baissés, raies de lumière. Autour de la table : les parents, Ferrand debout
       bras croisés, Maëlle au centre. Les trois paquets sous scellés trônent au milieu.
     characters:
-      - {id: maman, expr: angry, x: -0.7}
+      - {id: maman, expr: angry, x: -0.7, pose: arms_crossed}
       - {id: papa, expr: confused, x: -0.25}
       - {id: maelle, expr: sheepish, x: 0.2}
-      - {id: ferrand, expr: stern, x: 0.68}
+      - {id: ferrand, expr: stern, x: 0.68, pose: arms_crossed}
     props: ["3 sachets sous scellés"]
     overlays:
       - {text: "14 H 00 — RÉUNION DE CRISE", at: 0.2, style: time}
@@ -415,7 +415,7 @@ shots:
       Le directeur joint ses mains sous son menton. La mère se lève d'un bond.
     characters:
       - {id: lacombe, expr: stern, x: -0.45}
-      - {id: maman, expr: angry, x: 0.5}
+      - {id: maman, expr: angry, x: 0.5, react: {at: 2.6, expr: angry, pose: hands_up}}
     lines:
       - lacombe: "Trois paquets. Vingt-huit élèves. Ça fait beaucoup, Maëlle."
       - maman: "Elle a treize ans !"
@@ -433,7 +433,7 @@ shots:
     action: >-
       Le directeur fait glisser lentement un petit carnet à spirale sur le bureau, jusqu'à Maëlle.
     characters:
-      - {id: lacombe, expr: suspicious, x: 0}
+      - {id: lacombe, expr: suspicious, x: 0, pose: point}
     props: ["carnet à spirale"]
     lines:
       - lacombe: "Et ce n'est pas tout. Nous avons retrouvé ceci… dans ton casier."
@@ -497,7 +497,7 @@ shots:
     action: >-
       Le père lève timidement la main. Toutes les têtes pivotent vers lui en même temps.
     characters:
-      - {id: papa, expr: sheepish, x: 0}
+      - {id: papa, expr: sheepish, x: 0, pose: raise_hand}
     lines:
       - papa: "Ah. C'est… mon carnet."
     sfx:
@@ -570,9 +570,9 @@ shots:
       en chapeau pointu, qui tend sa carte bancaire. Noah, derrière lui, approuve.
     characters:
       - {id: maelle, expr: deadpan, x: 0.72}
-      - {id: lacombe, expr: eager, x: 0.1}
+      - {id: lacombe, expr: eager, x: 0.1, pose: hand_out}
       - {id: noah, expr: smug, x: -0.5}
-    props: ["carte bancaire du directeur"]
+    props: ["carte bancaire du directeur", "chapeau pointu"]
     overlays:
       - {text: "SAMEDI.", at: 0.2, style: time}
     lines: []

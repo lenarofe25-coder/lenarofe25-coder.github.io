@@ -7,6 +7,9 @@
     python -m studio animatic ep001     # vidéo animatic complète (voix, sons, sous-titres, images provisoires)
         --clean                         #   sans les notes de mise en scène à l'écran
         --only s07,s08                  #   ne re-rendre que ces plans
+    python -m studio stills ep001       # 3D : une image par plan, pour valider la mise en scène (~10 min)
+    python -m studio video ep001        # 3D : rendu complet de l'épisode (plusieurs heures sans carte graphique)
+        --limit 5                       #   ne calculer que 5 plans de plus (le rendu reprend où il s'est arrêté)
     python -m studio final ep001        # rendu final : refuse tant que les vrais clips n'existent pas
 """
 from __future__ import annotations
@@ -30,10 +33,11 @@ def _report(title, errors, warnings):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="studio")
-    ap.add_argument("command", choices=["validate", "voice", "qa", "prompts", "animatic", "final"])
+    ap.add_argument("command", choices=["validate", "voice", "qa", "prompts", "animatic", "stills", "video", "final"])
     ap.add_argument("episode")
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--only")
+    ap.add_argument("--limit", type=int)
     a = ap.parse_args(argv)
 
     bible = load_bible()
@@ -78,14 +82,37 @@ def main(argv=None):
         print(f"\nFichiers : {ep.build}")
         return
 
+    only = set(a.only.split(",")) if a.only else None
+    if a.command == "stills":
+        from .render3d import render_stills
+        print("\nImages de contrôle (Blender)")
+        out = render_stills(ep, bible, tl, only)
+        print(f"\n✓ Images : {out}")
+        return
+
     from .mix import mix
     from .subtitles import build_ass
     from .render import mux, render_video
+    if a.command == "video":
+        from .render3d import concat, missing, render_shots
+        print("\nRendu 3D des plans (Blender)")
+        clips = render_shots(ep, bible, tl, only, a.limit)
+        left = missing(clips)
+        if left:
+            print(f"\n{len(left)} plan(s) restent à calculer : relancer la même commande pour continuer.")
+            return
+        print("\nMixage audio")
+        mix(tl, ep.build / "mix.wav")
+        build_ass(ep, bible, tl, ep.build / "subtitles.ass")
+        out = ep.build / f"{ep.id}.mp4"
+        print("Assemblage, sous-titres et normalisation du volume")
+        mux(concat(ep, clips), ep.build / "mix.wav", ep.build / "subtitles.ass", out)
+        print(f"\n✓ Épisode : {out}")
+        return
     print("\nMixage audio")
     mix(tl, ep.build / "mix.wav")
     build_ass(ep, bible, tl, ep.build / "subtitles.ass")
     print("Rendu des plans")
-    only = set(a.only.split(",")) if a.only else None
     video = render_video(ep, bible, tl, clean=a.clean, only=only)
     out = ep.build / f"{ep.id}_animatic.mp4"
     print("Assemblage, sous-titres et normalisation du volume")

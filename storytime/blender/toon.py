@@ -100,7 +100,9 @@ def sphere(loc, scale, color, parent=None, outline=True, seg=40, thickness=OUTLI
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2, location=loc)
     o = bpy.context.object
     o.scale = scale
-    return _finish(o, color, parent, outline, thickness=thickness)
+    # L'épaisseur du contour est exprimée en mètres : on compense l'échelle de l'objet.
+    k = (abs(scale[0]) + abs(scale[1]) + abs(scale[2])) / 3
+    return _finish(o, color, parent, outline, thickness=thickness / max(k, 1e-3))
 
 
 def cylinder(a, b, r, color, parent=None, outline=True):
@@ -279,7 +281,7 @@ class Character:
         R = self.R
         for b, side in self.brows:
             b.location.z = R * 0.45 + by * 3 * R
-            b.rotation_euler.y = math.radians(ang) * side
+            b.rotation_euler.y = -math.radians(ang) * side
             if frame is not None:
                 b.keyframe_insert("location", frame=frame)
                 b.keyframe_insert("rotation_euler", frame=frame)

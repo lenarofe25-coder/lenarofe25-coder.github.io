@@ -75,6 +75,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     ka, kb = a + (k - 1) * step, (a + k * step) if k < len(full) else b
                     ev.append(f"Dialogue: 2,{_ts(ka)},{_ts(kb)},Time,,0,0,0,,{full[:k]}")
         # Répliques
+        if st.get("mode") == "word":
+            for ln in s["lines"]:
+                ws = ln["words"]
+                for i, w in enumerate(ws):
+                    a = base + w["start"]
+                    b = base + (ws[i + 1]["start"] if i + 1 < len(ws) else ln["end"] + 0.15)
+                    ev.append(f"Dialogue: 0,{_ts(a)},{_ts(b)},Sub,,0,0,0,,"
+                              f"{{\\fscx90\\fscy90\\t(0,60,\\fscx100\\fscy100)}}{_esc(w['w'])}")
+            continue
         for ln in s["lines"]:
             spk = bible.characters.get(ln["who"], {})
             hl = hi if ln["who"] == "narrateur" else _ass_color(spk.get("draw", {}).get("sub", st["highlight"]))
