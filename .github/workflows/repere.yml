@@ -1,7 +1,7 @@
 name: Repère (tests et version web)
 
-# Teste l'appli Repère (géographie Street View) puis, sur main, construit la version web avec la clé
-# Google Maps (secret GOOGLE_MAPS_API_KEY) et la publie dans repere/ pour GitHub Pages.
+# Teste l'appli Repère (géographie à 360°) puis, sur main, construit la version web avec le jeton
+# Mapillary (secret MAPILLARY_TOKEN) et la publie dans repere/ pour GitHub Pages.
 on:
   push:
     branches: [main]
@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - name: Types et tests unitaires
         run: npx tsc -b && npm test
-      - name: Tests de bout en bout (fausse API Google, Chromium)
+      - name: Tests de bout en bout (faux fournisseur d'images, Chromium)
         run: |
           npm install --no-save playwright@1.48.2
           npx playwright install --with-deps chromium
@@ -50,10 +50,10 @@ jobs:
       - run: npm ci
       - name: Construire et publier dans repere/
         env:
-          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          VITE_MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
         run: |
-          if [ -z "$VITE_GOOGLE_MAPS_API_KEY" ]; then
-            echo "::notice::Secret GOOGLE_MAPS_API_KEY absent : version web non publiée (voir repere-src/README.md)."
+          if [ -z "$VITE_MAPILLARY_TOKEN" ]; then
+            echo "::notice::Secret MAPILLARY_TOKEN absent : version web non publiée (voir repere-src/README.md)."
             exit 0
           fi
           REPERE_OUT_DIR=../repere npm run build

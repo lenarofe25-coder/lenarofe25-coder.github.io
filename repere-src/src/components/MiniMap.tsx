@@ -1,20 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { Feature, Geometry } from 'geojson';
 import { countryById, type Country } from '../data/countries';
 import { featureByIso } from '../game/geography';
-
-/** Thème sombre de la carte (styles JSON : fonctionnent sans Map ID). */
-const DARK_STYLE: google.maps.MapTypeStyle[] = [
-  { elementType: 'geometry', stylers: [{ color: '#1d2633' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#8b98a9' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#121821' }] },
-  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#4b5b70' }] },
-  { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#7d8da3' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2c3949' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3d4f66' }] },
-  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1a2a' }] },
-];
 
 export type MiniMapMode =
   | { kind: 'follow'; position: { lat: number; lng: number; heading: number } | null }
@@ -30,135 +19,126 @@ interface Props {
   hint?: string;
 }
 
-/** Mini-carte Google repliable, en bas à droite. */
+// Fond de carte sombre gratuit (données OpenStreetMap, rendu CARTO), sans clé.
+const TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const ATTRIBUTION =
+  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>';
+
+type CountryProps = { countryId: string };
+
+/** Mini-carte repliable, en bas à droite. */
 export function MiniMap({ mode, open, onOpenChange, large, hint }: Props) {
   const div = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerRef = useRef<L.GeoJSON<CountryProps> | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
   const modeRef = useRef(mode);
   modeRef.current = mode;
-  // La carte n'est créée qu'à la première ouverture (chaque chargement de carte est facturé).
-  const [created, setCreated] = useState(false);
-  useEffect(() => {
-    if (open) setCreated(true);
-  }, [open]);
 
+  // Création unique de la carte.
   useEffect(() => {
-    if (!created || !div.current || mapRef.current) return;
-    const map = new google.maps.Map(div.current, {
-      center: { lat: 30, lng: 10 },
-      zoom: 2,
-      disableDefaultUI: true,
-      zoomControl: true,
-      gestureHandling: 'greedy',
-      clickableIcons: false,
-      keyboardShortcuts: false,
-      styles: DARK_STYLE,
-      backgroundColor: '#0e1a2a',
-    });
-    mapRef.current = map;
-    markerRef.current = new google.maps.Marker({ map: null, clickable: false });
-    // Clic sur un pays du quiz (couche de données) ou ailleurs.
-    map.data.addListener('click', (e: google.maps.Data.MouseEvent) => {
-      const m = modeRef.current;
-      if (m.kind === 'guess') m.onSelect(String(e.feature.getProperty('countryId')));
-    });
-    map.addListener('click', () => {
+    if (!div.current) return;
+    const map = L.map(div.current, { zoomControl: true, worldCopyJump: true, minZoom: 1 }).setView([30, 10], 2);
+    L.tileLayer(TILES, { subdomains: 'abcd', maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    map.on('click', () => {
       const m = modeRef.current;
       if (m.kind === 'guess') m.onSelect(null);
     });
-  }, [created]);
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      layerRef.current = null;
+      markerRef.current = null;
+    };
+  }, []);
 
-  // Pays affichés sur la couche de données (quiz).
-  const countriesKey = mode.kind === 'guess' ? mode.countries.map((c) => c.id).join(',') : mode.kind === 'reveal' ? mode.answer.id : '';
+  // Leaflet doit recalculer sa taille quand le panneau s'affiche ou s'agrandit.
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.data.forEach((f) => map.data.remove(f));
-    const list = mode.kind === 'guess' ? mode.countries : [];
-    if (mode.kind === 'reveal') {
-      list.push(mode.answer);
-      if (mode.guessId && mode.guessId !== mode.answer.id) {
-        const guessed = countryById(mode.guessId);
-        const g = guessed && featureByIso(guessed.iso);
-        if (g) map.data.addGeoJson({ ...g, properties: { countryId: mode.guessId } });
-      }
-    }
-    for (const c of list) {
-      const f = featureByIso(c.iso);
-      if (f) map.data.addGeoJson({ ...f, properties: { countryId: c.id } });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [created, countriesKey, mode.kind]);
+    if (open) requestAnimationFrame(() => mapRef.current?.invalidateSize());
+  }, [open, large]);
 
-  // Style des pays selon la sélection / la correction.
+  // Pays dessinés : les 10 pays du quiz (choix), ou la réponse et la réponse donnée (correction).
   const selected = mode.kind === 'guess' ? mode.selectedId : mode.kind === 'reveal' ? mode.guessId : null;
+  const shownIds =
+    mode.kind === 'guess'
+      ? mode.countries.map((c) => c.id)
+      : mode.kind === 'reveal'
+        ? [mode.answer.id, ...(mode.guessId && mode.guessId !== mode.answer.id ? [mode.guessId] : [])]
+        : [];
+  const shownKey = `${mode.kind}:${shownIds.join(',')}:${selected ?? ''}`;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.data.setStyle((f) => {
-      const id = String(f.getProperty('countryId'));
-      let color = '#58a6ff';
-      let opacity = id === selected ? 0.55 : 0.18;
-      if (mode.kind === 'reveal') {
-        color = id === mode.answer.id ? '#3fb950' : '#f85149';
-        opacity = 0.4;
-      }
-      return {
-        fillColor: color,
-        fillOpacity: opacity,
-        strokeColor: color,
-        strokeWeight: id === selected ? 2 : 1,
-        cursor: mode.kind === 'guess' ? 'pointer' : 'default',
-        clickable: mode.kind === 'guess',
-      };
-    });
-  }, [created, selected, mode]);
+    layerRef.current?.remove();
+    layerRef.current = null;
+    if (!shownIds.length) return;
+    const features: Feature<Geometry, CountryProps>[] = [];
+    for (const id of shownIds) {
+      const f = featureByIso(countryById(id)?.iso ?? '');
+      if (f) features.push({ ...f, properties: { countryId: id } });
+    }
+    const m = modeRef.current;
+    const layer = L.geoJSON<CountryProps>(
+      { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection<Geometry, CountryProps>,
+      {
+        style: (f) => {
+          const id = f?.properties.countryId ?? '';
+          let color = '#58a6ff';
+          let fillOpacity = id === selected ? 0.55 : 0.18;
+          if (m.kind === 'reveal') {
+            color = m.answer.id === id ? '#3fb950' : '#f85149';
+            fillOpacity = 0.4;
+          }
+          return {
+            color,
+            weight: id === selected ? 2.5 : 1,
+            fillColor: color,
+            fillOpacity,
+            className: `country country-${id}`,
+            interactive: m.kind === 'guess',
+          };
+        },
+        onEachFeature: (f, l) => {
+          l.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            const cur = modeRef.current;
+            if (cur.kind === 'guess') cur.onSelect(f.properties.countryId);
+          });
+        },
+      },
+    ).addTo(map);
+    layerRef.current = layer;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKey]);
 
   // Position du joueur (balade) ou du lieu à trouver (correction).
   const follow = mode.kind === 'follow' ? mode.position : null;
   const reveal = mode.kind === 'reveal' ? mode.spot : null;
   useEffect(() => {
     const map = mapRef.current;
-    const marker = markerRef.current;
-    if (!map || !marker) return;
-    if (follow) {
-      marker.setOptions({
-        map,
-        position: follow,
-        icon: {
-          path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-          scale: 5,
-          rotation: follow.heading,
-          fillColor: '#f78166',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 1.5,
-        },
-      });
-      if (map.getZoom()! < 12) map.setZoom(16);
-      map.panTo(follow);
-    } else if (reveal) {
-      marker.setOptions({
-        map,
-        position: reveal,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 7,
-          fillColor: '#f78166',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        },
-      });
-      map.setZoom(4);
-      map.panTo(reveal);
-    } else {
-      marker.setMap(null);
-      map.setZoom(2);
-      map.setCenter({ lat: 30, lng: 10 });
+    if (!map) return;
+    const at = follow ?? reveal;
+    if (!at) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      if (mode.kind === 'guess') map.setView([30, 10], 2);
+      return;
     }
-  }, [created, follow?.lat, follow?.lng, follow?.heading, reveal?.lat, reveal?.lng, mode.kind]);
+    const html = follow
+      ? `<div class="map-arrow" style="transform: rotate(${follow.heading}deg)"></div>`
+      : '<div class="map-dot"></div>';
+    const icon = L.divIcon({ html, className: 'map-icon', iconSize: [24, 24], iconAnchor: [12, 12] });
+    if (!markerRef.current) markerRef.current = L.marker([at.lat, at.lng], { icon, interactive: false }).addTo(map);
+    else markerRef.current.setLatLng([at.lat, at.lng]).setIcon(icon);
+    if (follow) {
+      if (map.getZoom() < 12) map.setView([at.lat, at.lng], 16);
+      else map.panTo([at.lat, at.lng], { animate: true });
+    } else {
+      map.setView([at.lat, at.lng], 4);
+    }
+  }, [follow?.lat, follow?.lng, follow?.heading, reveal?.lat, reveal?.lng, mode.kind]);
 
   return (
     <div className={`minimap${large ? ' is-large' : ''}`}>
@@ -179,4 +159,3 @@ export function MiniMap({ mode, open, onOpenChange, large, hint }: Props) {
     </div>
   );
 }
-

@@ -3,7 +3,7 @@ import { ClueList } from '../components/ClueList';
 import { CluesPanel } from '../components/CluesPanel';
 import { Loading } from '../components/Loading';
 import { MiniMap, type MiniMapMode } from '../components/MiniMap';
-import { StreetViewWalker } from '../components/StreetViewWalker';
+import { StreetWalker } from '../components/StreetWalker';
 import { CATEGORY_LABELS, COUNTRIES, WHAT_TO_LOOK_AT, countryById, type Clue, type ClueCategory, type Country } from '../data/countries';
 import { successRate, type Progress } from '../game/progress';
 import type { Target } from '../game/randomLocation';
@@ -75,10 +75,17 @@ export function Quiz({ progress, onAnswer, back }: Props) {
   const [sheetCollapsed, setSheetCollapsed] = useState(false);
   const [roundScore, setRoundScore] = useState({ correct: 0, played: 0 });
 
-  // Pays sans image trouvée : on passe à un autre, sans pénalité.
+  // Pays sans image trouvée : on passe à un autre, sans pénalité (3 fois au plus d'affilée).
+  const [failures, setFailures] = useState(0);
   useEffect(() => {
-    if (spot.status === 'error') setAnswer((a) => pickCountry(progress, a.id));
-  }, [spot.status, progress]);
+    if (spot.status === 'ready') setFailures(0);
+    if (spot.status !== 'error' || spot.auth) return;
+    setFailures((f) => {
+      if (f < 3) setAnswer((a) => pickCountry(progress, a.id));
+      return f + 1;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot.status]);
 
   const submit = (guessId: string) => {
     if (result) return;
@@ -111,6 +118,29 @@ export function Quiz({ progress, onAnswer, back }: Props) {
     setMapLarge(true);
   };
 
+  if (spot.status === 'error' && (spot.auth || failures > 3)) {
+    return (
+      <div className="center-screen">
+        <div className="card" role="alert">
+          <p>{spot.auth ? spot.message : 'Impossible de trouver des images en ce moment (réseau ou Mapillary indisponible).'}</p>
+          <div className="row">
+            <button className="btn" onClick={back}>← Retour</button>
+            {!spot.auth && (
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setFailures(0);
+                  setRound((r) => r + 1);
+                }}
+              >
+                Réessayer
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (spot.status !== 'ready' || spot.searching) return <Loading text="Téléportation vers un lieu mystère…" />;
 
   const mapMode: MiniMapMode =
@@ -135,7 +165,7 @@ export function Quiz({ progress, onAnswer, back }: Props) {
         : 'Touche le pays où tu penses être.';
 
   return (
-    <StreetViewWalker key={spot.spot.pano} pano={spot.spot.pano} initialHeading={spot.spot.heading} hideRoadLabels>
+    <StreetWalker imageId={spot.spot.imageId} initialHeading={spot.spot.heading}>
       <div className="hud-top">
         <button className="icon-btn" onClick={back} aria-label="Quitter le quiz">←</button>
         <div className="hud-title hud-score" data-testid="quiz-hud">
@@ -244,6 +274,6 @@ export function Quiz({ progress, onAnswer, back }: Props) {
           </div>
         </section>
       )}
-    </StreetViewWalker>
+    </StreetWalker>
   );
 }

@@ -15,7 +15,7 @@ export function Home({ progress, go }: { progress: Progress; go: (r: Route) => v
         <header className="hero">
           <div className="hero-logo" aria-hidden="true">🧭</div>
           <h1>Repère</h1>
-          <p className="muted">Apprends à reconnaître un pays grâce aux détails de Street View.</p>
+          <p className="muted">Apprends à reconnaître un pays grâce aux détails vus depuis la rue.</p>
         </header>
 
         <div className="stats-row">
@@ -46,7 +46,7 @@ export function Home({ progress, go }: { progress: Progress; go: (r: Route) => v
           </ul>
         </section>
         <p className="muted" style={{ fontSize: 12, textAlign: 'center' }}>
-          Images © Google Street View, affichées via l’API Google Maps.
+          Images à 360° © leurs auteurs sur Mapillary (CC BY-SA), affichées via MapillaryJS. Carte © OpenStreetMap, CARTO.
         </p>
       </div>
     </main>

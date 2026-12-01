@@ -1,4 +1,4 @@
-import { MapsGate } from './components/MapsGate';
+import { ProviderGate } from './components/ProviderGate';
 import { useProgress } from './game/progress';
 import { canGoBack, useRoute } from './router';
 import { Countries, CountrySheet } from './screens/Countries';
@@ -21,15 +21,15 @@ export function App() {
       return <FreeWalkSetup countryId={route.countryId} go={go} back={back} />;
     case 'free':
       return (
-        <MapsGate onBack={back}>
+        <ProviderGate onBack={back}>
           <FreeWalk key={`${route.countryId}/${route.city ?? ''}`} countryId={route.countryId} cityName={route.city} back={back} />
-        </MapsGate>
+        </ProviderGate>
       );
     case 'quiz':
       return (
-        <MapsGate onBack={home}>
+        <ProviderGate onBack={home}>
           <Quiz progress={progress} onAnswer={answer} back={home} />
-        </MapsGate>
+        </ProviderGate>
       );
     case 'countries':
       return <Countries progress={progress} go={go} back={home} />;
@@ -39,9 +39,9 @@ export function App() {
       return <ProgressScreen progress={progress} reset={reset} go={go} back={home} />;
     case 'essai':
       return (
-        <MapsGate onBack={home}>
+        <ProviderGate onBack={home}>
           <MovementTest onBack={home} />
-        </MapsGate>
+        </ProviderGate>
       );
     default:
       return <Home progress={progress} go={go} />;

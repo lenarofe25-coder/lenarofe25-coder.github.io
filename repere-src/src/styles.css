@@ -696,3 +696,56 @@ code {
   left: 10px;
   z-index: 9;
 }
+
+.walker-fade.is-loading {
+  opacity: 0.6;
+}
+.toast-error {
+  border-color: var(--bad);
+  pointer-events: auto;
+}
+/* La mention des auteurs Mapillary reste visible au-dessus des joysticks. */
+.walker-pano .mapillary-attribution-container {
+  z-index: 3;
+}
+
+/* Mini-carte Leaflet */
+.minimap-map.leaflet-container {
+  background: #0e1a2a;
+  font: 12px system-ui, sans-serif;
+}
+.minimap-map .leaflet-control-attribution {
+  background: rgba(13, 17, 23, 0.75);
+  color: var(--muted);
+  font-size: 10px;
+}
+.minimap-map .leaflet-control-attribution a {
+  color: #9ecbff;
+}
+.minimap-map .leaflet-top.leaflet-left {
+  top: 40px;
+}
+.minimap-map .leaflet-bar a {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.map-icon {
+  background: none;
+  border: none;
+}
+.map-arrow {
+  width: 24px;
+  height: 24px;
+  clip-path: polygon(50% 0, 92% 100%, 50% 78%, 8% 100%);
+  background: #f78166;
+  filter: drop-shadow(0 0 2px #fff);
+}
+.map-dot {
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #f78166;
+  border: 3px solid #fff;
+}

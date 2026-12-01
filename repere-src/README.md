@@ -1,56 +1,59 @@
-# Repère : apprendre la géographie avec Street View
+# Repère : apprendre la géographie avec des images à 360°
 
 Application web (React + Vite + TypeScript) pour apprendre à reconnaître un pays ou une ville grâce à
 ses détails visuels : côté de conduite, plaques, bornes, marquage au sol, poteaux, panneaux, langue,
 végétation…
 
-En ligne (une fois la clé configurée, voir plus bas) : `https://lenarofe25-coder.github.io/repere/`
+Les images viennent de [Mapillary](https://www.mapillary.com), l'équivalent collaboratif de Street View :
+gratuit, sans carte bancaire, avec un simple jeton. (Google Street View exige un compte de facturation
+avec carte bancaire, même pour rester dans la partie gratuite.)
+
+En ligne (une fois le jeton configuré, voir plus bas) : `https://lenarofe25-coder.github.io/repere/`
 
 ## Démarrage
 
 ```bash
 cd repere-src
 npm install
-cp .env.example .env      # puis colle ta clé dans VITE_GOOGLE_MAPS_API_KEY
+cp .env.example .env      # puis colle ton jeton dans VITE_MAPILLARY_TOKEN
 npm run dev               # http://localhost:5173
 ```
 
-Sans clé, l'appli s'ouvre mais affiche un écran qui explique quoi faire.
+Sans jeton, l'appli s'ouvre mais affiche un écran qui explique quoi faire.
 
-## Créer la clé API Google Cloud
+## Créer le jeton Mapillary (gratuit, sans carte bancaire)
 
-1. Va sur [console.cloud.google.com](https://console.cloud.google.com/) et crée un projet
-   (menu des projets en haut → **Nouveau projet**, par exemple « Repère »).
-2. **Active la facturation** du projet (menu ☰ → **Facturation**). Google l'exige pour Maps, même si
-   l'usage personnel reste dans la tranche gratuite mensuelle. Conseillé : crée une **alerte de budget**
-   (Facturation → Budgets et alertes) et, si tu veux une limite stricte, baisse les quotas journaliers
-   dans **API et services → Maps JavaScript API → Quotas**.
-3. Active l'API : menu ☰ → **API et services → Bibliothèque** → cherche **Maps JavaScript API** →
-   **Activer**.
-   - **Street View** : le panorama interactif (`StreetViewPanorama`) et la recherche de panoramas
-     (`StreetViewService`) font partie de la Maps JavaScript API, il n'y a rien d'autre à activer.
-     La « Street View Static API » (images fixes) n'est **pas** utilisée par l'appli.
-4. Crée la clé : **API et services → Identifiants → Créer des identifiants → Clé API**.
-5. **Limite la clé** (bouton **Modifier la clé**) :
-   - **Restrictions relatives aux applications** → **Sites Web**, puis ajoute :
-     - `http://localhost:5173/*` et `http://127.0.0.1:5173/*` (développement) ;
-     - `http://localhost:4173/*` (si tu utilises `npm run preview`) ;
-     - `https://lenarofe25-coder.github.io/*` (ton domaine ; remplace-le si tu publies ailleurs).
-   - **Restrictions relatives aux API** → **Restreindre la clé** → coche seulement **Maps JavaScript API**.
-   - Enregistre. La prise en compte peut prendre quelques minutes.
-6. Colle la clé dans `.env` (`VITE_GOOGLE_MAPS_API_KEY=...`). Le fichier `.env` est ignoré par git :
-   ne committe jamais ta clé.
+1. **Crée un compte** sur [mapillary.com/signup](https://www.mapillary.com/signup) (adresse e-mail et mot
+   de passe, ou connexion avec un compte Facebook), puis confirme l'adresse e-mail.
+2. Ouvre la page développeurs :
+   [mapillary.com/dashboard/developers](https://www.mapillary.com/dashboard/developers)
+   (ou menu de ton profil → **Developers**).
+3. Clique sur **Register application** et remplis le formulaire :
+   - **Name** : `Repere` ;
+   - **Description** : par exemple « Appli d'apprentissage de la géographie » ;
+   - **Company website** : `https://lenarofe25-coder.github.io/repere/` ;
+   - **Callback URL** : la même adresse (l'appli ne s'en sert pas, mais le champ est obligatoire) ;
+   - **Allow this application to** : coche seulement **Read** (lecture). L'appli n'envoie ni ne modifie rien.
+4. Valide avec **Register**. L'application apparaît dans la liste : copie la valeur **Client Token**,
+   qui commence par `MLY|`. Ne prends pas le « Client Secret ».
+5. Colle-le dans `.env` :
 
-Une clé Maps JavaScript est forcément visible dans le navigateur : c'est normal. Ce sont les
-restrictions de domaine et d'API (étape 5) qui empêchent quelqu'un d'autre de l'utiliser.
+   ```
+   VITE_MAPILLARY_TOKEN=MLY|1234567890|abcdef…
+   ```
+
+   puis relance `npm run dev`. Le fichier `.env` est ignoré par git : ne committe jamais ton jeton.
+
+Le formulaire de Mapillary peut changer un peu de présentation ; l'essentiel est d'obtenir le
+**Client Token** d'une application en lecture seule. Ce jeton est forcément visible dans le navigateur
+(comme toute clé d'appli web) : il ne donne qu'un accès en lecture aux images publiques.
 
 ### Publier sur GitHub Pages
 
 Le workflow [`.github/workflows/repere.yml`](../.github/workflows/repere.yml) teste l'appli puis, à chaque
-push sur `main`, construit la version web dans [`repere/`](../repere/) et la committe. Il lui faut la clé :
+push sur `main`, construit la version web dans [`repere/`](../repere/) et la committe. Il lui faut le jeton :
 dans GitHub, **Settings → Secrets and variables → Actions → New repository secret**, nom
-`GOOGLE_MAPS_API_KEY`, valeur = ta clé (restreinte à ton domaine comme ci-dessus). Sans ce secret, les
-tests tournent mais rien n'est publié.
+`MAPILLARY_TOKEN`, valeur = ton jeton `MLY|…`. Sans ce secret, les tests tournent mais rien n'est publié.
 
 ## Ce que fait l'appli
 
@@ -61,7 +64,7 @@ tests tournent mais rien n'est publié.
   on touche le pays sur la carte. Ensuite : bonne réponse, lieu exact sur la carte, et tous les indices
   qui permettaient de le reconnaître (on peut continuer à se balader pour les repérer). Les pays les
   moins maîtrisés reviennent plus souvent. Pendant la recherche, le panneau d'indices ne montre que
-  *quoi* regarder, et les noms de rue peints au sol sont masqués.
+  *quoi* regarder.
 - **Fiches pays** : les indices de chaque pays, ses villes, un bouton pour aller s'y balader.
 - **Progression** : score, série en cours, meilleure série, taux de réussite par pays, et carte du
   monde où chaque pays se colore selon sa maîtrise (rouge → vert). Tout est dans le `localStorage`
@@ -72,8 +75,9 @@ Les adresses se partagent : `#go/JP/Kyoto`, `#go/FR`, `#quiz`, `#fiches/PL`, `#p
 
 ## Déplacement façon jeu vidéo
 
-Tous les contrôles natifs de Street View sont coupés (`linksControl`, `clickToGo`, `panControl`,
-`addressControl`, zoom, plein écran ; les touches de déplacement de Street View sont interceptées). À la place :
+Toutes les commandes natives de la visionneuse MapillaryJS sont coupées (flèches de direction, clavier,
+lecture de séquence, zoom). Seuls restent le glisser pour regarder autour et la mention de l'auteur des
+photos. À la place :
 
 | | Marcher | Regarder |
 | --- | --- | --- |
@@ -87,17 +91,23 @@ Haut = avancer dans la direction du regard, bas = reculer, gauche/droite = pas d
 Algorithme ([`src/movement/MovementController.ts`](src/movement/MovementController.ts)) :
 
 1. Cap voulu = cap de la caméra + angle du joystick.
-2. Parmi `panorama.getLinks()`, le lien dont le cap est le plus proche du cap voulu, à ±60° près →
-   `setPano()`.
-3. Sinon, un point à 15 m dans ce cap (`geometry.spherical.computeOffset`) et
-   `StreetViewService.getPanorama({ location, radius: 30, preference: NEAREST })`. Un panorama qui
-   ferait reculer ou partir de travers (> 75° du cap voulu) est refusé : « Pas de route par ici ».
+2. Parmi les liens de l'image (arêtes de navigation calculées par MapillaryJS : pas en avant, en
+   arrière, de côté, image à 360° voisine), celui dont le cap est le plus proche du cap voulu, à ±60°
+   près → on y va.
+3. Sinon, un point à 15 m dans ce cap et une recherche d'images à 360° dans un rayon de 30 m (API Graph
+   de Mapillary). Une image qui ferait reculer ou partir de travers (> 75° du cap voulu) est refusée :
+   « Pas de route par ici ».
 4. Le cap et l'inclinaison de la caméra sont remis à l'identique après chaque pas (pas de saut de vue),
    rotations faites pendant le chargement comprises.
 5. Tant qu'une commande est maintenue, les pas s'enchaînent : de 700 ms (joystick à peine poussé)
    à 250 ms (poussé à fond) entre deux pas, avec un léger fondu au noir à chaque pas.
 
 Plusieurs commandes peuvent être actives : la plus forte décide de la marche, les rotations s'additionnent.
+
+Le module ne dépend pas de Mapillary : il parle à une interface commune
+([`src/streetview/types.ts`](src/streetview/types.ts)), implémentée par
+[`src/streetview/mapillary.ts`](src/streetview/mapillary.ts). Seules les images à 360° sont utilisées,
+pour que la caméra puisse tourner librement.
 
 ## Données
 
@@ -107,29 +117,39 @@ numérique, bounding box (`west`, `south`, `east`, `north`), villes principales 
 indice par catégorie (titre + description courte).
 
 Ajouter un pays : une entrée de plus dans ce fichier (le code `iso` sert à trouver son contour dans
-world-atlas). Les indices sont des points de départ à vérifier et enrichir au fil des balades.
+world-atlas). Les indices sont des points de départ à vérifier et enrichir au fil des balades. La catégorie
+« Voiture Google » reste utile pour GeoGuessr, même si les images de Repère viennent de Mapillary.
 
 Lieu au hasard dans un pays : coordonnées tirées dans la bounding box, gardées seulement si elles
 tombent dans le contour du pays (Natural Earth 1:110 M, pour ne pas viser la mer ou le pays voisin),
-puis `getPanorama` avec un rayon de 1000 m ; si rien n'est trouvé, on retente (3 essais en parallèle,
-10 tours). Après 5 tours sans succès (pays peu couvert), les tirages se font à moins de 40 km d'une
-grande ville. Seules les images Google sont retenues, pas les photos sphériques de particuliers.
+puis recherche d'images à 360° à moins d'1 km ; si rien n'est trouvé, on retente (3 essais en parallèle,
+12 tours). Après 6 tours sans succès (campagne peu couverte), les tirages se font à moins de 40 km d'une
+grande ville.
 
-## Images Street View
+## Limites de Mapillary par rapport à Street View
 
-L'appli ne télécharge ni ne stocke aucune image : tout est affiché par l'API Google Maps JavaScript,
-avec le logo et les mentions de Google. La progression stockée ne contient que des compteurs.
+- Les photos sont prises par des particuliers : qualité, date et densité varient beaucoup.
+- Couverture à 360° très bonne dans les grandes villes et en Europe, plus clairsemée dans les campagnes
+  de certains pays (Thaïlande, Brésil, Afrique du Sud…) : le tirage se rabat alors sur les villes.
+- Là où les photos sont espacées, la marche avance par plus grands bonds.
+
+## Images et cartes
+
+L'appli ne télécharge ni ne stocke aucune image : tout est affiché par la visionneuse officielle
+MapillaryJS, avec le nom de l'auteur de chaque photo (images sous licence CC BY-SA). La mini-carte utilise
+Leaflet et le fond sombre de CARTO (données © OpenStreetMap). La progression stockée ne contient que des
+compteurs.
 
 ## Tests
 
 ```bash
-npm test            # tests unitaires (Vitest) : angles, choix du lien, cadence, progression, données
-npm run test:e2e    # Chromium + fausse API Google (tests/fake-google-maps.js)
+npm test            # tests unitaires (Vitest) : angles, choix du lien, repli, conversions Mapillary, progression, données
+npm run test:e2e    # Chromium + faux fournisseur d'images (tests/fake-provider.js)
 ```
 
-Les tests de bout en bout tournent sans clé ni réseau Google : une fausse API simule un quartier en grille
-de panoramas espacés de 10 m, avec un carrefour sans lien vers l'est (pour tester le repli sur
-`getPanorama`) et une caméra qui se tourne toute seule à chaque pas (pour vérifier que le cap est conservé).
+Les tests de bout en bout tournent sans jeton ni réseau : un faux fournisseur simule un quartier en grille
+d'images espacées de 10 m, avec un carrefour sans lien vers l'est (pour tester le repli sur la recherche
+d'images) et une caméra qui se tourne toute seule à chaque pas (pour vérifier que le cap est conservé).
 Ils vérifient le clavier, le joystick (plus rapide poussé à fond), la manette, le second joystick sur mobile,
 la balade, le quiz (4 propositions et carte), la progression et les fiches.
 `node tests/e2e.mjs --shots captures/` enregistre des captures d'écran. Playwright n'est pas une
@@ -140,10 +160,10 @@ dépendance du projet : installe-le à part (`npm install --no-save playwright`)
 ```
 src/
   movement/       déplacement : MovementController, calculs (geo.ts), clavier et manette (inputs.ts)
-  components/     StreetViewWalker (panorama + commandes), Joystick, MiniMap, CluesPanel, WorldMap
+  streetview/     interface commune des images à 360° et son implémentation Mapillary
+  components/     StreetWalker (vue + commandes), Joystick, MiniMap (Leaflet), CluesPanel, WorldMap
   screens/        Accueil, Balade libre, Quiz, Fiches pays, Progression, Essai des commandes
   game/           tirage de lieux, contours des pays, progression (localStorage)
   data/           countries.json
-  maps/           chargement de l'API Google Maps
-tests/            tests de bout en bout et fausse API Google
+tests/            tests de bout en bout et faux fournisseur d'images
 ```

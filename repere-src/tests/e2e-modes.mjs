@@ -9,8 +9,8 @@ export async function run({ test, waitReady, hold, shot, base, assert, root }) {
   const inBox = (c, p) => p.lat >= c.bbox.south && p.lat <= c.bbox.north && p.lng >= c.bbox.west && p.lng <= c.bbox.east;
   /** Pays du dernier tirage de lieu (requête getPanorama de rayon 1 km). */
   const lastDrawCountry = async (page) => {
-    const reqs = await page.evaluate(() => window.__fake.requests.filter((r) => r.radius === 1000));
-    const loc = reqs[reqs.length - 1].location;
+    const reqs = await page.evaluate(() => window.__fake.requests.filter((r) => r.halfSize === 1000));
+    const loc = reqs[reqs.length - 1].center;
     const matches = countries.filter((c) => inBox(c, loc));
     assert.ok(matches.length >= 1, `lieu tiré hors des pays : ${JSON.stringify(loc)}`);
     return matches[0];
@@ -29,16 +29,10 @@ export async function run({ test, waitReady, hold, shot, base, assert, root }) {
     await page.getByRole('button', { name: /France/ }).click();
     await page.getByTestId('go-country').click();
     await waitReady(page);
-    const draws = await page.evaluate(() => window.__fake.requests.filter((r) => r.radius === 1000));
-    assert.ok(draws.length >= 1, 'getPanorama de rayon 1000 m');
+    const draws = await page.evaluate(() => window.__fake.requests.filter((r) => r.halfSize === 1000));
+    assert.ok(draws.length >= 1, 'recherche d’images à moins d’1 km');
     const fr = countries.find((c) => c.id === 'FR');
-    for (const d of draws) assert.ok(inBox(fr, d.location), `tirage dans la bounding box de la France ${JSON.stringify(d.location)}`);
-    assert.equal(draws[0].preference, 'nearest');
-    // Contrôles natifs coupés.
-    const opts = await page.evaluate(() => window.__fake.panorama.opts);
-    for (const k of ['linksControl', 'clickToGo', 'panControl', 'addressControl', 'zoomControl', 'fullscreenControl']) {
-      assert.equal(opts[k], false, `${k} désactivé`);
-    }
+    for (const d of draws) assert.ok(inBox(fr, d.center), `tirage dans la bounding box de la France ${JSON.stringify(d.center)}`);
     // Panneau d'indices replié sur mobile, puis ouvert.
     await page.getByLabel('Afficher les indices').click();
     await page.getByText('Côté de conduite').waitFor();
@@ -46,22 +40,22 @@ export async function run({ test, waitReady, hold, shot, base, assert, root }) {
     // Mini-carte.
     await page.getByLabel('Afficher la carte').click();
     await page.getByTestId('minimap').waitFor();
-    const before = (await page.evaluate(() => window.__fake.setPanoCalls.length));
+    const before = await page.evaluate(() => window.__fake.moveCalls.length);
     await hold(page, 'KeyW', 400);
-    const after = await page.evaluate(() => window.__fake.setPanoCalls.length);
+    const after = await page.evaluate(() => window.__fake.moveCalls.length);
     assert.ok(after > before, 'on peut marcher');
-    const marker = await page.evaluate(() => !!window.__fake.map);
-    assert.ok(marker, 'carte créée');
+    await page.locator('.minimap .leaflet-container').waitFor();
+    await page.locator('.minimap .map-arrow').waitFor();
     await shot(page, '11-balade-mobile');
     // Nouveau lieu.
     await page.getByLabel('Nouveau lieu au hasard').click();
-    await page.waitForFunction(() => window.__fake.requests.filter((r) => r.radius === 1000).length >= 2);
+    await page.waitForFunction(() => window.__fake.requests.filter((r) => r.halfSize === 1000).length >= 2);
   }, MOBILE);
 
   await test('balade libre : autour d’une ville (Kyoto)', async (page) => {
     await page.goto(base + '#go/JP/Kyoto');
     await waitReady(page);
-    const d = await page.evaluate(() => window.__fake.requests.find((r) => r.radius === 1000).location);
+    const d = await page.evaluate(() => window.__fake.requests.find((r) => r.halfSize === 1000).center);
     const km = Math.hypot((d.lat - 35.0116) * 111, (d.lng - 135.7681) * 111 * Math.cos((35 * Math.PI) / 180));
     assert.ok(km < 7, `tirage à ${km.toFixed(1)} km de Kyoto`);
     await page.getByText('Kyoto').first().waitFor();
@@ -113,15 +107,22 @@ export async function run({ test, waitReady, hold, shot, base, assert, root }) {
     await page.getByTestId('guess-open').click();
     await page.getByTestId('map-guess').click();
     await page.getByText('Touche le pays où tu penses être.').waitFor();
-    // Clic dans l'océan : hors quiz.
-    await page.evaluate(() => window.__fake.map.__click(0, -30));
+    // Clic en dehors des pays du quiz (point de la carte sans contour de pays dessous).
+    const outside = await page.evaluate(() => {
+      const r = document.querySelector('.minimap-map').getBoundingClientRect();
+      for (let y = r.top + 60; y < r.bottom - 20; y += 12) {
+        for (let x = r.left + 50; x < r.right - 20; x += 12) {
+          const el = document.elementFromPoint(x, y);
+          if (el && (el.classList.contains('leaflet-container') || el.classList.contains('leaflet-tile-container') || el.tagName === 'IMG')) return { x, y };
+        }
+      }
+      return null;
+    });
+    assert.ok(outside, 'un point hors des pays du quiz');
+    await page.mouse.click(outside.x, outside.y);
     await page.getByText('Ce pays ne fait pas partie du quiz').waitFor();
-    // Clic sur le bon pays (couche de données).
-    await page.evaluate((id) => {
-      const d = window.__fake.map.data;
-      const feature = d.features.find((f) => f.getProperty('countryId') === id);
-      d.__emit('click', { feature });
-    }, answer.id);
+    // Clic sur le bon pays (contour SVG dessiné par Leaflet).
+    await page.locator(`path.country-${answer.id}`).first().dispatchEvent('click');
     await page.getByTestId('map-confirm').click();
     await page.getByTestId('result-sheet').getByText('Bravo').waitFor();
   });
@@ -160,8 +161,8 @@ export async function run({ test, waitReady, hold, shot, base, assert, root }) {
     await waitReady(page);
   }, MOBILE);
 
-  await test('sans clé API : écran d’aide', async (page) => {
+  await test('sans jeton Mapillary : écran d’aide', async (page) => {
     await page.goto(base + '#quiz');
-    await page.getByText('Aucune clé API trouvée').waitFor();
+    await page.getByText('Jeton Mapillary manquant').waitFor();
   }, { noFake: true });
 }

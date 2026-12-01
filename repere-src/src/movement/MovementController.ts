@@ -1,11 +1,16 @@
+import type { StreetProvider, StreetView, Pov } from '../streetview/types';
 import {
+  bboxAround,
   clamp,
+  computeDistance,
+  computeHeading,
+  computeOffset,
   desiredHeading,
   headingDelta,
   magnitude,
   normalizeHeading,
-  pickLink,
   stepInterval,
+  type LatLng,
   type MoveVector,
 } from './geo';
 
@@ -16,18 +21,16 @@ const PITCH_SPEED = 70;
 const FALLBACK_DISTANCE_M = 15;
 const FALLBACK_RADIUS_M = 30;
 const LINK_TOLERANCE = 60;
-/** Au-delà, on considère que le panorama ne s'est jamais chargé et on débloque. */
-const STEP_TIMEOUT_MS = 4000;
+/** Au-delà, une image trouvée autour fait reculer ou part de travers : refusée. */
+const FALLBACK_MAX_ANGLE = 75;
 
 export type StepResult = 'link' | 'nearby' | 'blocked';
 
 export interface MovementEvents {
   /** Un pas commence (lancer le fondu). */
   onStepStart?: () => void;
-  /** Le pas est terminé : nouveau panorama affiché, ou échec. */
+  /** Le pas est terminé : nouvelle image affichée, ou échec. */
   onStepEnd?: (result: StepResult) => void;
-  /** Nouveau panorama atteint. */
-  onMoved?: (pano: string, position: google.maps.LatLng | null) => void;
 }
 
 export interface TurnVector {
@@ -37,8 +40,51 @@ export interface TurnVector {
   pitch: number;
 }
 
+/** Lien le plus proche du cap voulu, dans la tolérance (±60° par défaut). */
+export function pickLink<T extends { heading: number }>(links: readonly T[], wanted: number, tolerance = LINK_TOLERANCE): T | null {
+  let best: T | null = null;
+  let bestDelta = Infinity;
+  for (const link of links) {
+    if (!Number.isFinite(link.heading)) continue;
+    const d = headingDelta(link.heading, wanted);
+    if (d <= tolerance && d < bestDelta) {
+      best = link;
+      bestDelta = d;
+    }
+  }
+  return best;
+}
+
 /**
- * Déplacement « façon jeu vidéo » dans un StreetViewPanorama dont les contrôles natifs sont coupés.
+ * Parmi des images trouvées autour du point visé, la plus proche de ce point qui fasse bien
+ * avancer dans le cap voulu (pas l'image actuelle, pas derrière, pas trop de travers).
+ */
+export function pickNearby<T extends LatLng & { id: string }>(
+  hits: readonly T[],
+  here: LatLng,
+  currentId: string | null,
+  wanted: number,
+  aim: LatLng,
+  radius = FALLBACK_RADIUS_M,
+): T | null {
+  let best: T | null = null;
+  let bestD = Infinity;
+  for (const h of hits) {
+    if (h.id === currentId) continue;
+    const fromAim = computeDistance(aim, h);
+    if (fromAim > radius) continue;
+    if (computeDistance(here, h) < 1) continue;
+    if (headingDelta(computeHeading(here, h), wanted) > FALLBACK_MAX_ANGLE) continue;
+    if (fromAim < bestD) {
+      best = h;
+      bestD = fromAim;
+    }
+  }
+  return best;
+}
+
+/**
+ * Déplacement « façon jeu vidéo » dans une vue immersive dont les commandes natives sont coupées.
  *
  * Plusieurs sources (joystick tactile, clavier, manette) publient chacune leur vecteur ;
  * la plus forte l'emporte pour la marche, les rotations s'additionnent.
@@ -47,30 +93,26 @@ export interface TurnVector {
 export class MovementController {
   private readonly moves = new Map<string, MoveVector>();
   private readonly turns = new Map<string, TurnVector>();
-  private pov: google.maps.StreetViewPov;
+  private pov: Pov;
   private busy = false;
   private lastStepAt = -Infinity;
   private frame = 0;
   private lastFrameAt = 0;
   private restoringPov = false;
   private destroyed = false;
-  private readonly listeners: google.maps.MapsEventListener[] = [];
+  private readonly unsubscribe: () => void;
 
   constructor(
-    private readonly panorama: google.maps.StreetViewPanorama,
-    private readonly service: google.maps.StreetViewService,
+    private readonly view: StreetView,
+    private readonly provider: Pick<StreetProvider, 'searchImages'>,
     private readonly events: MovementEvents = {},
   ) {
-    this.pov = { ...panorama.getPov() };
-    // La souris ou le doigt qui glisse sur le panorama fait tourner la caméra nativement :
-    // on suit ce cap pour que le prochain pas parte bien « devant ».
-    this.listeners.push(
-      panorama.addListener('pov_changed', () => {
-        if (this.restoringPov) return;
-        const p = panorama.getPov();
-        this.pov = { heading: p.heading, pitch: p.pitch };
-      }),
-    );
+    this.pov = view.getPov();
+    // Glisser sur l'image fait tourner la caméra nativement : on suit ce cap
+    // pour que le prochain pas parte bien « devant ».
+    this.unsubscribe = view.onPovChange((p) => {
+      if (!this.restoringPov) this.pov = { ...p };
+    });
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -92,14 +134,10 @@ export class MovementController {
     this.turns.clear();
   }
 
-  get isStepping(): boolean {
-    return this.busy;
-  }
-
   destroy(): void {
     this.destroyed = true;
     cancelAnimationFrame(this.frame);
-    this.listeners.forEach((l) => l.remove());
+    this.unsubscribe();
     this.releaseAll();
   }
 
@@ -133,9 +171,9 @@ export class MovementController {
     if ((yaw !== 0 || pitch !== 0) && dt > 0) {
       this.pov = {
         heading: normalizeHeading(this.pov.heading + yaw * TURN_SPEED * dt),
-        pitch: clamp(this.pov.pitch + pitch * PITCH_SPEED * dt, -85, 85),
+        pitch: clamp(this.pov.pitch + pitch * PITCH_SPEED * dt, -80, 80),
       };
-      this.panorama.setPov(this.pov);
+      this.view.setPov(this.pov);
     }
 
     // 2. Enchaînement des pas tant qu'une commande de marche est maintenue.
@@ -163,90 +201,48 @@ export class MovementController {
     let result: StepResult = 'blocked';
     try {
       const target = await this.findTarget(wanted);
-      if (target) {
+      if (target && !this.destroyed) {
         this.events.onStepStart?.();
-        const moved = await this.goTo(target.pano);
-        result = moved ? target.via : 'blocked';
+        result = (await this.goTo(target.id)) ? target.via : 'blocked';
       }
     } finally {
       this.busy = false;
-      this.events.onStepEnd?.(result);
+      if (!this.destroyed) this.events.onStepEnd?.(result);
     }
     return result;
   }
 
-  private async findTarget(wanted: number): Promise<{ pano: string; via: StepResult } | null> {
+  private async findTarget(wanted: number): Promise<{ id: string; via: StepResult } | null> {
     // 1. Le lien le plus proche du cap voulu (±60°).
-    const link = pickLink(this.panorama.getLinks() ?? [], wanted, LINK_TOLERANCE);
-    if (link?.pano) return { pano: link.pano, via: 'link' };
+    const link = pickLink(this.view.getLinks(), wanted);
+    if (link) return { id: link.id, via: 'link' };
 
-    // 2. Sinon, le panorama le plus proche d'un point situé 15 m plus loin dans ce cap.
-    const here = this.panorama.getPosition();
+    // 2. Sinon, l'image la plus proche d'un point situé 15 m plus loin dans ce cap (rayon 30 m).
+    const here = this.view.getPosition();
     if (!here) return null;
-    const spherical = google.maps.geometry.spherical;
-    const location = spherical.computeOffset(here, FALLBACK_DISTANCE_M, wanted);
+    const aim = computeOffset(here, FALLBACK_DISTANCE_M, wanted);
     try {
-      const { data } = await this.service.getPanorama({
-        location,
-        radius: FALLBACK_RADIUS_M,
-        preference: google.maps.StreetViewPreference.NEAREST,
-        ...streetViewSourceOption(),
-      });
-      const pano = data.location?.pano;
-      const there = data.location?.latLng;
-      if (!pano || pano === this.panorama.getPano() || !there) return null;
-      // On refuse un panorama qui ferait reculer ou partir de travers.
-      const distance = spherical.computeDistanceBetween(here, there);
-      if (distance < 1) return null;
-      if (headingDelta(spherical.computeHeading(here, there), wanted) > 75) return null;
-      return { pano, via: 'nearby' };
+      const hits = await this.provider.searchImages(bboxAround(aim, FALLBACK_RADIUS_M), 50);
+      const hit = pickNearby(hits, here, this.view.getImageId(), wanted, aim);
+      return hit ? { id: hit.id, via: 'nearby' } : null;
     } catch {
-      return null; // ZERO_RESULTS : rien par là.
+      return null; // réseau ou quota : on reste sur place
     }
   }
 
-  /** Change de panorama en gardant exactement le même regard (pas de saut de vue). */
-  private goTo(pano: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      const keep = { ...this.pov };
-      this.restoringPov = true;
-      let done = false;
-      const finish = (ok: boolean) => {
-        if (done) return;
-        done = true;
-        listener.remove();
-        clearTimeout(timer);
-        // Les rotations faites pendant le chargement sont déjà dans this.pov.
-        this.panorama.setPov(this.pov);
-        // On laisse passer le pov_changed provoqué par setPov avant de réécouter la souris.
-        requestAnimationFrame(() => {
-          this.restoringPov = false;
-        });
-        if (ok) this.events.onMoved?.(pano, this.panorama.getPosition());
-        resolve(ok);
-      };
-      const listener = this.panorama.addListener('pano_changed', () => {
-        if (this.panorama.getPano() === pano) finish(true);
+  /** Change d'image en gardant exactement le même regard (pas de saut de vue). */
+  private async goTo(id: string): Promise<boolean> {
+    this.restoringPov = true;
+    try {
+      const ok = await this.view.moveTo(id);
+      // Les rotations faites pendant le chargement sont déjà dans this.pov.
+      this.view.setPov(this.pov);
+      return ok;
+    } finally {
+      // On laisse passer les événements de regard provoqués par setPov avant de réécouter la souris.
+      requestAnimationFrame(() => {
+        this.restoringPov = false;
       });
-      const timer = setTimeout(() => finish(this.panorama.getPano() === pano), STEP_TIMEOUT_MS);
-      this.pov = keep;
-      this.panorama.setPano(pano);
-      this.panorama.setPov(keep);
-    });
+    }
   }
-}
-
-/**
- * Seules les images Google (pas les photos sphériques d'utilisateurs, souvent en intérieur).
- * `sources` est récent ; `source: OUTDOOR` sert de repli sur les anciennes versions de l'API.
- */
-export function streetViewSourceOption(): Pick<google.maps.StreetViewLocationRequest, 'sources' | 'source'> {
-  const sv = google.maps as unknown as { StreetViewSource?: { GOOGLE?: string; OUTDOOR?: string } };
-  if (sv.StreetViewSource?.GOOGLE) {
-    return { sources: [sv.StreetViewSource.GOOGLE as google.maps.StreetViewSource] };
-  }
-  if (sv.StreetViewSource?.OUTDOOR) {
-    return { source: sv.StreetViewSource.OUTDOOR as google.maps.StreetViewSource };
-  }
-  return {};
 }

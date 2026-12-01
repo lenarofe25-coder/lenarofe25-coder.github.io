@@ -5,9 +5,14 @@ import {
   headingDelta,
   joystickAngle,
   normalizeHeading,
-  pickLink,
   stepInterval,
+  computeOffset,
+  computeHeading,
+  computeDistance,
+  bboxAround,
 } from './geo';
+import { pickLink, pickNearby } from './MovementController';
+import { azimuthToHeading, headingToBasicX, linksFromEdges, pitchToBasicY } from '../streetview/mapillary';
 import { recordAnswer, successRate, type Progress } from '../game/progress';
 import countries from '../data/countries.json';
 
@@ -37,21 +42,21 @@ describe('angles', () => {
 
 describe('choix du lien', () => {
   const links = [
-    { pano: 'nord', heading: 2 },
-    { pano: 'est', heading: 88 },
-    { pano: 'sud', heading: 181 },
+    { id: 'nord', heading: 2 },
+    { id: 'est', heading: 88 },
+    { id: 'sud', heading: 181 },
   ];
   it('prend le lien le plus proche du cap voulu', () => {
-    expect(pickLink(links, 350)?.pano).toBe('nord');
-    expect(pickLink(links, 120)?.pano).toBe('est');
+    expect(pickLink(links, 350)?.id).toBe('nord');
+    expect(pickLink(links, 120)?.id).toBe('est');
   });
   it('respecte la tolérance de ±60°', () => {
     expect(pickLink(links, 270)).toBeNull();
-    expect(pickLink(links, 241)?.pano).toBe('sud');
+    expect(pickLink(links, 241)?.id).toBe('sud');
     expect(pickLink(links, 242)).toBeNull();
   });
-  it('ignore les liens incomplets', () => {
-    expect(pickLink([null, { pano: '', heading: 0 }, { pano: 'a', heading: null }], 0)).toBeNull();
+  it('ignore les caps invalides', () => {
+    expect(pickLink([{ id: 'a', heading: Number.NaN }], 0)).toBeNull();
   });
 });
 
@@ -101,5 +106,63 @@ describe('données pays', () => {
       }
       expect(c.clues.map((k) => k.category).sort()).toEqual([...categories].sort());
     }
+  });
+});
+
+describe('géométrie sphérique', () => {
+  const paris = { lat: 48.8698, lng: 2.3075 };
+  it('point à 15 m dans un cap, aller-retour cohérent', () => {
+    for (const h of [0, 45, 90, 200, 300]) {
+      const p = computeOffset(paris, 15, h);
+      expect(computeDistance(paris, p)).toBeCloseTo(15, 3);
+      expect(headingDelta(computeHeading(paris, p), h)).toBeLessThan(0.01);
+    }
+  });
+  it('boîte autour d’un point', () => {
+    const [w, s, e, n] = bboxAround(paris, 1000);
+    expect(computeDistance({ lat: s, lng: paris.lng }, { lat: n, lng: paris.lng })).toBeCloseTo(2000, 0);
+    expect(computeDistance({ lat: paris.lat, lng: w }, { lat: paris.lat, lng: e })).toBeCloseTo(2000, -1);
+  });
+});
+
+describe('repli : image trouvée autour du point visé', () => {
+  const here = { lat: 48.8698, lng: 2.3075 };
+  const aim = computeOffset(here, 15, 90);
+  const at = (d: number, h: number, id: string) => ({ id, ...computeOffset(here, d, h) });
+  it('prend l’image la plus proche du point visé, devant', () => {
+    const hits = [at(0, 0, 'ici'), at(12, 90, 'devant'), at(25, 95, 'loin'), at(14, 270, 'derriere')];
+    expect(pickNearby(hits, here, 'ici', 90, aim)?.id).toBe('devant');
+  });
+  it('refuse ce qui fait reculer ou partir de travers', () => {
+    expect(pickNearby([at(14, 270, 'derriere'), at(10, 180, 'sud')], here, 'ici', 90, aim)).toBeNull();
+  });
+});
+
+describe('Mapillary', () => {
+  it('azimut (antihoraire depuis l’est, radians) → cap boussole', () => {
+    expect(azimuthToHeading(0)).toBeCloseTo(90);
+    expect(azimuthToHeading(Math.PI / 2)).toBeCloseTo(0);
+    expect(azimuthToHeading(Math.PI)).toBeCloseTo(270);
+    expect(azimuthToHeading(-Math.PI / 2)).toBeCloseTo(180);
+  });
+  it('liens : seulement les vrais déplacements, sans doublon', () => {
+    const edge = (target: string, direction: number, az: number) => ({ source: 's', target, data: { direction, worldMotionAzimuth: az } });
+    const links = linksFromEdges({
+      cached: true,
+      edges: [edge('avant', 4, Math.PI / 2), edge('avant', 9, Math.PI / 2), edge('tourne', 7, 0), edge('pareil', 10, 0), edge('pano', 9, 0), edge('nan', 4, Number.NaN)],
+    });
+    expect(links.map((l) => l.id)).toEqual(['avant', 'pano']);
+    expect(links[0].heading).toBeCloseTo(0);
+    expect(links[1].heading).toBeCloseTo(90);
+    expect(linksFromEdges({ cached: false, edges: [] })).toEqual([]);
+  });
+  it('cap → coordonnée horizontale de l’image à 360°', () => {
+    expect(headingToBasicX(100, 100)).toBe(0);
+    expect(headingToBasicX(190, 100)).toBeCloseTo(0.25);
+    expect(headingToBasicX(10, 100)).toBeCloseTo(0.75);
+    expect(headingToBasicX(99.9999999, 100)).toBeLessThan(1);
+    expect(pitchToBasicY(0)).toBe(0.5);
+    expect(pitchToBasicY(45)).toBe(0.25);
+    expect(pitchToBasicY(-90)).toBe(0.95);
   });
 });

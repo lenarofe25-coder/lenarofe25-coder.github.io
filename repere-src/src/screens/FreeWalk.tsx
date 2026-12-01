@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CluesPanel } from '../components/CluesPanel';
 import { Loading } from '../components/Loading';
 import { MiniMap } from '../components/MiniMap';
-import { StreetViewWalker, type WalkerPosition } from '../components/StreetViewWalker';
+import { StreetWalker, type WalkerPosition } from '../components/StreetWalker';
 import { countryById } from '../data/countries';
 import type { Target } from '../game/randomLocation';
 import { useSpot } from '../game/useSpot';
@@ -50,7 +50,7 @@ export function FreeWalk({ countryId, cityName, back }: { countryId: string; cit
   }
 
   return (
-    <StreetViewWalker pano={spot.spot.pano} initialHeading={spot.spot.heading} onPositionChange={setPosition}>
+    <StreetWalker imageId={spot.spot.imageId} initialHeading={spot.spot.heading} onPositionChange={setPosition}>
       <div className="hud-top">
         <button className="icon-btn" onClick={back} aria-label="Retour">←</button>
         <div className="hud-title">
@@ -79,6 +79,6 @@ export function FreeWalk({ countryId, cityName, back }: { countryId: string; cit
           if (o && narrow()) setCluesOpen(false);
         }}
       />
-    </StreetViewWalker>
+    </StreetWalker>
   );
 }

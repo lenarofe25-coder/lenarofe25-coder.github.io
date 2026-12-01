@@ -1,4 +1,4 @@
-// Calculs purs (sans Google Maps) utilisés par le module de déplacement : testables avec Vitest.
+// Calculs purs (sans dépendance au fournisseur d'images) utilisés par le module de déplacement : testables avec Vitest.
 
 /** Ramène un angle dans [0, 360). */
 export function normalizeHeading(deg: number): number {
@@ -49,33 +49,6 @@ export function stepInterval(force: number, deadZone = DEAD_ZONE): number {
   return Math.round(SLOWEST_STEP_MS - (SLOWEST_STEP_MS - FASTEST_STEP_MS) * t);
 }
 
-export interface LinkLike {
-  pano?: string | null;
-  heading?: number | null;
-}
-
-/**
- * Parmi les liens du panorama, celui dont le cap est le plus proche du cap voulu,
- * dans la tolérance donnée (±60° par défaut). `null` si aucun ne convient.
- */
-export function pickLink<T extends LinkLike>(
-  links: readonly (T | null | undefined)[],
-  wanted: number,
-  tolerance = 60,
-): T | null {
-  let best: T | null = null;
-  let bestDelta = Infinity;
-  for (const link of links) {
-    if (!link?.pano || link.heading == null) continue;
-    const d = headingDelta(link.heading, wanted);
-    if (d <= tolerance && d < bestDelta) {
-      best = link;
-      bestDelta = d;
-    }
-  }
-  return best;
-}
-
 /** Applique une zone morte radiale à un stick (manette) et remet l'amplitude à l'échelle [0, 1]. */
 export function applyRadialDeadZone(x: number, y: number, deadZone = 0.15): MoveVector {
   const m = Math.hypot(x, y);
@@ -86,4 +59,51 @@ export function applyRadialDeadZone(x: number, y: number, deadZone = 0.15): Move
 
 export function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
+}
+
+// ---------- Géométrie sphérique (remplace google.maps.geometry.spherical) ----------
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+const EARTH_RADIUS_M = 6371008.8;
+const toRad = (d: number) => (d * Math.PI) / 180;
+const toDeg = (r: number) => (r * 180) / Math.PI;
+
+/** Point situé à `distance` mètres de `from`, dans le cap `heading` (degrés, sens horaire depuis le nord). */
+export function computeOffset(from: LatLng, distance: number, heading: number): LatLng {
+  const d = distance / EARTH_RADIUS_M;
+  const h = toRad(heading);
+  const la = toRad(from.lat);
+  const lo = toRad(from.lng);
+  const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(h));
+  const lo2 = lo + Math.atan2(Math.sin(h) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+  return { lat: toDeg(la2), lng: ((toDeg(lo2) + 540) % 360) - 180 };
+}
+
+/** Cap de `a` vers `b`, dans [0, 360). */
+export function computeHeading(a: LatLng, b: LatLng): number {
+  const la1 = toRad(a.lat);
+  const la2 = toRad(b.lat);
+  const dl = toRad(b.lng - a.lng);
+  const y = Math.sin(dl) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
+  return normalizeHeading(toDeg(Math.atan2(y, x)));
+}
+
+/** Distance en mètres (haversine). */
+export function computeDistance(a: LatLng, b: LatLng): number {
+  const dla = toRad(b.lat - a.lat);
+  const dlo = toRad(b.lng - a.lng);
+  const s = Math.sin(dla / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dlo / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(s));
+}
+
+/** Boîte [ouest, sud, est, nord] de demi-côté `halfSize` mètres autour d'un point. */
+export function bboxAround(p: LatLng, halfSize: number): [number, number, number, number] {
+  const dLat = toDeg(halfSize / EARTH_RADIUS_M);
+  const dLng = dLat / Math.max(0.01, Math.cos(toRad(p.lat)));
+  return [p.lng - dLng, p.lat - dLat, p.lng + dLng, p.lat + dLat];
 }

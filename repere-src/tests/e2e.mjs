@@ -1,4 +1,4 @@
-// Tests de bout en bout dans Chromium avec une fausse API Google Maps (tests/fake-google-maps.js).
+// Tests de bout en bout dans Chromium avec un faux fournisseur d'images (tests/fake-provider.js) à la place de Mapillary.
 // Lancement : npm run test:e2e   (option : --shots <dossier> pour enregistrer des captures)
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 // Playwright n'est pas une dépendance du projet : on prend celui installé sur la machine (ou en CI).
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fakeMaps = fs.readFileSync(path.join(root, 'tests/fake-google-maps.js'), 'utf8');
+const fakeProvider = fs.readFileSync(path.join(root, 'tests/fake-provider.js'), 'utf8');
 const shotsArg = process.argv.indexOf('--shots');
 const shotsDir = shotsArg > 0 ? path.resolve(process.argv[shotsArg + 1]) : null;
 if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
@@ -24,7 +24,9 @@ const results = [];
 async function test(name, fn, contextOptions = {}) {
   const { noFake, ...options } = contextOptions;
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
-  if (!noFake) await context.addInitScript(fakeMaps);
+  if (!noFake) await context.addInitScript(fakeProvider);
+  // Pas de réseau pendant les tests : fond de carte remplacé par des tuiles vides.
+  await context.route(/basemaps\.cartocdn\.com|graph\.mapillary\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
@@ -47,11 +49,11 @@ const shot = async (page, name) => shotsDir && page.screenshot({ path: path.join
 // ---------- Aides pour lire l'état du faux Street View ----------
 const state = (page) =>
   page.evaluate(() => {
-    const p = window.__fake.panorama;
-    const [, g, x, y] = /^g(\d+)_(-?\d+)_(-?\d+)$/.exec(p.getPano());
-    return { pano: p.getPano(), grid: +g, x: +x, y: +y, heading: p.getPov().heading, steps: window.__fake.setPanoCalls.length };
+    const v = window.__fake.view;
+    const [, g, x, y] = /^g(\d+)_(-?\d+)_(-?\d+)$/.exec(v.getImageId());
+    return { pano: v.getImageId(), grid: +g, x: +x, y: +y, heading: v.getPov().heading, steps: window.__fake.moveCalls.length };
   });
-const waitReady = (page) => page.waitForFunction(() => window.__fake?.panorama?.getPano());
+const waitReady = (page) => page.waitForFunction(() => window.__fake?.view?.getImageId());
 const angleDiff = (a, b) => {
   const d = Math.abs((((a - b) % 360) + 360) % 360);
   return d > 180 ? 360 - d : d;
@@ -66,12 +68,11 @@ const teleport = (page, pano, heading) =>
   page.evaluate(
     ([pano, heading]) =>
       new Promise((r) => {
-        const p = window.__fake.panorama;
-        p.setPano(pano);
-        setTimeout(() => {
-          p.setPov({ heading, pitch: 0 });
-          r();
-        }, 80);
+        const v = window.__fake.view;
+        v.moveTo(pano).then(() => {
+          v.setPov({ heading, pitch: 0 });
+          setTimeout(r, 50);
+        });
       }),
     [pano, heading],
   );
@@ -111,7 +112,7 @@ await test('clavier : S recule et D se déplace latéralement, sans tourner la c
   assert.ok(angleDiff(s.heading, 0) < 0.5, `regard toujours au nord (${s.heading})`);
 });
 
-await test('sans lien dans la bonne direction : repli sur getPanorama à 15 m (rayon 30 m)', async (page) => {
+await test('sans lien dans la bonne direction : repli sur une image à 15 m (rayon 30 m)', async (page) => {
   await page.goto(base + '#essai');
   await waitReady(page);
   await teleport(page, 'g0_0_0', 90); // le centre n'a pas de lien vers l'est
@@ -119,9 +120,11 @@ await test('sans lien dans la bonne direction : repli sur getPanorama à 15 m (r
   await hold(page, 'KeyW', 120);
   const s = await state(page);
   const reqs = await page.evaluate(() => window.__fake.requests);
-  const fallback = reqs.slice(before).find((r) => r.radius === 30);
-  assert.ok(fallback, 'une requête getPanorama de rayon 30 m');
-  assert.equal(fallback.preference, 'nearest');
+  const fallback = reqs.slice(before).find((r) => r.halfSize === 30);
+  assert.ok(fallback, 'une recherche d’images dans un rayon de 30 m');
+  const s0 = await page.evaluate(() => window.__fake.nodes.get('g0_0_0'));
+  const dist = Math.hypot((fallback.center.lat - s0.lat) * 111195, (fallback.center.lng - s0.lng) * 111195 * Math.cos((s0.lat * Math.PI) / 180));
+  assert.ok(Math.abs(dist - 15) < 0.5, `point visé à 15 m (${dist.toFixed(1)} m)`);
   assert.ok(s.x > 0 && s.y === 0, `arrivé à l'est (${s.pano})`);
   assert.ok(angleDiff(s.heading, 90) < 0.5, `cap conservé (${s.heading})`);
 });

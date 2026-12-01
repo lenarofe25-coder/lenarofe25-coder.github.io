@@ -11,7 +11,7 @@ export function FreeWalkSetup({ countryId, go, back }: { countryId?: string; go:
           <button className="icon-btn" onClick={back} aria-label="Retour">←</button>
           <h1>Balade libre</h1>
         </header>
-        <p className="muted">Choisis un pays : tu arriveras à un endroit au hasard couvert par Street View.</p>
+        <p className="muted">Choisis un pays : tu arriveras à un endroit au hasard où des images à 360° existent.</p>
         <div className="place-grid">
           {COUNTRIES.map((c) => (
             <button

@@ -39,7 +39,7 @@ export function attachKeyboard(controller: MovementController): () => void {
 
   const onDown = (e: KeyboardEvent) => {
     if (!handled.has(e.code) || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    // Phase de capture + stopPropagation : Street View a ses propres raccourcis clavier
+    // Phase de capture + stopPropagation : la visionneuse d'images peut avoir ses propres raccourcis clavier
     // (flèches = avancer), on les court-circuite pour garder notre logique de déplacement.
     e.preventDefault();
     e.stopPropagation();
