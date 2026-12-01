@@ -1,0 +1,112 @@
+# Personnages de la série. Le `look` est copié mot pour mot dans chaque prompt : ne pas le reformuler
+# d'un épisode à l'autre, sinon le personnage change d'apparence.
+# `draw` sert au rendu provisoire de l'animatic (couleurs du visage, des cheveux et des vêtements) ;
+# `draw.sub` est la couleur du mot surligné dans les sous-titres quand le personnage parle.
+# `voice` renvoie à bible/voices.yaml.
+
+maelle:
+  name: "Maëlle"
+  role: "Narratrice et héroïne. 13 ans, en 4e B. Dit les pires choses avec un calme total."
+  look: >-
+    13-year-old girl, round face, very large hazel eyes, light freckles across the nose, curly dark-auburn
+    hair tied in a messy high bun with a bright yellow scrunchie, mustard-yellow hoodie with a small white
+    star patch on the chest, dark blue jeans, white sneakers with green laces, purple backpack
+  draw: {sub: "#FFD23F", skin: "#F2C9A5", hair: "#7A3B22", hair_style: bun, cloth: "#E8A93A", accent: "#FFE14D"}
+  voice: maelle
+
+ines:
+  name: "Inès"
+  role: "Meilleure amie. Grande, sérieuse, fait toujours les comptes."
+  look: >-
+    13-year-old girl, tall and slim, long black box braids, round tortoiseshell glasses, warm brown skin,
+    teal bomber jacket over a white t-shirt
+  draw: {sub: "#5CE1E6", skin: "#8D5A3B", hair: "#1C1414", hair_style: long, cloth: "#2A9D8F", accent: "#D9A066"}
+  voice: jade
+
+chloe:
+  name: "Chloé"
+  role: "Meilleure amie. Petite, survoltée, rit de tout."
+  look: >-
+    12-year-old girl, small, straight blonde bob haircut, braces, rosy cheeks, pastel pink cardigan,
+    denim skirt
+  draw: {sub: "#FF8FB1", skin: "#F6D2BC", hair: "#E9C46A", hair_style: bob, cloth: "#F4A6C1", accent: "#FFFFFF"}
+  voice: jade
+
+jade:
+  name: "Jade"
+  role: "Camarade de classe. Toujours en train de manger quelque chose."
+  look: >-
+    13-year-old girl, sleek long black ponytail, oversized light-grey sweater with sleeves covering her hands,
+    big sparkling eager eyes, small silver hoop earrings
+  draw: {sub: "#C7B8FF", skin: "#E8B98F", hair: "#121212", hair_style: ponytail, cloth: "#B8B8C0", accent: "#C0C0C0"}
+  voice: jade
+
+noah:
+  name: "Noah"
+  role: "Camarade de classe. Persuadé d'être un homme d'affaires."
+  look: >-
+    13-year-old boy, lanky, messy brown hair swept upward, thick eyebrows, confident grin, red puffer vest
+    over a grey hoodie, holding an old expired bank card
+  draw: {sub: "#FF6B6B", skin: "#EDC3A0", hair: "#5A3A22", hair_style: spiky, cloth: "#D7263D", accent: "#8D99AE"}
+  voice: noah
+
+sixieme:
+  name: "Le sixième"
+  role: "Élève de 6e minuscule, sac plus grand que lui, négociateur redoutable."
+  look: >-
+    tiny 11-year-old boy, huge round glasses magnifying his eyes, bowl haircut, enormous green backpack,
+    oversized blue polo shirt
+  draw: {sub: "#5CE1E6", skin: "#F5D0B5", hair: "#3B2A1A", hair_style: bowl, cloth: "#3A86FF", accent: "#2DC653"}
+  voice: sixieme
+
+troisieme:
+  name: "La fille de 3e"
+  role: "Élève de 3e intimidante, parle affaires."
+  look: >-
+    15-year-old girl, tall, sunglasses pushed up on her head, long wavy dark-brown hair, black leather-look jacket,
+    leaning against a locker with arms crossed
+  draw: {sub: "#C7B8FF", skin: "#D9A47E", hair: "#3A2418", hair_style: long, cloth: "#222222", accent: "#555555"}
+  voice: jade
+
+ferrand:
+  name: "M. Ferrand"
+  role: "Surveillant. Se prend pour un inspecteur de police."
+  look: >-
+    surveillant in his thirties, very tall and thin, buzz cut, thin pencil mustache, narrow suspicious eyes,
+    navy windbreaker, black lanyard with a whistle, walkie-talkie clipped to the belt
+  draw: {sub: "#7FB7FF", skin: "#E7BE9A", hair: "#2B2B2B", hair_style: buzz, cloth: "#1D3557", accent: "#000000", mustache: true, tall: true}
+  voice: ferrand
+
+lacombe:
+  name: "M. Lacombe"
+  role: "Directeur du collège. Solennel en toutes circonstances."
+  look: >-
+    school principal in his fifties, bald on top with a grey horseshoe of hair, thick bushy grey eyebrows,
+    thick round black glasses, brown tweed jacket with elbow patches, burgundy tie, slightly round belly
+  draw: {sub: "#FFB347", skin: "#E3B08C", hair: "#A8A8A8", hair_style: horseshoe, cloth: "#7B5B3A", accent: "#7A1F2B", glasses: true}
+  voice: lacombe
+
+papa:
+  name: "Papa"
+  role: "Le père de Maëlle. Doux, distrait, oublie tout, d'où les listes."
+  look: >-
+    father in his mid-forties, short dark beard, kind tired eyes, reading glasses pushed up on his head,
+    green and black checked flannel shirt, slight belly
+  draw: {sub: "#7DDB8F", skin: "#EFC4A0", hair: "#3D2B1F", hair_style: short, cloth: "#2D6A4F", accent: "#111111", beard: true}
+  voice: papa
+
+maman:
+  name: "Maman"
+  role: "La mère de Maëlle. Défend sa fille comme une avocate."
+  look: >-
+    mother in her early forties, short curly dark-auburn hair like her daughter, gold hoop earrings,
+    navy blazer over a white blouse, arms often crossed
+  draw: {sub: "#FF8FB1", skin: "#F0C8A8", hair: "#7A3B22", hair_style: curly, cloth: "#14213D", accent: "#FCA311"}
+  voice: maman
+
+eleve:
+  name: "Élève"
+  role: "Figurant générique (foule, file d'attente)."
+  look: "middle-school student in casual clothes"
+  draw: {sub: "#FFFFFF", skin: "#E9C2A0", hair: "#4A3424", hair_style: short, cloth: "#8AB0AB", accent: "#FFFFFF"}
+  voice: null

@@ -1,0 +1,5 @@
+# Prononciation : remplacements appliqués au texte envoyé à la voix de synthèse uniquement.
+# Les sous-titres gardent l'orthographe d'origine. Ajouter une entrée dès que `studio qa` signale un mot mal prononcé.
+Maëlle: "Maèle"
+Noah: "No-a"
+CDI: "cé dé i"

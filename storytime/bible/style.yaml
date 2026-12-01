@@ -1,0 +1,71 @@
+# Direction artistique de la série : commune à tous les épisodes.
+# Ce bloc est injecté dans chaque prompt d'image et de vidéo (phase 2) pour garder un rendu constant.
+
+format:
+  width: 1080
+  height: 1920
+  fps: 30
+  ratio: "9:16"
+
+prompt_base: >-
+  3D animated cartoon film still, stylized feature-animation look, characters with large expressive eyes,
+  simple clean faces, slightly caricatural proportions (big heads, small bodies), soft cinematic lighting,
+  gentle rim light, shallow depth of field, richly detailed believable environment, subtle subsurface skin,
+  vertical 9:16 composition, subject in the upper two thirds of the frame, no text, no logos
+
+negative_prompt: >-
+  photorealistic, live action, anime, 2D flat illustration, sketch, extra fingers, deformed hands,
+  text, watermark, brand logo, signature, blurry face, uncanny, horror, gore
+
+# Ambiances lumineuses, choisies plan par plan avec la clé `mood` de l'épisode.
+moods:
+  quotidien:
+    prompt: "warm morning daylight, soft pastel colors, cheerful atmosphere"
+    palette: ["#F7D9A8", "#9FD3E6"]
+  joyeux:
+    prompt: "bright saturated colors, playful light, sunny"
+    palette: ["#FFE08A", "#FF9F80"]
+  tension:
+    prompt: "slightly desaturated, cooler light, long shadows, suspense"
+    palette: ["#5B6C8F", "#2F3A56"]
+  polar:
+    prompt: "film noir lighting, venetian blind shadows across faces, single desk lamp, teal and orange grade, crime-thriller mood"
+    palette: ["#1F2A38", "#C9772E"]
+  revelation:
+    prompt: "dramatic top light, deep shadows, dust in the light beam, intense close framing"
+    palette: ["#2A1E2E", "#D94F4F"]
+  fete:
+    prompt: "warm party lights, balloons, confetti, golden hour glow"
+    palette: ["#FF7AB6", "#FFD166"]
+
+# Correspondance entre les cadrages de l'épisode et la taille des personnages dans l'animatic.
+framings:
+  "très gros plan": {prompt: "extreme close-up on the face", scale: 2.3}
+  "gros plan": {prompt: "close-up shot", scale: 1.75}
+  "plan rapproché": {prompt: "medium close-up, chest up", scale: 1.3}
+  "plan moyen": {prompt: "medium shot, waist up", scale: 1.0}
+  "plan large": {prompt: "wide shot, full bodies visible in the environment", scale: 0.62}
+  "plan d'ensemble": {prompt: "very wide establishing shot", scale: 0.45}
+  "insert": {prompt: "insert close-up on an object, macro detail", scale: 0.0}
+
+# Mouvements de caméra disponibles (animatic : appliqués à l'image ; phase 2 : décrits au modèle vidéo).
+camera_moves:
+  static: "locked-off camera"
+  push_in: "slow push-in towards the subject"
+  pull_out: "slow pull-out revealing the scene"
+  pan_left: "slow pan to the left"
+  pan_right: "slow pan to the right"
+  tilt_up: "slow tilt up from low angle"
+  snap_zoom: "fast comedic snap zoom onto the face"
+  shake: "slight handheld shake, comedic impact"
+  dolly_zoom: "vertigo dolly zoom, background stretching"
+
+subtitles:
+  font: "Inter"
+  size: 74
+  max_words: 4
+  color: "#FFFFFF"
+  highlight: "#FFD23F"
+  outline: 7
+  # Marge basse : zone libre au-dessus des boutons de TikTok, Reels et Shorts.
+  margin_v: 560

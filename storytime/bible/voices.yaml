@@ -1,0 +1,19 @@
+# Distribution des voix.
+# Phase 1 : voix Piper locales (gratuites, téléchargées depuis HuggingFace au premier lancement).
+# Phase 2 : remplacer `provider: piper` par un fournisseur premium sans toucher aux épisodes.
+#
+# length_scale > 1 = plus lent. pitch = décalage en demi-tons (filtre rubberband de ffmpeg).
+# Hauteurs moyennes mesurées : siwis 202 Hz, tom 135 Hz, upmc jessica 231 Hz, upmc pierre 138 Hz.
+# Écartées : fr_FR-mls-medium et fr_FR-gilles-low (débit deux fois trop lent, longs silences).
+# Avec seulement 4 timbres, les personnages se distinguent par la hauteur et le débit.
+
+
+narrateur: {provider: piper, model: fr_FR-siwis-medium, length_scale: 0.86, pitch: 1}
+maelle:    {provider: piper, model: fr_FR-siwis-medium, length_scale: 0.9,  pitch: 1.5}
+jade:      {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 2}
+sixieme:   {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 1.5}
+maman:     {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 0}
+noah:      {provider: piper, model: fr_FR-tom-medium, length_scale: 0.85, pitch: 4}
+ferrand:   {provider: piper, model: fr_FR-tom-medium, length_scale: 0.95, pitch: -1}
+lacombe:   {provider: piper, model: fr_FR-upmc-medium, speaker: pierre, length_scale: 1.0, pitch: -2}
+papa:      {provider: piper, model: fr_FR-upmc-medium, speaker: pierre, length_scale: 0.92, pitch: 1}

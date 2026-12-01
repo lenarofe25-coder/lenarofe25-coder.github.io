@@ -1,0 +1,582 @@
+id: ep001
+title: "J'ai été convoquée chez le directeur pour une raison complètement ridicule"
+short_title: "Le trafic de bonbons"
+last_line: "J'ai été accusée de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
+pitch: >-
+  Maëlle partage trois paquets de bonbons. La classe entière en redemande, elle note qui lui doit quoi,
+  le surveillant trouve la liste et croit démanteler un réseau. Le carnet « incriminant » retrouvé dans son
+  casier est en fait la liste de courses de son anniversaire, dictée par son père.
+direction: >-
+  Pastiche de polar : la tension monte comme dans une enquête criminelle (incrustations d'heure, scellés,
+  lumière de stores, contre-plongées) alors que le sujet est complètement ridicule.
+
+# Expressions disponibles : neutral, happy, grin, shocked, suspicious, panic, confused, smug,
+# stern, sheepish, deadpan, eager, angry, sad.
+# Effets sonores : dun, whoosh, pop, stamp, flash, ding, crowd, scratch, heartbeat, footsteps,
+# phone, tick, ooh, glasses.
+# Musiques : playful, suspense, thriller, silence, party.
+
+shots:
+  # ───────────── 0 → 3 s : ACCROCHE ─────────────
+  - id: s01
+    beat: hook
+    location: bureau_directeur
+    mood: polar
+    framing: gros plan
+    camera: push_in
+    info: "Enjeu : un renvoi pour trois paquets de bonbons."
+    action: >-
+      Maëlle, minuscule dans un immense fauteuil en cuir, fixe la caméra. Sur le bureau, sous la lampe verte,
+      trois sachets de bonbons enfermés dans des pochettes de scellés étiquetées.
+    characters:
+      - {id: maelle, expr: deadpan, x: 0}
+    props: ["3 sachets de bonbons sous scellés"]
+    overlays:
+      - {text: "PIÈCE À CONVICTION N°1", at: 0.6, style: stamp}
+    lines:
+      - narrateur: "J'ai failli être renvoyée de mon collège à cause de trois paquets de Dragibus."
+    sfx:
+      - {id: dun, at: 0}
+    music: suspense
+    hold: 0.25
+
+  # ───────────── 3 → 25 s : PRÉSENTATION ─────────────
+  - id: s02
+    beat: setup
+    location: fiche
+    mood: quotidien
+    framing: plan rapproché
+    camera: static
+    info: "Qui est Maëlle : 13 ans, 4e B, aucun antécédent."
+    action: >-
+      Photo d'identité judiciaire : Maëlle tient une ardoise avec son nom devant la toise, sourire gêné.
+      Un flash crépite, puis la photo se fige.
+    characters:
+      - {id: maelle, expr: sheepish, x: 0}
+    props: ["ardoise : MAËLLE — 4e B"]
+    overlays:
+      - {text: "SUSPECTE : MAËLLE, 13 ANS", at: 0.3, style: stamp}
+    lines:
+      - narrateur: "Moi, c'est Maëlle. Treize ans, quatrième B, casier cent douze. Casier judiciaire : vide."
+    sfx:
+      - {id: flash, at: 0.1}
+      - {id: stamp, at: 0.3}
+    music: playful
+    hold: 0.3
+
+  - id: s03
+    beat: setup
+    location: cour
+    mood: quotidien
+    framing: plan moyen
+    camera: pan_right
+    info: "Le déclencheur : trois paquets apportés pour ses deux meilleures amies."
+    action: >-
+      Lundi matin dans la cour. Maëlle ouvre son sac à dos et sort fièrement trois sachets de bonbons.
+      Inès et Chloé applaudissent.
+    characters:
+      - {id: ines, expr: happy, x: -0.62}
+      - {id: maelle, expr: grin, x: 0}
+      - {id: chloe, expr: eager, x: 0.62}
+    props: ["3 sachets de bonbons"]
+    lines:
+      - narrateur: "Lundi matin, j'apporte des bonbons pour mes deux meilleures amies, Inès et Chloé. Trois paquets. Rien de plus."
+    sfx:
+      - {id: pop, at: 1.2}
+    music: playful
+    hold: 0.2
+
+  - id: s04
+    beat: setup
+    location: cour
+    mood: quotidien
+    framing: plan rapproché
+    camera: snap_zoom
+    info: "Jade, une fille de la classe, demande deux bonbons."
+    action: >-
+      Jade surgit dans le cadre par la gauche, la tête penchée, les yeux brillants, la main déjà tendue.
+    characters:
+      - {id: jade, expr: eager, x: -0.4}
+      - {id: maelle, expr: happy, x: 0.45}
+    lines:
+      - jade: "Tu m'en donnes deux ?"
+      - narrateur: "Jade, de ma classe. Bien sûr."
+    sfx:
+      - {id: whoosh, at: 0}
+    music: playful
+    hold: 0.2
+
+  - id: s05
+    beat: setup
+    location: cour
+    mood: joyeux
+    framing: plan large
+    camera: pull_out
+    info: "La demande se propage d'élève en élève."
+    action: >-
+      Derrière Jade, une deuxième élève tend la main, puis une troisième derrière elle. Effet domino.
+    characters:
+      - {id: maelle, expr: confused, x: 0.6}
+      - {id: jade, expr: happy, x: 0.05}
+      - {id: eleve, expr: eager, x: -0.45}
+      - {id: eleve, expr: eager, x: -0.85}
+    lines:
+      - narrateur: "Puis sa voisine m'en a demandé. Puis la voisine de sa voisine."
+    sfx:
+      - {id: pop, at: 1.4}
+      - {id: pop, at: 2.6}
+    music: playful
+    hold: 0.2
+
+  - id: s06
+    beat: setup
+    location: classe
+    mood: quotidien
+    framing: plan large
+    camera: static
+    info: "À 10 h, toute la classe est au courant."
+    action: >-
+      En plein cours, les vingt-huit élèves tournent la tête vers Maëlle en même temps, au ralenti.
+      La prof écrit au tableau sans rien remarquer.
+    characters:
+      - {id: maelle, expr: shocked, x: 0}
+    extras: 10
+    lines:
+      - narrateur: "À dix heures, toute la quatrième B était au courant."
+    sfx:
+      - {id: whoosh, at: 0.6}
+    music: playful
+    hold: 0.3
+
+  # ───────────── 25 → 85 s : ESCALADE ─────────────
+  - id: s07
+    beat: escalation
+    location: cour
+    mood: joyeux
+    framing: plan d'ensemble
+    camera: pan_left
+    info: "À la récré, une vraie file d'attente se forme."
+    action: >-
+      Vue d'en haut : une file d'élèves serpente dans toute la cour jusqu'à Maëlle assise sur un banc.
+      Certains gardent la place de leurs potes avec leur sac.
+    characters:
+      - {id: maelle, expr: confused, x: 0.75}
+    extras: 14
+    lines:
+      - narrateur: "À la récré, il y avait une file d'attente. Une vraie. Avec des gens qui gardaient la place de leurs potes."
+    sfx:
+      - {id: crowd, at: 0}
+    music: playful
+    hold: 0.2
+
+  - id: s08
+    beat: escalation
+    location: cour
+    mood: joyeux
+    framing: plan rapproché
+    camera: static
+    info: "Noah veut payer par carte bancaire."
+    action: >-
+      Noah présente une vieille carte bancaire périmée entre deux doigts, très sûr de lui.
+      Maëlle le regarde sans cligner des yeux.
+    characters:
+      - {id: noah, expr: smug, x: -0.45}
+      - {id: maelle, expr: deadpan, x: 0.45}
+    props: ["vieille carte bancaire"]
+    lines:
+      - noah: "Tu prends la carte ?"
+      - maelle: "C'est des Dragibus, Noah."
+      - noah: "Sans contact, alors ?"
+    sfx:
+      - {id: ding, at: end}
+    music: playful
+    hold: 0.3
+
+  - id: s09
+    beat: escalation
+    location: cour
+    mood: joyeux
+    framing: plan rapproché
+    camera: push_in
+    info: "Un élève de 6e propose un an de devoirs contre un bonbon."
+    action: >-
+      Un minuscule élève de sixième tend un classeur de maths épais comme un dictionnaire, très sérieux.
+    characters:
+      - {id: sixieme, expr: stern, x: -0.35}
+      - {id: maelle, expr: shocked, x: 0.5}
+    props: ["classeur de maths"]
+    lines:
+      - narrateur: "Un sixième m'a proposé ses devoirs de maths contre un bonbon. Pendant un an."
+      - sixieme: "Même les fractions !"
+    music: playful
+    hold: 0.3
+
+  - id: s10
+    beat: escalation
+    location: couloir
+    mood: tension
+    framing: plan moyen
+    camera: tilt_up
+    info: "Une élève de 3e demande des prix de gros."
+    action: >-
+      Contre-plongée : une grande de troisième, lunettes de soleil sur la tête, adossée aux casiers,
+      fait signe à Maëlle d'approcher d'un mouvement de doigt.
+    characters:
+      - {id: troisieme, expr: smug, x: -0.3}
+      - {id: maelle, expr: confused, x: 0.55}
+    lines:
+      - narrateur: "Une fille de troisième m'a demandé si je faisais des prix de gros."
+    sfx:
+      - {id: whoosh, at: 0}
+    music: playful
+    hold: 0.3
+
+  - id: s11
+    beat: escalation
+    location: classe
+    mood: joyeux
+    framing: insert
+    camera: push_in
+    info: "Maëlle tient une liste de qui lui doit combien de bonbons."
+    action: >-
+      Gros plan sur le cahier de Maëlle : une liste écrite au stylo violet, avec des petits cœurs.
+    insert:
+      kind: notebook
+      title: "QUI ME DOIT DES BONBONS"
+      lines:
+        - "Jade : 2"
+        - "Noah : 5 (carte refusée)"
+        - "Le 6e : 1 rouge"
+        - "La 3e : 10 (prix de gros ??)"
+    lines:
+      - narrateur: "Moi, je trouvais ça hilarant. Alors j'ai fait une petite liste. Qui me doit combien de bonbons."
+    sfx:
+      - {id: pop, at: 0.8}
+    music: playful
+    hold: 0.2
+
+  - id: s12
+    beat: escalation
+    location: classe
+    mood: tension
+    framing: gros plan
+    camera: dolly_zoom
+    info: "Annonce que la liste était une terrible erreur."
+    action: >-
+      La musique s'arrête net. Maëlle sourit en refermant son cahier, et la lumière de la classe se refroidit
+      d'un coup autour d'elle.
+    characters:
+      - {id: maelle, expr: happy, x: 0}
+    lines:
+      - narrateur: "Et ça… c'était l'erreur de ma vie."
+    sfx:
+      - {id: scratch, at: 0}
+      - {id: dun, at: end}
+    music: silence
+    hold: 0.5
+
+  - id: s13
+    beat: escalation
+    location: couloir
+    mood: polar
+    framing: plan moyen
+    camera: tilt_up
+    info: "Jeudi 10 h 04, le surveillant trouve la liste devant le CDI."
+    action: >-
+      Contre-plongée sur le sol du couloir : une main ramasse la feuille. On remonte jusqu'au visage
+      de M. Ferrand, qui plisse les yeux.
+    characters:
+      - {id: ferrand, expr: suspicious, x: 0}
+    props: ["la liste de Maëlle"]
+    overlays:
+      - {text: "JEUDI — 10 H 04", at: 0.2, style: time}
+    lines:
+      - narrateur: "Jeudi, dix heures quatre. Monsieur Ferrand, le surveillant, trouve ma liste par terre, devant le CDI."
+    sfx:
+      - {id: footsteps, at: 0}
+    music: thriller
+    hold: 0.2
+
+  - id: s14
+    beat: escalation
+    location: couloir
+    mood: polar
+    framing: très gros plan
+    camera: push_in
+    info: "Il lit la liste comme une preuve criminelle."
+    action: >-
+      Très gros plan sur les yeux de Ferrand qui balaient la feuille ligne par ligne. Une goutte de sueur.
+    characters:
+      - {id: ferrand, expr: suspicious, x: 0}
+    lines:
+      - ferrand: "Noah. Cinq. Carte refusée."
+      - narrateur: "On aurait dit qu'il lisait une scène de crime."
+    sfx:
+      - {id: tick, at: 0}
+    music: thriller
+    hold: 0.2
+
+  - id: s15
+    beat: escalation
+    location: classe
+    mood: tension
+    framing: plan large
+    camera: shake
+    info: "Il vient chercher Maëlle en pleine classe."
+    action: >-
+      La porte de la classe s'ouvre. Ferrand dans l'encadrement, silhouette à contre-jour.
+      Toute la classe se retourne vers Maëlle.
+    characters:
+      - {id: ferrand, expr: stern, x: -0.55}
+      - {id: maelle, expr: shocked, x: 0.45}
+    extras: 6
+    lines:
+      - ferrand: "Maëlle. Suis-moi."
+    sfx:
+      - {id: ooh, at: end}
+    music: thriller
+    hold: 0.5
+
+  - id: s16
+    beat: escalation
+    location: vie_scolaire
+    mood: polar
+    framing: plan rapproché
+    camera: push_in
+    info: "Accusation : tête d'un réseau de distribution de confiseries."
+    action: >-
+      Interrogatoire. Ferrand, penché au-dessus du bureau, pose la liste sous une lampe braquée sur Maëlle.
+    characters:
+      - {id: ferrand, expr: stern, x: -0.45}
+      - {id: maelle, expr: confused, x: 0.5}
+    props: ["la liste sous la lampe"]
+    lines:
+      - ferrand: "Est-ce que tu es à la tête du réseau de distribution de confiseries de cet établissement ?"
+      - maelle: "Du quoi ?"
+    music: thriller
+    hold: 0.3
+
+  - id: s17
+    beat: escalation
+    location: vie_scolaire
+    mood: tension
+    framing: plan moyen
+    camera: pan_right
+    info: "Directeur, parents puis grand-mère sont appelés."
+    action: >-
+      Écran partagé qui se multiplie : Ferrand au téléphone, le directeur au téléphone, les parents au téléphone,
+      puis une grand-mère qui décroche, perplexe.
+    characters:
+      - {id: ferrand, expr: stern, x: -0.6}
+      - {id: lacombe, expr: shocked, x: 0}
+      - {id: papa, expr: confused, x: 0.6}
+    lines:
+      - narrateur: "Il a appelé le directeur. Le directeur a appelé mes parents. Et mes parents ont appelé ma grand-mère. Je sais toujours pas pourquoi."
+    sfx:
+      - {id: phone, at: 0.2}
+      - {id: phone, at: 1.9}
+      - {id: phone, at: 3.6}
+    music: thriller
+    hold: 0.3
+
+  - id: s18
+    beat: escalation
+    location: bureau_directeur
+    mood: polar
+    framing: plan large
+    camera: pull_out
+    info: "Réunion de crise à 14 h, preuves sous scellés."
+    action: >-
+      Bureau du directeur, stores baissés, raies de lumière. Autour de la table : les parents, Ferrand debout
+      bras croisés, Maëlle au centre. Les trois paquets sous scellés trônent au milieu.
+    characters:
+      - {id: maman, expr: angry, x: -0.7}
+      - {id: papa, expr: confused, x: -0.25}
+      - {id: maelle, expr: sheepish, x: 0.2}
+      - {id: ferrand, expr: stern, x: 0.68}
+    props: ["3 sachets sous scellés"]
+    overlays:
+      - {text: "14 H 00 — RÉUNION DE CRISE", at: 0.2, style: time}
+    lines:
+      - narrateur: "Quatorze heures. Bureau du directeur. Stores baissés. Et mes trois paquets de Dragibus… sous scellés."
+    sfx:
+      - {id: stamp, at: 0.2}
+    music: thriller
+    hold: 0.2
+
+  - id: s19
+    beat: escalation
+    location: bureau_directeur
+    mood: polar
+    framing: plan rapproché
+    camera: static
+    info: "Le directeur chiffre l'affaire, la mère défend sa fille."
+    action: >-
+      Le directeur joint ses mains sous son menton. La mère se lève d'un bond.
+    characters:
+      - {id: lacombe, expr: stern, x: -0.45}
+      - {id: maman, expr: angry, x: 0.5}
+    lines:
+      - lacombe: "Trois paquets. Vingt-huit élèves. Ça fait beaucoup, Maëlle."
+      - maman: "Elle a treize ans !"
+    music: thriller
+    hold: 0.3
+
+  # ───────────── 85 → 110 s : RÉVÉLATION ─────────────
+  - id: s20
+    beat: revelation
+    location: bureau_directeur
+    mood: revelation
+    framing: gros plan
+    camera: push_in
+    info: "Un second carnet a été trouvé dans le casier de Maëlle."
+    action: >-
+      Le directeur fait glisser lentement un petit carnet à spirale sur le bureau, jusqu'à Maëlle.
+    characters:
+      - {id: lacombe, expr: suspicious, x: 0}
+    props: ["carnet à spirale"]
+    lines:
+      - lacombe: "Et ce n'est pas tout. Nous avons retrouvé ceci… dans ton casier."
+    sfx:
+      - {id: dun, at: end}
+    music: suspense
+    hold: 0.4
+
+  - id: s21
+    beat: revelation
+    location: bureau_directeur
+    mood: revelation
+    framing: insert
+    camera: push_in
+    info: "Le carnet contient des prix, des noms et des dettes."
+    action: >-
+      Inserts successifs sur les pages du carnet, à chaque mot de la narratrice.
+    insert:
+      kind: notebook
+      title: "SAMEDI"
+      lines:
+        - "40 paquets — 23 €"
+        - "Tonton Didier : doit 50 €"
+        - "Mamie : doit 20 €"
+        - "Livraison : samedi 15 h"
+    lines:
+      - narrateur: "Un deuxième carnet. Des prix. Des noms. Des dettes."
+    sfx:
+      - {id: stamp, at: 1.3}
+      - {id: stamp, at: 2.0}
+      - {id: stamp, at: 2.7}
+    music: suspense
+    hold: 0.3
+
+  - id: s22
+    beat: revelation
+    location: bureau_directeur
+    mood: revelation
+    framing: très gros plan
+    camera: dolly_zoom
+    info: "Maëlle panique : c'est son écriture et elle ne s'en souvient pas."
+    action: >-
+      Le directeur se penche. Effet vertigo sur le visage de Maëlle, les pupilles rétrécissent.
+    characters:
+      - {id: maelle, expr: panic, x: 0}
+    lines:
+      - lacombe: "Quarante paquets, Maëlle. Livraison samedi."
+      - narrateur: "Et là, j'ai paniqué. C'était mon écriture… et je m'en souvenais pas du tout."
+    sfx:
+      - {id: heartbeat, at: 0}
+    music: suspense
+    hold: 0.3
+
+  - id: s23
+    beat: revelation
+    location: bureau_directeur
+    mood: revelation
+    framing: plan rapproché
+    camera: snap_zoom
+    info: "Le père reconnaît le carnet : c'est le sien."
+    action: >-
+      Le père lève timidement la main. Toutes les têtes pivotent vers lui en même temps.
+    characters:
+      - {id: papa, expr: sheepish, x: 0}
+    lines:
+      - papa: "Ah. C'est… mon carnet."
+    sfx:
+      - {id: whoosh, at: 0}
+    music: silence
+    hold: 0.6
+
+  - id: s24
+    beat: revelation
+    location: bureau_directeur
+    mood: quotidien
+    framing: plan moyen
+    camera: static
+    info: "C'est la liste de courses de l'anniversaire, dictée en voiture."
+    action: >-
+      La lumière se rallume normalement. Le père se gratte la nuque, gêné.
+    characters:
+      - {id: papa, expr: sheepish, x: -0.4}
+      - {id: maman, expr: shocked, x: 0.45}
+    lines:
+      - papa: "C'est la liste de courses pour son anniversaire. Je lui ai dictée dans la voiture."
+    music: silence
+    hold: 0.3
+
+  - id: s25
+    beat: revelation
+    location: bureau_directeur
+    mood: quotidien
+    framing: plan rapproché
+    camera: push_in
+    info: "Les quarante paquets et la dette de l'oncle s'expliquent."
+    action: >-
+      Le directeur retire lentement ses lunettes. Ferrand range discrètement les scellés derrière son dos.
+    characters:
+      - {id: lacombe, expr: deadpan, x: -0.4}
+      - {id: ferrand, expr: sheepish, x: 0.5}
+    lines:
+      - narrateur: "Les quarante paquets, c'était pour ma fête. Et Tonton Didier devait cinquante euros pour le gâteau."
+    sfx:
+      - {id: glasses, at: 0.8}
+    music: silence
+    hold: 0.3
+
+  # ───────────── 110 → 120 s : CHUTE ─────────────
+  - id: s26
+    beat: chute
+    location: bureau_directeur
+    mood: quotidien
+    framing: gros plan
+    camera: snap_zoom
+    info: "Bilan absurde de toute l'affaire."
+    action: >-
+      Maëlle regarde la caméra, impassible. Derrière elle, flou, le père mime « désolé ».
+    characters:
+      - {id: maelle, expr: deadpan, x: 0}
+    lines:
+      - narrateur: "J'ai été accusée de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
+    music: silence
+    hold: 0.4
+
+  - id: s27
+    beat: chute
+    location: maison_fete
+    mood: fete
+    framing: plan large
+    camera: pan_left
+    info: "Gag muet : à la fête, le directeur fait la queue et tend une carte."
+    action: >-
+      Samedi, la fête. Une file d'attente devant la table de bonbons. Au bout de la file : le directeur
+      en chapeau pointu, qui tend sa carte bancaire. Noah, derrière lui, approuve.
+    characters:
+      - {id: maelle, expr: deadpan, x: 0.72}
+      - {id: lacombe, expr: eager, x: 0.1}
+      - {id: noah, expr: smug, x: -0.5}
+    props: ["carte bancaire du directeur"]
+    overlays:
+      - {text: "SAMEDI.", at: 0.2, style: time}
+    lines: []
+    min: 3.0
+    sfx:
+      - {id: ding, at: 1.8}
+    music: party

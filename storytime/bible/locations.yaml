@@ -1,0 +1,49 @@
+# Décors récurrents. `look` est injecté dans les prompts ; `draw` sert à l'animatic.
+
+cour:
+  name: "Cour du collège"
+  look: >-
+    French middle-school courtyard, beige stone building with tall windows and blue shutters, plane trees,
+    painted hopscotch on the asphalt, wooden benches, a big wall clock above the entrance
+  draw: {sky: "#9FD3E6", ground: "#C9B79C", detail: "#6A994E"}
+
+classe:
+  name: "Salle de classe de la 4e B"
+  look: >-
+    French classroom, rows of wooden desks with metal legs, green chalkboard covered in math formulas,
+    world map on the wall, big windows with morning light, backpacks hanging on chairs
+  draw: {sky: "#E9DCC4", ground: "#A47148", detail: "#2F5233"}
+
+couloir:
+  name: "Couloir des casiers, devant le CDI"
+  look: >-
+    long school corridor with rows of blue metal lockers, linoleum floor reflecting neon light,
+    a glass door labelled CDI at the end, posters on cork boards
+  draw: {sky: "#D8E2DC", ground: "#9CA3AF", detail: "#3A6EA5"}
+
+vie_scolaire:
+  name: "Bureau de la vie scolaire"
+  look: >-
+    small cramped school supervisor office, desk covered with confiscated phones and footballs, filing cabinets,
+    a walkie-talkie charger, a single window with half-closed blinds
+  draw: {sky: "#B7B7A4", ground: "#6B705C", detail: "#A5A58D"}
+
+bureau_directeur:
+  name: "Bureau du directeur"
+  look: >-
+    principal's office with dark wood panelling, heavy desk with a green banker's lamp, framed diplomas,
+    French flag in the corner, venetian blinds casting stripes of light, a leather chair too big for a child
+  draw: {sky: "#3B2F2F", ground: "#5C4033", detail: "#C9772E"}
+
+fiche:
+  name: "Fond de photo d'identité judiciaire"
+  look: >-
+    police mugshot backdrop with height chart lines in centimetres, harsh flash lighting
+  draw: {sky: "#CFCFCF", ground: "#8D8D8D", detail: "#222222"}
+
+maison_fete:
+  name: "Salon familial, fête d'anniversaire"
+  look: >-
+    cosy family living room decorated for a teen birthday party, balloons, paper garlands, a long table covered
+    with bowls of colourful candies, a big chocolate cake, fairy lights
+  draw: {sky: "#FFD6E0", ground: "#B5838D", detail: "#FFD166"}
