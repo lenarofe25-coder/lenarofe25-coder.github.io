@@ -29,7 +29,7 @@ chloe:
   look: >-
     12-year-old girl, small, straight blonde bob haircut, braces, rosy cheeks, pastel pink cardigan,
     denim skirt
-  draw: {sub: "#FF8FB1", skin: "#F6D2BC", hair: "#E9C46A", hair_style: bob, cloth: "#F4A6C1", accent: "#FFFFFF"}
+  draw: {sub: "#FF8FB1", skin: "#F6D2BC", hair: "#E9C46A", hair_style: bob, skirt: "#5B7DB1", cloth: "#F4A6C1", accent: "#FFFFFF"}
   voice: jade
 
 jade:
@@ -38,7 +38,7 @@ jade:
   look: >-
     13-year-old girl, sleek long black ponytail, oversized light-grey sweater with sleeves covering her hands,
     big sparkling eager eyes, small silver hoop earrings
-  draw: {sub: "#C7B8FF", skin: "#E8B98F", hair: "#121212", hair_style: ponytail, cloth: "#B8B8C0", accent: "#C0C0C0"}
+  draw: {sub: "#C7B8FF", skin: "#E8B98F", hair: "#121212", hair_style: ponytail, skirt: "#4A4E69", cloth: "#B8B8C0", accent: "#C0C0C0"}
   voice: jade
 
 noah:
@@ -65,7 +65,7 @@ troisieme:
   look: >-
     15-year-old girl, tall, sunglasses pushed up on her head, long wavy dark-brown hair, black leather-look jacket,
     leaning against a locker with arms crossed
-  draw: {sub: "#C7B8FF", skin: "#D9A47E", hair: "#3A2418", hair_style: long, cloth: "#222222", accent: "#555555"}
+  draw: {sub: "#C7B8FF", skin: "#D9A47E", hair: "#3A2418", hair_style: long, skirt: "#3A3A3A", cloth: "#222222", accent: "#555555"}
   voice: jade
 
 ferrand:

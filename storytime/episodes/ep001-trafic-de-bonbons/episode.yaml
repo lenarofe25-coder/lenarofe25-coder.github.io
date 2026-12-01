@@ -22,7 +22,7 @@ shots:
     beat: hook
     location: bureau_directeur
     mood: polar
-    framing: gros plan
+    framing: plan rapproché
     camera: push_in
     info: "Enjeu : un renvoi pour trois paquets de bonbons."
     action: >-
@@ -301,7 +301,7 @@ shots:
     beat: escalation
     location: couloir
     mood: polar
-    framing: très gros plan
+    framing: gros plan
     camera: push_in
     info: "Il lit la liste comme une preuve criminelle."
     action: >-
@@ -472,7 +472,7 @@ shots:
     beat: revelation
     location: bureau_directeur
     mood: revelation
-    framing: très gros plan
+    framing: gros plan
     camera: dolly_zoom
     info: "Maëlle panique : c'est son écriture et elle ne s'en souvient pas."
     action: >-

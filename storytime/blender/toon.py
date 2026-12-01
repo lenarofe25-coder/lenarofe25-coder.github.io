@@ -20,9 +20,38 @@ def hex2lin(h: str):
 
 
 _mats = {}
+# Quand FLAT est vrai (construction d'un personnage), les matériaux sont en aplat façon dessin animé :
+# surtout de l'émission (couleur unie) avec un peu d'ombrage pour ancrer le personnage dans le décor.
+FLAT = False
+
+
+def flat_material(color: str):
+    key = ("flat", color)
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(f"flat_{color}")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = hex2lin(color)
+    b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Specular IOR Level"].default_value = 0.0
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = hex2lin(color)
+    em.inputs["Strength"].default_value = 0.85
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.inputs["Fac"].default_value = 0.72
+    out = nt.nodes["Material Output"]
+    nt.links.new(b.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    _mats[key] = m
+    return m
 
 
 def material(color: str, rough: float = 0.7, emit: float = 0.0):
+    if FLAT and not emit:
+        return flat_material(color)
     key = (color, rough, emit)
     if key in _mats:
         return _mats[key]
@@ -161,6 +190,14 @@ class Character:
     """Personnage-marionnette : un objet racine + des pivots (tête, bras, jambes) animables."""
 
     def __init__(self, cid: str, d: dict, loc=(0, 0, 0), facing: float = 0.0):
+        global FLAT
+        FLAT = True
+        try:
+            self._build(cid, d, loc, facing)
+        finally:
+            FLAT = False
+
+    def _build(self, cid, d, loc, facing):
         self.id = cid
         self.d = d
         h = d.get("height", 1.0)
@@ -177,21 +214,26 @@ class Character:
         self.legs = []
         for side in (-1, 1):
             p = empty(f"{cid}_leg{side}", (side * 0.09, 0, hip), self.root)
-            cylinder((0, 0, 0), (0, 0, -leg_len), 0.035, pants, p)
-            sphere((0, -0.04, -leg_len - 0.02), (0.07, 0.11, 0.045), shoes, p)
+            cylinder((0, 0, 0), (0, 0, -leg_len), 0.022, pants, p)
+            sphere((0, -0.035, -leg_len - 0.015), (0.05, 0.085, 0.032), shoes, p)
             self.legs.append(p)
         # Torse
         self.body = empty(f"{cid}_body", (0, 0, hip), self.root)
-        sphere((0, 0, torso_h * 0.5), (0.2 * d.get("width", 1.0), 0.15, torso_h * 0.58), cloth, self.body)
+        wdt = d.get("width", 1.0)
+        box((0, 0, torso_h * 0.5), (0.3 * wdt, 0.2, torso_h), cloth, self.body, bevel=0.07)
+        if d.get("skirt"):
+            bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.2 * wdt, radius2=0.14 * wdt, depth=0.2, location=(0, 0, -0.05))
+            sk = bpy.context.object
+            _finish(sk, d["skirt"], self.body, smooth=False)
         # Bras (pivot à l'épaule)
         self.arms = []
         for side in (-1, 1):
-            p = empty(f"{cid}_arm{side}", (side * 0.2 * d.get("width", 1.0), 0, torso_h * 0.88), self.body)
-            cylinder((0, 0, 0), (side * 0.05, 0, -0.42 * h), 0.032, cloth, p)
-            sphere((side * 0.055, 0, -0.44 * h), (0.045, 0.045, 0.045), skin, p)
+            p = empty(f"{cid}_arm{side}", (side * 0.16 * wdt, 0, torso_h * 0.88), self.body)
+            cylinder((0, 0, 0), (side * 0.05, 0, -0.42 * h), 0.022, cloth, p)
+            sphere((side * 0.055, 0, -0.44 * h), (0.034, 0.034, 0.034), skin, p)
             self.arms.append(p)
         # Tête
-        R = 0.3 * d.get("head", 1.0)
+        R = (0.3 if h > 1.15 else 0.34) * d.get("head", 1.0)
         self.R = R
         self.head = empty(f"{cid}_head", (0, 0, torso_h + R * 0.92), self.body)
         sphere((0, 0, 0), (R, R * 0.95, R), skin, self.head)
@@ -203,7 +245,9 @@ class Character:
         self.pupils, self.eyes, self.brows = [], [], []
         for side in (-1, 1):
             e = empty(f"{cid}_eye{side}", (side * R * 0.37, -R * 0.86, R * 0.02), self.head)
-            sphere((0, 0, 0), (R * 0.3, R * 0.16, R * 0.33), "#FFFFFF", e, thickness=0.02)
+            # Anneau noir régulier : un disque noir légèrement plus grand derrière le blanc de l'œil.
+            sphere((0, R * 0.02, 0), (R * 0.345, R * 0.13, R * 0.375), "#0A0A0A", e, outline=False)
+            sphere((0, 0, 0), (R * 0.29, R * 0.16, R * 0.32), "#FFFFFF", e, outline=False)
             pu = sphere((0, -R * 0.14, -R * 0.02), (R * 0.1, R * 0.05, R * 0.1), "#111111", e, outline=False, seg=20)
             self.pupils.append(pu)
             self.eyes.append(e)
@@ -213,7 +257,7 @@ class Character:
                 g.rotation_euler.x = math.radians(90)
                 _finish(g, "#151515", e, outline=False)
             b = empty(f"{cid}_brow{side}", (side * R * 0.37, -R * 0.86, R * 0.45), self.head)
-            box((0, 0, 0), (R * 0.36, R * 0.04, R * 0.07), d.get("brow", hair), b, outline=False, bevel=0.01)
+            box((0, 0, 0), (R * 0.3, R * 0.03, R * 0.045), d.get("brow", "#3A2A20"), b, outline=False, bevel=0.005)
             self.brows.append((b, side))
         # Joues roses
         for side in (-1, 1):

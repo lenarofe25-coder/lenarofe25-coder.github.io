@@ -97,11 +97,12 @@ def build_props(job, chars: dict, held_by: Character | None):
         l = label.lower()
         if "sachet" in l:
             if shot["location"] == "bureau_directeur":
+                wide = shot["framing"] in ("plan large", "plan d'ensemble", "plan moyen")
                 for k, c in enumerate(["#FF4D6D", "#FFD23F", "#3BCEAC"]):
-                    x = -0.45 + k * 0.45
+                    x = (-0.45 + k * 0.45) if wide else (0.45 + k * 0.3)
                     P.candy_bag((x, -1.25, 0.95), c, scale=1.0)
                     if "scell" in l:
-                        P.evidence((x, -1.32, 0.97), 0.3, 0.42)
+                        P.evidence((x, -1.32, 0.97), 0.26 if wide else 0.2, 0.38 if wide else 0.3)
             elif held_by:
                 arm, loc = hand(held_by)
                 P.candy_bag((loc[0], loc[1] - 0.05, loc[2] - 0.05), "#FF4D6D", arm, 0.8)
@@ -354,7 +355,7 @@ def main(job_path: str):
     sc.cycles.transparent_max_bounces = 8
     sc.render.use_persistent_data = True
     sc.view_settings.view_transform = "AgX"
-    sc.view_settings.look = "AgX - Medium High Contrast"
+    sc.view_settings.look = "None"
     sc.render.resolution_x, sc.render.resolution_y = job["res"]
     sc.render.image_settings.file_format = "PNG"
     sc.render.filepath = job["out"] + "/"

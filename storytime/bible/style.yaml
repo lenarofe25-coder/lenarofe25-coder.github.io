@@ -64,11 +64,12 @@ subtitles:
   # word : un seul mot à l'écran à la fois, blanc cerné de noir (style de la vidéo de référence)
   # chunk : groupes de mots avec le mot prononcé surligné
   mode: word
+  words_per_card: 2
   font: "Inter"
-  size: 88
+  size: 76
   max_words: 4
   color: "#FFFFFF"
   highlight: "#FFD23F"
-  outline: 8
+  outline: 6
   # Marge basse : zone libre au-dessus des boutons de TikTok, Reels et Shorts.
   margin_v: 560

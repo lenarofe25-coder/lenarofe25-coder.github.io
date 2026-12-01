@@ -143,7 +143,7 @@ def cour(mood):
 
 
 def classe(mood):
-    world(0.8, "#EAF0F5")
+    world(1.2, "#EAF0F5")
     room()
     box((-0.6, BACK - 0.07, 1.7), (2.8, 0.06, 1.25), "#7A5A34")
     box((-0.6, BACK - 0.1, 1.7), (2.65, 0.04, 1.1), "#2F5D46", outline=False, bevel=0, rough=0.9)
@@ -168,7 +168,7 @@ def classe(mood):
 
 
 def couloir(mood):
-    world(0.6, "#E4ECF2")
+    world(1.0, "#E4ECF2")
     room(wall="#DDE6EA", low="#9FB3C1", floor="#B8BEC4", rail="#5E7486")
     for sx in (-1, 1):
         for i in range(12):
@@ -189,7 +189,7 @@ def couloir(mood):
 
 
 def vie_scolaire(mood):
-    world(0.5, "#E8E4D8")
+    world(0.9, "#E8E4D8")
     room(wall="#E3DFCF", low="#A5A58D", floor="#8F8A7A")
     box((0, 1.4, 0.75), (2.4, 1.0, 0.08), "#7B5B3A")
     box((0, 1.4, 0.38), (2.36, 0.96, 0.72), "#6A4C30")

@@ -47,7 +47,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{st['font']} Black,{st['size']},{white},{white},&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{st['outline']},3,2,90,90,{st['margin_v']},1
+Style: Sub,{st['font']} {'ExtraBold' if st.get('mode') == 'word' else 'Black'},{st['size']},{white},{white},&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{st['outline']},{0 if st.get('mode') == 'word' else 3},2,90,90,{st['margin_v']},1
 Style: Speaker,{st['font']} Black,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,2,0,3,10,0,2,90,90,{st['margin_v'] + st['size'] * 2 + 30},1
 Style: Stamp,{st['font']} Black,58,&H00FFFFFF,&H00FFFFFF,&H002B2BD9,&H00000000,-1,0,0,0,100,100,3,0,3,16,0,8,60,60,330,1
 Style: Time,JetBrains Mono ExtraBold,58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,4,0,3,18,0,8,60,60,330,1
@@ -59,8 +59,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for s in tl["shots"]:
         base = s["start"]
         shot = next(x for x in ep.shots if x.id == s["id"])
-        # Incrustations
-        for o in shot.get("overlays") or []:
+        # Incrustations (désactivées en mode « mot » : seuls les mots de la voix apparaissent)
+        for o in ([] if st.get("mode") == "word" else shot.get("overlays") or []):
             a = base + o.get("at", 0)
             b = base + s["duration"]
             if o.get("style", "stamp") == "stamp":
@@ -76,13 +76,22 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     ev.append(f"Dialogue: 2,{_ts(ka)},{_ts(kb)},Time,,0,0,0,,{full[:k]}")
         # Répliques
         if st.get("mode") == "word":
+            # Uniquement les mots de la voix, 1 ou 2 à la fois, blanc cerné de noir. Rien d'autre à l'écran.
+            k = st.get("words_per_card", 2)
             for ln in s["lines"]:
                 ws = ln["words"]
-                for i, w in enumerate(ws):
-                    a = base + w["start"]
-                    b = base + (ws[i + 1]["start"] if i + 1 < len(ws) else ln["end"] + 0.15)
-                    ev.append(f"Dialogue: 0,{_ts(a)},{_ts(b)},Sub,,0,0,0,,"
-                              f"{{\\fscx90\\fscy90\\t(0,60,\\fscx100\\fscy100)}}{_esc(w['w'])}")
+                cards, cur = [], []
+                for w in ws:
+                    cur.append(w)
+                    if len(cur) >= k or w["w"][-1] in ".!?…,;:":
+                        cards.append(cur)
+                        cur = []
+                if cur:
+                    cards.append(cur)
+                for i, c in enumerate(cards):
+                    a = base + c[0]["start"]
+                    b = base + (cards[i + 1][0]["start"] if i + 1 < len(cards) else ln["end"] + 0.15)
+                    ev.append(f"Dialogue: 0,{_ts(a)},{_ts(b)},Sub,,0,0,0,,{_esc(' '.join(x['w'] for x in c))}")
             continue
         for ln in s["lines"]:
             spk = bible.characters.get(ln["who"], {})
