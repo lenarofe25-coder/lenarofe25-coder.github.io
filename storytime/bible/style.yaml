@@ -1,6 +1,9 @@
 # Direction artistique de la série : commune à tous les épisodes.
 # Ce bloc est injecté dans chaque prompt d'image et de vidéo (phase 2) pour garder un rendu constant.
 
+# Débit de toutes les voix (1.0 = tel que généré). Ajuster pour tenir les 120 s.
+voice_speed: 1.14
+
 format:
   width: 1080
   height: 1920

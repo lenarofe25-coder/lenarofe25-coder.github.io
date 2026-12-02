@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from .audio import SR, condition, read_wav
+from .audio import SR, condition, ffmpeg, read_wav
 from .project import BIBLE, CACHE, Bible, Episode, digest
 from .providers import tts_provider
 
@@ -58,7 +58,7 @@ def synthesize_episode(ep: Episode, bible: Bible) -> dict:
             say = spoken(line.text)
             final = cache / f"{digest(say, cfg, line.fx, 'v3')}.wav"
             result[f"{shot.id}:{i}"] = final
-            if not final.exists():
+            if not final.exists() and not ".x" in final.stem:
                 todo.append((f"{shot.id}:{i}", line, say, cfg, final))
 
     by_prov = {}
@@ -104,6 +104,14 @@ def synthesize_episode(ep: Episode, bible: Bible) -> dict:
             if sc < GOOD:
                 print(f"    ! {lid} gardée à {sc:.0%} (meilleure prise sur {MAX_TRIES})")
 
+    # Débit global de l'épisode (bible/style.yaml : voice_speed), appliqué après coup sans régénérer les voix.
+    speed = float(bible.style.get("voice_speed", 1.0))
+    if speed != 1.0:
+        for lid, f in list(result.items()):
+            sped = f.with_name(f"{f.stem}.x{speed:.2f}.wav")
+            if not sped.exists():
+                ffmpeg("-i", str(f), "-af", f"rubberband=tempo={speed:.3f}:formant=preserved", "-ar", str(SR), "-ac", "1", str(sped))
+            result[lid] = sped
     out = {lid: {"file": str(f), "duration": round(len(read_wav(f)) / SR, 3)} for lid, f in result.items()}
     (ep.build / "voice.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
