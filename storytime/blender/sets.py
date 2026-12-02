@@ -260,7 +260,7 @@ def maison_fete(mood):
         for j in range(5):
             sphere((x + rnd.uniform(-0.08, 0.08), 1.4 + rnd.uniform(-0.08, 0.08), 0.88 + j * 0.01), (0.04,) * 3, rnd.choice(cols), outline=False, seg=12)
     cylinder((1.0, 1.7, 0.77), (1.0, 1.7, 1.0), 0.22, "#5C3317")
-    text("JOYEUX ANNIVERSAIRE MAËLLE", (0, BACK - 0.1, 2.35), 0.2, "#9E2A5C", align="CENTER", emit=0.1)
+    text("JOYEUX ANNIVERSAIRE MALO", (0, BACK - 0.1, 2.35), 0.2, "#9E2A5C", align="CENTER", emit=0.1)
     for k in range(12):
         point((-3.5 + k * 0.64, BACK - 0.3, 2.65), 3, rnd.choice(["#FFD166", "#FF8FB1", "#9BF6FF"]), 0.03)
     sun(1.5, (55, 0, 20), "#FFD9B0")

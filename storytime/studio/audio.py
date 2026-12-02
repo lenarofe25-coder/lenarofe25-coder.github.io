@@ -29,11 +29,11 @@ def ffmpeg(*args: str) -> None:
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], check=True)
 
 
-def condition(src: Path, dst: Path, pitch: float = 0, fx: str | None = None) -> None:
+def condition(src: Path, dst: Path, pitch: float = 0, fx: str | None = None, tempo: float = 1.0) -> None:
     """Rééchantillonne en 44,1 kHz mono, décale la hauteur, coupe les silences de bord, applique un effet."""
     filters = []
-    if pitch:
-        filters.append(f"rubberband=pitch={2 ** (pitch / 12):.4f}:formant=preserved")
+    if pitch or tempo != 1.0:
+        filters.append(f"rubberband=pitch={2 ** (pitch / 12):.4f}:tempo={tempo:.3f}:formant=preserved")
     filters.append("silenceremove=start_periods=1:start_threshold=-45dB")
     filters.append("areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse")
     if fx == "phone":

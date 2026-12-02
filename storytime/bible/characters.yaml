@@ -4,15 +4,15 @@
 # `draw.sub` est la couleur du mot surligné dans les sous-titres quand le personnage parle.
 # `voice` renvoie à bible/voices.yaml.
 
-maelle:
-  name: "Maëlle"
-  role: "Narratrice et héroïne. 13 ans, en 4e B. Dit les pires choses avec un calme total."
+malo:
+  name: "Malo"
+  role: "Narrateur et héros. 13 ans, en 4e B. Dit les pires choses avec un calme total."
   look: >-
-    13-year-old girl, round face, very large hazel eyes, light freckles across the nose, curly dark-auburn
-    hair tied in a messy high bun with a bright yellow scrunchie, mustard-yellow hoodie with a small white
-    star patch on the chest, dark blue jeans, white sneakers with green laces, purple backpack
-  draw: {sub: "#FFD23F", skin: "#F2C9A5", hair: "#7A3B22", hair_style: bun, cloth: "#E8A93A", accent: "#FFE14D"}
-  voice: maelle
+    13-year-old boy, round face, very large hazel eyes, light freckles across the nose, short messy
+    dark-auburn hair, mustard-yellow hoodie with a small white star patch on the chest, dark blue jeans,
+    white sneakers with green laces, purple backpack
+  draw: {sub: "#FFD23F", skin: "#F2C9A5", hair: "#7A3B22", hair_style: short, cloth: "#E8A93A", accent: "#FFE14D"}
+  voice: malo
 
 ines:
   name: "Inès"
@@ -88,7 +88,7 @@ lacombe:
 
 papa:
   name: "Papa"
-  role: "Le père de Maëlle. Doux, distrait, oublie tout, d'où les listes."
+  role: "Le père de Malo. Doux, distrait, oublie tout, d'où les listes."
   look: >-
     father in his mid-forties, short dark beard, kind tired eyes, reading glasses pushed up on his head,
     green and black checked flannel shirt, slight belly
@@ -97,7 +97,7 @@ papa:
 
 maman:
   name: "Maman"
-  role: "La mère de Maëlle. Défend sa fille comme une avocate."
+  role: "La mère de Malo. Défend sa fille comme une avocate."
   look: >-
     mother in her early forties, short curly dark-auburn hair like her daughter, gold hoop earrings,
     navy blazer over a white blouse, arms often crossed

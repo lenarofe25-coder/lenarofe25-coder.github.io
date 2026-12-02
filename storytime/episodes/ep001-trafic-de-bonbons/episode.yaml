@@ -1,9 +1,9 @@
 id: ep001
-title: "J'ai été convoquée chez le directeur pour une raison complètement ridicule"
+title: "J'ai été convoqué chez le directeur pour une raison complètement ridicule"
 short_title: "Le trafic de bonbons"
-last_line: "J'ai été accusée de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
+last_line: "J'ai été accusé de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
 pitch: >-
-  Maëlle partage trois paquets de bonbons. La classe entière en redemande, elle note qui lui doit quoi,
+  Malo partage trois paquets de bonbons. La classe entière en redemande, elle note qui lui doit quoi,
   le surveillant trouve la liste et croit démanteler un réseau. Le carnet « incriminant » retrouvé dans son
   casier est en fait la liste de courses de son anniversaire, dictée par son père.
 direction: >-
@@ -26,15 +26,15 @@ shots:
     camera: push_in
     info: "Enjeu : un renvoi pour trois paquets de bonbons."
     action: >-
-      Maëlle, minuscule dans un immense fauteuil en cuir, fixe la caméra. Sur le bureau, sous la lampe verte,
+      Malo, minuscule dans un immense fauteuil en cuir, fixe la caméra. Sur le bureau, sous la lampe verte,
       trois sachets de bonbons enfermés dans des pochettes de scellés étiquetées.
     characters:
-      - {id: maelle, expr: deadpan, x: 0}
+      - {id: malo, expr: deadpan, x: 0}
     props: ["3 sachets de bonbons sous scellés"]
     overlays:
       - {text: "PIÈCE À CONVICTION N°1", at: 0.6, style: stamp}
     lines:
-      - narrateur: "J'ai failli être renvoyée de mon collège à cause de trois paquets de Dragibus."
+      - narrateur: "J'ai failli être renvoyé de mon collège à cause de trois paquets de Dragibus."
     sfx:
       - {id: dun, at: 0}
     music: suspense
@@ -47,17 +47,17 @@ shots:
     mood: quotidien
     framing: plan rapproché
     camera: static
-    info: "Qui est Maëlle : 13 ans, 4e B, aucun antécédent."
+    info: "Qui est Malo : 13 ans, 4e B, aucun antécédent."
     action: >-
-      Photo d'identité judiciaire : Maëlle tient une ardoise avec son nom devant la toise, sourire gêné.
+      Photo d'identité judiciaire : Malo tient une ardoise avec son nom devant la toise, sourire gêné.
       Un flash crépite, puis la photo se fige.
     characters:
-      - {id: maelle, expr: sheepish, x: 0}
-    props: ["ardoise : MAËLLE — 4e B"]
+      - {id: malo, expr: sheepish, x: 0}
+    props: ["ardoise : MALO — 4e B"]
     overlays:
-      - {text: "SUSPECTE : MAËLLE, 13 ANS", at: 0.3, style: stamp}
+      - {text: "SUSPECTE : MALO, 13 ANS", at: 0.3, style: stamp}
     lines:
-      - narrateur: "Moi, c'est Maëlle. Treize ans, quatrième B, casier cent douze. Casier judiciaire : vide."
+      - narrateur: "Moi, c'est Malo. Treize ans, quatrième B, casier cent douze. Casier judiciaire : vide."
     sfx:
       - {id: flash, at: 0.1}
       - {id: stamp, at: 0.3}
@@ -72,11 +72,11 @@ shots:
     camera: pan_right
     info: "Le déclencheur : trois paquets apportés pour ses deux meilleures amies."
     action: >-
-      Lundi matin dans la cour. Maëlle ouvre son sac à dos et sort fièrement trois sachets de bonbons.
+      Lundi matin dans la cour. Malo ouvre son sac à dos et sort fièrement trois sachets de bonbons.
       Inès et Chloé applaudissent.
     characters:
       - {id: ines, expr: happy, x: -0.62}
-      - {id: maelle, expr: grin, x: 0, pose: hold}
+      - {id: malo, expr: grin, x: 0, pose: hold}
       - {id: chloe, expr: eager, x: 0.62}
     props: ["3 sachets de bonbons"]
     lines:
@@ -97,7 +97,7 @@ shots:
       Jade surgit dans le cadre par la gauche, la tête penchée, les yeux brillants, la main déjà tendue.
     characters:
       - {id: jade, expr: eager, x: -0.4, pose: hand_out, enter: left}
-      - {id: maelle, expr: happy, x: 0.45}
+      - {id: malo, expr: happy, x: 0.45}
     lines:
       - jade: "Tu m'en donnes deux ?"
       - narrateur: "Jade, de ma classe. Bien sûr."
@@ -116,7 +116,7 @@ shots:
     action: >-
       Derrière Jade, une deuxième élève tend la main, puis une troisième derrière elle. Effet domino.
     characters:
-      - {id: maelle, expr: confused, x: 0.6}
+      - {id: malo, expr: confused, x: 0.6}
       - {id: jade, expr: happy, x: 0.05}
       - {id: eleve, expr: eager, x: -0.45}
       - {id: eleve, expr: eager, x: -0.85}
@@ -136,10 +136,10 @@ shots:
     camera: static
     info: "À 10 h, toute la classe est au courant."
     action: >-
-      En plein cours, les vingt-huit élèves tournent la tête vers Maëlle en même temps, au ralenti.
+      En plein cours, les vingt-huit élèves tournent la tête vers Malo en même temps, au ralenti.
       La prof écrit au tableau sans rien remarquer.
     characters:
-      - {id: maelle, expr: shocked, x: 0}
+      - {id: malo, expr: shocked, x: 0}
     extras: 10
     lines:
       - narrateur: "À dix heures, toute la quatrième B était au courant."
@@ -157,10 +157,10 @@ shots:
     camera: pan_left
     info: "À la récré, une vraie file d'attente se forme."
     action: >-
-      Vue d'en haut : une file d'élèves serpente dans toute la cour jusqu'à Maëlle assise sur un banc.
+      Vue d'en haut : une file d'élèves serpente dans toute la cour jusqu'à Malo assise sur un banc.
       Certains gardent la place de leurs potes avec leur sac.
     characters:
-      - {id: maelle, expr: confused, x: 0.75}
+      - {id: malo, expr: confused, x: 0.75}
     extras: 14
     lines:
       - narrateur: "À la récré, il y avait une file d'attente. Une vraie. Avec des gens qui gardaient la place de leurs potes."
@@ -178,14 +178,14 @@ shots:
     info: "Noah veut payer par carte bancaire."
     action: >-
       Noah présente une vieille carte bancaire périmée entre deux doigts, très sûr de lui.
-      Maëlle le regarde sans cligner des yeux.
+      Malo le regarde sans cligner des yeux.
     characters:
       - {id: noah, expr: smug, x: -0.45, pose: hand_out}
-      - {id: maelle, expr: deadpan, x: 0.45}
+      - {id: malo, expr: deadpan, x: 0.45}
     props: ["vieille carte bancaire"]
     lines:
       - noah: "Tu prends la carte ?"
-      - maelle: "C'est des Dragibus, Noah."
+      - malo: "C'est des Dragibus, Noah."
       - noah: "Sans contact, alors ?"
     sfx:
       - {id: ding, at: end}
@@ -203,7 +203,7 @@ shots:
       Un minuscule élève de sixième tend un classeur de maths épais comme un dictionnaire, très sérieux.
     characters:
       - {id: sixieme, expr: stern, x: -0.35, pose: hold}
-      - {id: maelle, expr: shocked, x: 0.5}
+      - {id: malo, expr: shocked, x: 0.5}
     props: ["classeur de maths"]
     lines:
       - narrateur: "Un sixième m'a proposé ses devoirs de maths contre un bonbon. Pendant un an."
@@ -220,10 +220,10 @@ shots:
     info: "Une élève de 3e demande des prix de gros."
     action: >-
       Contre-plongée : une grande de troisième, lunettes de soleil sur la tête, adossée aux casiers,
-      fait signe à Maëlle d'approcher d'un mouvement de doigt.
+      fait signe à Malo d'approcher d'un mouvement de doigt.
     characters:
       - {id: troisieme, expr: smug, x: -0.3, pose: arms_crossed}
-      - {id: maelle, expr: confused, x: 0.55}
+      - {id: malo, expr: confused, x: 0.55}
     lines:
       - narrateur: "Une fille de troisième m'a demandé si je faisais des prix de gros."
     sfx:
@@ -237,9 +237,9 @@ shots:
     mood: joyeux
     framing: insert
     camera: push_in
-    info: "Maëlle tient une liste de qui lui doit combien de bonbons."
+    info: "Malo tient une liste de qui lui doit combien de bonbons."
     action: >-
-      Gros plan sur le cahier de Maëlle : une liste écrite au stylo violet, avec des petits cœurs.
+      Gros plan sur le cahier de Malo : une liste écrite au stylo violet, avec des petits cœurs.
     insert:
       kind: notebook
       title: "QUI ME DOIT DES BONBONS"
@@ -263,10 +263,10 @@ shots:
     camera: dolly_zoom
     info: "Annonce que la liste était une terrible erreur."
     action: >-
-      La musique s'arrête net. Maëlle sourit en refermant son cahier, et la lumière de la classe se refroidit
+      La musique s'arrête net. Malo sourit en refermant son cahier, et la lumière de la classe se refroidit
       d'un coup autour d'elle.
     characters:
-      - {id: maelle, expr: happy, x: 0, react: {at: 1.0, expr: deadpan}}
+      - {id: malo, expr: happy, x: 0, react: {at: 1.0, expr: deadpan}}
     lines:
       - narrateur: "Et ça… c'était l'erreur de ma vie."
     sfx:
@@ -287,7 +287,7 @@ shots:
       de M. Ferrand, qui plisse les yeux.
     characters:
       - {id: ferrand, expr: suspicious, x: 0, pose: hold}
-    props: ["la liste de Maëlle"]
+    props: ["la liste de Malo"]
     overlays:
       - {text: "JEUDI — 10 H 04", at: 0.2, style: time}
     lines:
@@ -322,16 +322,16 @@ shots:
     mood: tension
     framing: plan large
     camera: shake
-    info: "Il vient chercher Maëlle en pleine classe."
+    info: "Il vient chercher Malo en pleine classe."
     action: >-
       La porte de la classe s'ouvre. Ferrand dans l'encadrement, silhouette à contre-jour.
-      Toute la classe se retourne vers Maëlle.
+      Toute la classe se retourne vers Malo.
     characters:
       - {id: ferrand, expr: stern, x: -0.55, pose: point}
-      - {id: maelle, expr: shocked, x: 0.45}
+      - {id: malo, expr: shocked, x: 0.45}
     extras: 6
     lines:
-      - ferrand: "Maëlle. Suis-moi."
+      - ferrand: "Malo. Suis-moi."
     sfx:
       - {id: ooh, at: end}
     music: thriller
@@ -345,14 +345,14 @@ shots:
     camera: push_in
     info: "Accusation : tête d'un réseau de distribution de confiseries."
     action: >-
-      Interrogatoire. Ferrand, penché au-dessus du bureau, pose la liste sous une lampe braquée sur Maëlle.
+      Interrogatoire. Ferrand, penché au-dessus du bureau, pose la liste sous une lampe braquée sur Malo.
     characters:
       - {id: ferrand, expr: stern, x: -0.45, pose: hold}
-      - {id: maelle, expr: confused, x: 0.5}
+      - {id: malo, expr: confused, x: 0.5}
     props: ["la liste sous la lampe"]
     lines:
       - ferrand: "Est-ce que tu es à la tête du réseau de distribution de confiseries de cet établissement ?"
-      - maelle: "Du quoi ?"
+      - malo: "Du quoi ?"
     music: thriller
     hold: 0.3
 
@@ -388,11 +388,11 @@ shots:
     info: "Réunion de crise à 14 h, preuves sous scellés."
     action: >-
       Bureau du directeur, stores baissés, raies de lumière. Autour de la table : les parents, Ferrand debout
-      bras croisés, Maëlle au centre. Les trois paquets sous scellés trônent au milieu.
+      bras croisés, Malo au centre. Les trois paquets sous scellés trônent au milieu.
     characters:
       - {id: maman, expr: angry, x: -0.7, pose: arms_crossed}
       - {id: papa, expr: confused, x: -0.25}
-      - {id: maelle, expr: sheepish, x: 0.2}
+      - {id: malo, expr: sheepish, x: 0.2}
       - {id: ferrand, expr: stern, x: 0.68, pose: arms_crossed}
     props: ["3 sachets sous scellés"]
     overlays:
@@ -417,8 +417,8 @@ shots:
       - {id: lacombe, expr: stern, x: -0.45}
       - {id: maman, expr: angry, x: 0.5, react: {at: 2.6, expr: angry, pose: hands_up}}
     lines:
-      - lacombe: "Trois paquets. Vingt-huit élèves. Ça fait beaucoup, Maëlle."
-      - maman: "Elle a treize ans !"
+      - lacombe: "Trois paquets. Vingt-huit élèves. Ça fait beaucoup, Malo."
+      - maman: "Il a treize ans !"
     music: thriller
     hold: 0.3
 
@@ -429,9 +429,9 @@ shots:
     mood: revelation
     framing: gros plan
     camera: push_in
-    info: "Un second carnet a été trouvé dans le casier de Maëlle."
+    info: "Un second carnet a été trouvé dans le casier de Malo."
     action: >-
-      Le directeur fait glisser lentement un petit carnet à spirale sur le bureau, jusqu'à Maëlle.
+      Le directeur fait glisser lentement un petit carnet à spirale sur le bureau, jusqu'à Malo.
     characters:
       - {id: lacombe, expr: suspicious, x: 0, pose: point}
     props: ["carnet à spirale"]
@@ -474,13 +474,13 @@ shots:
     mood: revelation
     framing: gros plan
     camera: dolly_zoom
-    info: "Maëlle panique : c'est son écriture et elle ne s'en souvient pas."
+    info: "Malo panique : c'est son écriture et elle ne s'en souvient pas."
     action: >-
-      Le directeur se penche. Effet vertigo sur le visage de Maëlle, les pupilles rétrécissent.
+      Le directeur se penche. Effet vertigo sur le visage de Malo, les pupilles rétrécissent.
     characters:
-      - {id: maelle, expr: panic, x: 0}
+      - {id: malo, expr: panic, x: 0}
     lines:
-      - lacombe: "Quarante paquets, Maëlle. Livraison samedi."
+      - lacombe: "Quarante paquets, Malo. Livraison samedi."
       - narrateur: "Et là, j'ai paniqué. C'était mon écriture… et je m'en souvenais pas du tout."
     sfx:
       - {id: heartbeat, at: 0}
@@ -550,11 +550,11 @@ shots:
     camera: snap_zoom
     info: "Bilan absurde de toute l'affaire."
     action: >-
-      Maëlle regarde la caméra, impassible. Derrière elle, flou, le père mime « désolé ».
+      Malo regarde la caméra, impassible. Derrière elle, flou, le père mime « désolé ».
     characters:
-      - {id: maelle, expr: deadpan, x: 0}
+      - {id: malo, expr: deadpan, x: 0}
     lines:
-      - narrateur: "J'ai été accusée de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
+      - narrateur: "J'ai été accusé de trafic de bonbons alors que je gérais juste la liste de courses de mon père."
     music: silence
     hold: 0.4
 
@@ -569,7 +569,7 @@ shots:
       Samedi, la fête. Une file d'attente devant la table de bonbons. Au bout de la file : le directeur
       en chapeau pointu, qui tend sa carte bancaire. Noah, derrière lui, approuve.
     characters:
-      - {id: maelle, expr: deadpan, x: 0.72}
+      - {id: malo, expr: deadpan, x: 0.72}
       - {id: lacombe, expr: eager, x: 0.1, pose: hand_out}
       - {id: noah, expr: smug, x: -0.5}
     props: ["carte bancaire du directeur", "chapeau pointu"]

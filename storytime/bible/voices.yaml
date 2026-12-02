@@ -1,19 +1,20 @@
 # Distribution des voix.
-# Phase 1 : voix Piper locales (gratuites, téléchargées depuis HuggingFace au premier lancement).
-# Phase 2 : remplacer `provider: piper` par un fournisseur premium sans toucher aux épisodes.
 #
-# length_scale > 1 = plus lent. pitch = décalage en demi-tons (filtre rubberband de ffmpeg).
-# Hauteurs moyennes mesurées : siwis 202 Hz, tom 135 Hz, upmc jessica 231 Hz, upmc pierre 138 Hz.
-# Écartées : fr_FR-mls-medium et fr_FR-gilles-low (débit deux fois trop lent, longs silences).
-# Avec seulement 4 timbres, les personnages se distinguent par la hauteur et le débit.
+# chatterbox : voix neuronale locale (Chatterbox Multilingual, licence MIT), naturelle mais lente sur CPU
+#   (~4x le temps réel). `ref` = enregistrement de référence du corpus CML-TTS (CC-BY 4.0) qui donne le timbre.
+#   exaggeration : expressivité (0.3 calme → 0.8 très joué). cfg : plus bas = débit plus naturel.
+# piper : voix locale rapide mais robotique (secours).
+#
+# pitch = décalage en demi-tons, tempo > 1 = plus rapide (rubberband, sans changer la hauteur).
+# Hauteurs mesurées des références : 296 ≈ 123 Hz, 4724 ≈ 133 Hz, 4193 ≈ 87 Hz, 7142 ≈ 134 Hz,
+# 1770 ≈ 124 Hz, 3267 ≈ 232 Hz, 12080 ≈ 232 Hz, 10179 ≈ 286 Hz.
 
-
-narrateur: {provider: piper, model: fr_FR-siwis-medium, length_scale: 0.86, pitch: 1}
-maelle:    {provider: piper, model: fr_FR-siwis-medium, length_scale: 0.9,  pitch: 1.5}
-jade:      {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 2}
-sixieme:   {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 1.5}
-maman:     {provider: piper, model: fr_FR-upmc-medium, speaker: jessica, length_scale: 0.85, pitch: 0}
-noah:      {provider: piper, model: fr_FR-tom-medium, length_scale: 0.85, pitch: 4}
-ferrand:   {provider: piper, model: fr_FR-tom-medium, length_scale: 0.95, pitch: -1}
-lacombe:   {provider: piper, model: fr_FR-upmc-medium, speaker: pierre, length_scale: 1.0, pitch: -2}
-papa:      {provider: piper, model: fr_FR-upmc-medium, speaker: pierre, length_scale: 0.92, pitch: 1}
+narrateur: {provider: chatterbox, ref: 296_1028_000022-0001, exaggeration: 0.6, cfg: 0.35, tempo: 1.1}
+malo:      {provider: chatterbox, ref: 296_1028_000022-0001, exaggeration: 0.6, cfg: 0.4, pitch: 4, tempo: 1.05}
+noah:      {provider: chatterbox, ref: 1770_1028_000036-0002, exaggeration: 0.7, cfg: 0.4, pitch: 4, tempo: 1.05}
+sixieme:   {provider: chatterbox, ref: 10179_11051_000005-0001, exaggeration: 0.6, cfg: 0.4, pitch: 2}
+jade:      {provider: chatterbox, ref: 3267_1902_000075-0001, exaggeration: 0.7, cfg: 0.4, pitch: 1}
+maman:     {provider: chatterbox, ref: 12080_11650_000047-0001, exaggeration: 0.8, cfg: 0.4}
+ferrand:   {provider: chatterbox, ref: 4724_3731_000031-0001, exaggeration: 0.6, cfg: 0.4}
+lacombe:   {provider: chatterbox, ref: 4193_3103_000004-0001, exaggeration: 0.5, cfg: 0.4}
+papa:      {provider: chatterbox, ref: 7142_2432_000124-0003, exaggeration: 0.5, cfg: 0.4}

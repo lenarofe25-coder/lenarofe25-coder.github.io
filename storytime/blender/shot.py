@@ -116,7 +116,7 @@ def build_props(job, chars: dict, held_by: Character | None):
             arm, loc = hand(held_by)
             held_by.arms[0].rotation_euler = (math.radians(-60), math.radians(-35), 0)
             held_by.arms[1].rotation_euler = (math.radians(-60), math.radians(35), 0)
-            P.slate((-loc[0] - 0.05, loc[1] - 0.12, loc[2] + 0.05), "MAËLLE — 4e B", arm)
+            P.slate((-loc[0] - 0.05, loc[1] - 0.12, loc[2] + 0.05), "MALO — 4e B", arm)
         elif ("liste" in l or "feuille" in l) and held_by:
             arm, loc = hand(held_by)
             P.sheet((loc[0], loc[1] - 0.08, loc[2] + 0.05), arm)

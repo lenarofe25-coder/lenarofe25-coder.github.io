@@ -15,6 +15,9 @@ def tts_provider(name: str):
     if name == "piper":
         from .piper_tts import PiperTTS
         return PiperTTS()
+    if name == "chatterbox":
+        from .chatterbox_tts import ChatterboxTTS
+        return ChatterboxTTS()
     raise NotConfigured(f"Fournisseur de voix « {name} » non disponible dans cette installation.")
 
 
