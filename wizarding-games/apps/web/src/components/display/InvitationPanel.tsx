@@ -1,9 +1,10 @@
+import { memo } from "react";
 import { HogwartsCrest } from "@/components/art/HouseCrest";
 import { QrCode } from "@/components/scene/QrCode";
 import { Corners, Divider } from "@/components/ui/Ornaments";
 
 /** Parchemin d'invitation : QR code et code de la salle, lisibles depuis le canapé. */
-export function InvitationPanel({ roomCode, joinUrl, players, maxPlayers }: { roomCode: string; joinUrl: string; players: number; maxPlayers: number }) {
+function InvitationPanelView({ roomCode, joinUrl, players, maxPlayers }: { roomCode: string; joinUrl: string; players: number; maxPlayers: number }) {
   return (
     <div className="parchment absolute top-[28px] right-[28px] w-[300px] rotate-[1.2deg] rounded-[2px] px-7 py-6 text-center text-ink shadow-[0_20px_40px_rgb(0_0_0/0.7)]" style={{ zIndex: 3000 }}>
       <span className="pointer-events-none absolute inset-2.5 border border-ink/35" aria-hidden />
@@ -24,3 +25,6 @@ export function InvitationPanel({ roomCode, joinUrl, players, maxPlayers }: { ro
     </div>
   );
 }
+
+/** Ne change qu'avec le lien ou le nombre de joueurs. */
+export const InvitationPanel = memo(InvitationPanelView);

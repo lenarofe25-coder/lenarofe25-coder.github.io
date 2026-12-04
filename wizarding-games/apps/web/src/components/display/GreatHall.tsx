@@ -1,4 +1,5 @@
 import { HALL, HOUSE_IDS, type HouseId } from "@wg/shared";
+import { memo } from "react";
 import { EnchantedCeiling } from "@/components/scene/EnchantedCeiling";
 import { GothicWindows } from "@/components/scene/GothicWindows";
 import { HouseBanner } from "@/components/scene/HouseBanner";
@@ -26,7 +27,7 @@ function Candles() {
  * Décor de la Grande Salle : plafond enchanté, mur de pierre percé de fenêtres en ogive,
  * bannières des maisons, bougies flottantes, table des professeurs et sol dallé où marchent les sorciers.
  */
-export function GreatHall({ counts, highlight }: { counts: Partial<Record<HouseId, number>>; highlight?: HouseId | null }) {
+function GreatHallScene({ counts, highlight }: { counts: Partial<Record<HouseId, number>>; highlight?: HouseId | null }) {
   return (
     <div aria-hidden className="absolute inset-0">
       <EnchantedCeiling stars={180} />
@@ -100,3 +101,9 @@ export function GreatHall({ counts, highlight }: { counts: Partial<Record<HouseI
     </div>
   );
 }
+
+/** Le décor (filtres SVG coûteux) n'est redessiné que si l'effectif d'une maison ou la maison à l'honneur change. */
+export const GreatHall = memo(
+  GreatHallScene,
+  (a, b) => a.highlight === b.highlight && HOUSE_IDS.every((h) => (a.counts[h] ?? 0) === (b.counts[h] ?? 0)),
+);

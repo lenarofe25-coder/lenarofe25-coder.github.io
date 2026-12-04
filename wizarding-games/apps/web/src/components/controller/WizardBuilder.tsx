@@ -2,7 +2,7 @@
 
 import { CUSTOM_CHARACTER_ID, missingStep, type ProfileStep, type RejectedMessage } from "@wg/shared";
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { CharacterStep } from "./steps/CharacterStep";
 import { ColorStep } from "./steps/ColorStep";
 import { HouseStep } from "./steps/HouseStep";
@@ -10,6 +10,7 @@ import { LookStep } from "./steps/LookStep";
 import { ReadyStep } from "./steps/ReadyStep";
 import { WandStep } from "./steps/WandStep";
 import type { StepProps } from "./steps/common";
+import { sameExceptMotion, samePlayersExceptMotion } from "./padMemo";
 
 type Step = ProfileStep | "ready";
 
@@ -26,7 +27,7 @@ const LABELS: Record<Step, string> = {
  * Création du sorcier, étape par étape. Chaque choix est envoyé au serveur, qui valide et le diffuse :
  * l'interface affiche toujours le profil tel que le serveur l'a enregistré.
  */
-export function WizardBuilder(props: Omit<StepProps, "onNext"> & { rejection: RejectedMessage | null }) {
+function WizardBuilderView(props: Omit<StepProps, "onNext"> & { rejection: RejectedMessage | null }) {
   const { me } = props;
   const steps: Step[] = me.character === CUSTOM_CHARACTER_ID ? ["character", "look", "house", "wand", "color", "ready"] : ["character", "house", "wand", "color", "ready"];
   const [step, setStep] = useState<Step>(() => missingStep(me)?.step ?? "ready");
@@ -85,3 +86,9 @@ export function WizardBuilder(props: Omit<StepProps, "onNext"> & { rejection: Re
     </div>
   );
 }
+
+/** Les autres élèves qui se promènent dans la Grande Salle ne redessinent pas l'écran de création. */
+export const WizardBuilder = memo(
+  WizardBuilderView,
+  (a, b) => a.connection === b.connection && a.rejection === b.rejection && sameExceptMotion(a.me, b.me) && samePlayersExceptMotion(a.players, b.players),
+);

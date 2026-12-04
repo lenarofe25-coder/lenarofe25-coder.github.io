@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./theme.css";
 
+/* Téléphone tenu à l'horizontale (peu de hauteur) : la manette passe en disposition console. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+
 @theme {
   --color-night-950: #0e0b08;
   --color-night-900: #17120d;

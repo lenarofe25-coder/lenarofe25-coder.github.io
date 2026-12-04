@@ -17,6 +17,12 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "simulate": "npm run simulate --workspace @wg/game-server --",
-    "start:all": "node scripts/run-all.mjs start"
+    "start:all": "node scripts/run-all.mjs start",
+    "e2e": "node e2e/lobby.e2e.cjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "playwright": "1.63.0",
+    "pngjs": "7.0.0"
   }
 }

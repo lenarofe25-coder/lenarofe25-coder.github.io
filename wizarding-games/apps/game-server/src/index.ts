@@ -4,7 +4,8 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ROOM_NAME } from "@wg/shared";
 import express from "express";
 import { readConfig, type ServerConfig } from "./config.ts";
-import { lanAddresses, registerRoutes } from "./http/routes.ts";
+import { lanAddresses } from "./http/lan.ts";
+import { registerRoutes } from "./http/routes.ts";
 import { TournamentRoom } from "./rooms/TournamentRoom.ts";
 
 export interface RunningGameServer {
@@ -44,7 +45,9 @@ if (isMain) {
   const config = readConfig();
   const running = await startGameServer(config);
   console.log(`⚡ The Wizarding Games : serveur de jeu sur le port ${running.port}`);
-  for (const ip of lanAddresses()) console.log(`   réseau local : http://${ip}:${running.port}`);
+  for (const a of lanAddresses()) {
+    console.log(`   réseau local (${a.name}${a.likely ? "" : ", virtuelle"}) : http://${a.address}:${running.port}`);
+  }
   const shutdown = async () => {
     await running.stop();
     process.exit(0);

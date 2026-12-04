@@ -4,7 +4,7 @@ import { isHouseId, stageHouse, startBlocker, type HouseId } from "@wg/shared";
 import { useEffect, useMemo, useState } from "react";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { getHostKey } from "@/lib/net/credentials";
-import { resolveJoinUrl } from "@/lib/net/endpoints";
+import { useJoinUrl } from "@/lib/net/useJoinUrl";
 import { useTournament } from "@/lib/net/useTournament";
 import { CeremonyOverlay } from "./CeremonyOverlay";
 import { EventFeed } from "./EventFeed";
@@ -36,10 +36,7 @@ export function DisplayScreen({ roomCode }: { roomCode: string }) {
 
 function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string }) {
   const { view, connection } = useTournament(roomCode, "display", () => ({ role: "display", hostKey }), { persistent: true });
-  const [joinUrl, setJoinUrl] = useState("");
-  useEffect(() => {
-    void resolveJoinUrl(roomCode).then(setJoinUrl);
-  }, [roomCode]);
+  const { joinUrl } = useJoinUrl(roomCode);
 
   const snapshot = view.snapshot;
   const players = useMemo(() => snapshot?.players ?? [], [snapshot]);

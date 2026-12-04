@@ -41,6 +41,16 @@ Puis, sur l'ordinateur de la télé :
 3. les joueurs ouvrent l'adresse affichée (du type `http://192.168.1.20:3000/join/ABCD`) ou saisissent le code
    dans le menu.
 
+**L'adresse du QR code.** Quand l'hôte ouvre la page sur `localhost`, le site demande au serveur ses
+adresses réseau et choisit la plus probable (Wi-Fi/Ethernet `192.168.x.x`, puis `10.x`, puis `172.16–31.x` ;
+les cartes virtuelles Docker, VPN, WSL… passent en dernier). Si l'ordinateur en a plusieurs, l'hôte peut
+choisir dans le cadre « Invitation » ; le choix est mémorisé et la fenêtre télé le reprend aussitôt. On peut
+aussi imposer l'adresse avec `NEXT_PUBLIC_PUBLIC_WEB_URL`. Le code de salle reste affiché pour la saisie
+manuelle.
+
+Pour une soirée de jeu, préférer `npm run build && npm run start:all` à `npm run dev` : le site est plus
+rapide sur les téléphones et ne dépend pas du rechargement à chaud.
+
 Si les téléphones n'arrivent pas à se connecter : vérifier qu'ils sont sur le même Wi-Fi que l'ordinateur
 (pas un réseau « invités » isolé) et que le pare-feu de l'ordinateur autorise les ports **3000** et **2567**.
 
@@ -104,6 +114,10 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 3. **Grande Salle** : une fois prêt, le téléphone devient une manette. Le joystick déplace le sorcier sur le
    grand écran (déplacements calculés par le serveur à 20 Hz) ; quatre sorts d'ambiance, avec temps de
    recharge vérifié par le serveur : *Lumos*, *Wingardium Leviosa*, *Avis*, *Acclamation*.
+   La manette est pensée pour les épreuves : joystick flottant (le pouce se pose n'importe où dans la zone),
+   multi-touch (déplacement et sort en même temps), disposition console en paysage, plein écran (Android ;
+   iPhone ne le permet pas pour une page web), écran maintenu allumé (Wake Lock, iOS 16.4+) et indicateur
+   de latence réseau. « Modifier mon sorcier » ramène à la création du profil.
 4. **Lancement** par l'hôte, possible seulement quand au moins 2 sorciers sont tous prêts et connectés.
 5. **Cérémonie d'ouverture**, synchronisée par des échéances serveur : ouverture, présentation de chaque
    maison représentée (ses membres et un compteur d'acclamations alimenté depuis les téléphones), réunion des
@@ -190,6 +204,27 @@ npm run simulate -- --players 12 --churn   # simulation sur un serveur lancé (n
 - `apps/game-server/scripts/simulate.ts` : N manettes de test sur un serveur réel, avec mesure de la
   synchronisation et de la latence ; création des 12 sorciers, « prêt », déplacements et sorts simultanés,
   rechargement de la moitié des téléphones (`--churn`), lancement, acclamations et retour au salon.
+
+### Parcours navigateur de bout en bout
+
+```bash
+npm run dev:server & npm run dev:web &     # ou start:all après un build
+npm run e2e -- 2 4 8 12                    # nombre de téléphones à simuler (iPhone 13, Chromium)
+```
+
+`e2e/lobby.e2e.cjs` ouvre l'hôte, la télé et N téléphones dans de vrais navigateurs, et vérifie, pour chaque
+taille de salle : le QR code (décodé depuis l'image, adresse du réseau local et chemin `/join/CODE`),
+l'arrivée en direct de chaque joueur sur la télé et chez l'hôte, la création des profils (personnage de la
+saga, sorcier personnalisé, Choixpeau, baguette sur mesure, maisons choisies librement), le personnage déjà
+pris puis libéré, les changements de maison, le bouton « Lancer » bloqué tant que tout le monde n'est pas
+prêt, le multi-touch (joystick + sort), trois sortes de reconnexion (rechargement, coupure réseau, onglet
+fermé puis rouvert), le lancement réservé à l'hôte, le refus d'un nouveau joueur après le lancement, les
+comptes à rebours identiques sur tous les téléphones, le rechargement pendant la cérémonie, l'arrêt et
+l'exclusion. Il mesure aussi le délai entre l'appui sur un téléphone et l'affichage sur la télé.
+Options : `E2E_BASE` (adresse du site), `E2E_SHOTS` (dossier de captures), `E2E_REPORT` (rapport JSON).
+
+Le serveur envoie l'état aux écrans toutes les 33 ms (30 fois par seconde) ; la télé et les téléphones
+ne redessinent que ce qui a changé.
 
 La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes et le
 build du site.

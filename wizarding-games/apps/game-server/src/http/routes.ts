@@ -1,4 +1,3 @@
-import { networkInterfaces } from "node:os";
 import { matchMaker } from "@colyseus/core";
 import express, { type Application, type NextFunction, type Request, type Response } from "express";
 import {
@@ -11,6 +10,7 @@ import {
   type RoomStatusResponse,
 } from "@wg/shared";
 import type { ServerConfig } from "../config.ts";
+import { lanAddresses } from "./lan.ts";
 import { hashSecret, newSecret } from "../rooms/identity.ts";
 import type { TournamentCreateOptions, TournamentRoom } from "../rooms/TournamentRoom.ts";
 
@@ -25,16 +25,6 @@ async function allocateRoomCode(): Promise<string> {
     if (existing.length === 0) return code;
   }
   throw new Error("Impossible de trouver un code de salle libre.");
-}
-
-export function lanAddresses(): string[] {
-  const result: string[] = [];
-  for (const list of Object.values(networkInterfaces())) {
-    for (const net of list ?? []) {
-      if (net.family === "IPv4" && !net.internal) result.push(net.address);
-    }
-  }
-  return result;
 }
 
 export function registerRoutes(app: Application, config: ServerConfig): void {
@@ -70,7 +60,8 @@ export function registerRoutes(app: Application, config: ServerConfig): void {
   });
 
   app.get("/api/network", (_req, res) => {
-    const body: NetworkInfoResponse = { lanAddresses: lanAddresses(), serverPort: config.port };
+    const interfaces = lanAddresses();
+    const body: NetworkInfoResponse = { lanAddresses: interfaces.map((a) => a.address), interfaces, serverPort: config.port };
     res.json(body);
   });
 

@@ -42,6 +42,12 @@ export class ClockSync {
     return Math.min(...this.samples.map((s) => s.rtt));
   }
 
+  /** Aller-retour récent (médiane des 3 derniers échantillons) : reflète une dégradation du réseau. */
+  get recentRtt(): number {
+    const last = this.samples.slice(-3).map((s) => s.rtt).sort((a, b) => a - b);
+    return last.length === 0 ? 0 : last[Math.floor(last.length / 2)]!;
+  }
+
   serverNow(localNow: number = Date.now()): number {
     return localNow + this.offset;
   }

@@ -11,7 +11,8 @@ import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { Frame } from "@/components/ui/Frame";
 import { Corners } from "@/components/ui/Ornaments";
 import { getHostKey, saveHostKey } from "@/lib/net/credentials";
-import { createRoom, resolveJoinUrl } from "@/lib/net/endpoints";
+import { createRoom } from "@/lib/net/endpoints";
+import { useJoinUrl } from "@/lib/net/useJoinUrl";
 import { useTournament } from "@/lib/net/useTournament";
 
 /** Page hôte : création de la salle, puis pilotage (ouvrir l'écran, gérer les joueurs). */
@@ -74,13 +75,9 @@ export function HostConsole() {
 
 function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string }) {
   const { view, connection } = useTournament(roomCode, "host", () => ({ role: "host", hostKey }), { persistent: true });
-  const [joinUrl, setJoinUrl] = useState<string>("");
+  const { joinUrl, addresses, current, choose, local } = useJoinUrl(roomCode);
   const snapshot = view.snapshot;
   const players = snapshot?.players ?? [];
-
-  useEffect(() => {
-    void resolveJoinUrl(roomCode).then(setJoinUrl);
-  }, [roomCode]);
 
   const kick = (player: PlayerView) => {
     if (window.confirm(`Retirer ${player.nickname} de la salle ?`)) {
@@ -173,6 +170,31 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
           {joinUrl && <QrCode value={joinUrl} className="mx-auto w-44" />}
           <p className="mt-3 text-lg">Sur chaque téléphone, ouvrir :</p>
           <p className="mt-1 font-mono text-sm break-all text-ink-soft">{joinUrl || "…"}</p>
+          {local && addresses.length > 1 && (
+            <label className="mt-3 block text-left text-base">
+              <span className="smallcaps block text-sm text-ink-soft">Adresse de cet ordinateur sur le Wi-Fi</span>
+              <select
+                value={current}
+                onChange={(e) => choose(e.target.value)}
+                className="mt-1 w-full rounded-[2px] border border-ink/40 bg-[#efe2bf] px-2 py-1.5 font-mono text-sm text-ink"
+                aria-label="Adresse réseau utilisée par le QR code"
+              >
+                {addresses.map((a) => (
+                  <option key={a.address} value={a.address}>
+                    {a.address} ({a.name || "réseau"}{a.likely ? "" : ", virtuelle"})
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-sm leading-snug text-ink-soft italic">
+                Si les téléphones n&apos;arrivent pas à ouvrir le lien, essaie une autre adresse : le QR code de la télé change aussitôt.
+              </span>
+            </label>
+          )}
+          {local && addresses.length === 0 && (
+            <p className="mt-3 text-sm text-burgundy-700 italic">
+              Adresse réseau introuvable : ouvre cette page avec l&apos;adresse Wi-Fi de l&apos;ordinateur plutôt que « localhost ».
+            </p>
+          )}
           <p className="mt-4 text-lg italic">ou saisir le code</p>
           <p className="font-serif text-5xl font-semibold tracking-[0.25em] text-burgundy-700">{roomCode}</p>
           <p className="mt-5 text-sm text-ink-soft italic">

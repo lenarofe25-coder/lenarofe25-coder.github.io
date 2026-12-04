@@ -37,22 +37,20 @@ export async function fetchNetworkInfo(): Promise<NetworkInfoResponse> {
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
+/** Vrai si la page est ouverte sur « localhost » : un téléphone ne pourrait pas suivre ce lien tel quel. */
+export function isLocalPage(): boolean {
+  return typeof window !== "undefined" && LOCAL_HOSTNAMES.has(window.location.hostname);
+}
+
 /**
- * Lien d'invitation à afficher sur la télé. Si l'écran a été ouvert sur « localhost »,
- * ce lien serait inutilisable par les téléphones : on le remplace par l'adresse locale de la machine.
+ * Lien d'invitation pour une salle. Si la page a été ouverte sur « localhost », on remplace l'hôte
+ * par l'adresse réseau de la machine (`lanAddress`, choisie par l'hôte ou la plus probable).
  */
-export async function resolveJoinUrl(roomCode: string): Promise<string> {
+export function buildJoinUrl(roomCode: string, lanAddress?: string): string {
   const path = `/join/${roomCode}`;
   const configured = process.env.NEXT_PUBLIC_PUBLIC_WEB_URL;
   if (configured) return configured.replace(/\/$/, "") + path;
-  const { protocol, hostname, port } = window.location;
-  if (!LOCAL_HOSTNAMES.has(hostname)) return `${window.location.origin}${path}`;
-  try {
-    const info = await fetchNetworkInfo();
-    const ip = info.lanAddresses[0];
-    if (ip) return `${protocol}//${ip}${port ? `:${port}` : ""}${path}`;
-  } catch {
-    // Serveur injoignable : on garde l'adresse actuelle, l'écran signalera la déconnexion.
-  }
-  return `${window.location.origin}${path}`;
+  const { protocol, port, origin } = window.location;
+  if (!isLocalPage() || !lanAddress) return `${origin}${path}`;
+  return `${protocol}//${lanAddress}${port ? `:${port}` : ""}${path}`;
 }

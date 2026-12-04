@@ -40,7 +40,13 @@ export function CharacterStep({ me, players, connection, onNext }: StepProps) {
       </StepTitle>
 
       {me.character && (
-        <div className="mb-4 flex justify-center">
+        <div className="mb-5 flex items-center gap-3">
+          <p className="parchment min-w-0 flex-1 rounded-[2px] px-3 py-2 text-left leading-snug">
+            <span className="title block text-xl">{CHARACTERS_BY_ID.get(me.character)?.name ?? "Sorcier personnalisé"}</span>
+            <span className="block text-base text-ink-soft italic">
+              {CHARACTERS_BY_ID.get(me.character)?.tagline ?? "Une apparence entièrement à ta main."}
+            </span>
+          </p>
           <Button onClick={onNext}>Continuer</Button>
         </div>
       )}

@@ -79,6 +79,8 @@ const TRANSPORT_CAP = 64;
 const IDLE_CLOSE_MS = 30 * 60_000;
 /** Fermeture automatique : durée de vie maximale d'une salle. */
 const MAX_LIFETIME_MS = 12 * 60 * 60_000;
+/** Cadence de diffusion de l'état aux écrans et manettes. */
+const PATCH_MS = 33;
 /** Pas de la simulation (déplacements, chronos). */
 const TICK_MS = 50;
 /** Débit maximal de messages par connexion (les manettes enverront des entrées en continu). */
@@ -119,6 +121,8 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
 
     this.clock.setInterval(() => this.closeIfAbandoned(), 30_000);
     this.setSimulationInterval((dt) => this.tick(dt), TICK_MS);
+    // État diffusé ~30 fois par seconde (20 par défaut) : un sort ou un choix apparaît plus vite sur la télé.
+    this.setPatchRate(PATCH_MS);
 
     this.onMessage(ClientMessage.PING, (client, message: PingMessage) => {
       if (!this.allow(client)) return;

@@ -295,3 +295,31 @@ describe("cohérence du contenu", () => {
     await close();
   });
 });
+
+describe("choix libres et état partagé", () => {
+  it("le choix de la maison est libre : les 12 sorciers peuvent tous rejoindre la même maison", async () => {
+    const { host, players, close } = await setup(Array.from({ length: MAX_PLAYERS }, (_, i) => `Lion ${i + 1}`));
+    await Promise.all(players.map((p, i) => completeProfile(p, host, { character: CHARACTERS[i]!.id, house: "gryffindor" })));
+    expect(playersOf(host).every((p) => p.house === "gryffindor" && !p.sortedByHat)).toBe(true);
+    // Changer d'avis reste possible à tout moment dans le salon.
+    players[0]!.room.send(ClientMessage.PROFILE, { aid: aid(), house: "hufflepuff" });
+    await waitFor(() => me(host, players[0]!).house === "hufflepuff");
+    await close();
+  });
+
+  it("toutes les manettes et l'écran voient exactement la même salle", async () => {
+    const { roomCode, hostKey, host, players, close } = await setup(Array.from({ length: 8 }, (_, i) => `Élève ${i + 1}`));
+    const display = await joinAsHost(server.url, roomCode, hostKey, "display");
+    await Promise.all(players.map((p, i) => completeProfile(p, host, { character: CHARACTERS[i]!.id, house: HOUSE_IDS[i % 4]! })));
+    const summary = (room: Room) =>
+      JSON.stringify(
+        playersOf(room)
+          .map((p) => [p.id, p.nickname, p.character, p.house, p.wand, p.color, p.ready])
+          .sort(),
+      );
+    const expected = summary(host);
+    await waitFor(() => [display, ...players.map((p) => p.room)].every((r) => summary(r) === expected), 3000, "états identiques");
+    await display.leave();
+    await close();
+  });
+});

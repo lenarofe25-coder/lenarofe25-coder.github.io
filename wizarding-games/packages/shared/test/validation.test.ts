@@ -84,6 +84,12 @@ describe("synchronisation d'horloge", () => {
     sync.addSample(0, 5010, 20);
     expect(sync.offset).toBeCloseTo(5000, 0);
   });
+  it("l'aller-retour récent suit une dégradation du réseau, le meilleur reste pour l'horloge", () => {
+    const sync = new ClockSync();
+    for (const rtt of [20, 25, 22, 300, 320]) sync.addSample(0, 1000, rtt);
+    expect(sync.rtt).toBe(20);
+    expect(sync.recentRtt).toBe(300);
+  });
   it("calcule le temps restant avant une échéance serveur", () => {
     const sync = new ClockSync();
     sync.addSample(0, 1000, 0); // décalage +1000

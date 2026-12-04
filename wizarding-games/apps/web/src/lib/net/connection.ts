@@ -248,7 +248,7 @@ export class TournamentConnection {
     if (!this.room || this.disposed) return;
     this.room.send(ClientMessage.PING, { t: Date.now() });
     // Rafale au début pour converger vite, puis entretien.
-    const delay = this.clock.sampleCount < 5 ? 400 : 10_000;
+    const delay = this.clock.sampleCount < 5 ? 400 : 5_000;
     this.pingTimer = setTimeout(this.ping, delay);
   };
 

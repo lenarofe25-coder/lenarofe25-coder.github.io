@@ -98,6 +98,13 @@ export function HallWizards({ players, connection, dimmed = false }: { players: 
             else nodes.current.delete(p.id);
           }}
           className="absolute top-0 left-0 origin-bottom will-change-transform"
+          // Description publique du sorcier affiché (lecture par les tests de synchronisation et les outils d'accessibilité).
+          data-wizard={p.nickname}
+          data-house={p.house}
+          data-character={p.character}
+          data-ready={p.ready ? "1" : "0"}
+          data-connected={p.connected ? "1" : "0"}
+          data-lumos={p.lumos ? "1" : "0"}
           style={{ width: WIZARD_WIDTH, transform: `translate(${p.x - WIZARD_WIDTH / 2}px, ${p.y - WIZARD_WIDTH * 1.5}px)` }}
         >
           <div className="absolute bottom-[-6px] left-1/2 h-4 w-20 -translate-x-1/2 rounded-[50%] bg-black/50 blur-[3px]" />

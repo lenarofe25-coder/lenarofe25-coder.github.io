@@ -1,5 +1,5 @@
 import { HOUSES, type HouseId } from "@wg/shared";
-import { useId } from "react";
+import { memo, useId } from "react";
 import { houseAccent, svgId } from "@/components/art/color";
 import { ClothFilter, MetalFilter } from "@/components/art/filters";
 import { HOUSE_METAL, HouseAnimal } from "@/components/art/HouseCrest";
@@ -10,7 +10,7 @@ const CLOTH = "M 10 14 H 110 V 268 L 86 252 L 60 282 L 34 252 L 10 268 Z";
  * Bannière de maison suspendue à une tringle de fer : étoffe épaisse aux plis marqués,
  * galon brodé, emblème en métal frappé, nom de la maison brodé. Elle ondule doucement.
  */
-export function HouseBanner({ house, count, highlight = false, className = "" }: { house: HouseId; count?: number; highlight?: boolean; className?: string }) {
+function HouseBannerView({ house, count, highlight = false, className = "" }: { house: HouseId; count?: number; highlight?: boolean; className?: string }) {
   const uid = svgId(useId(), "banner");
   const h = HOUSES[house];
   const thread = houseAccent(house) === h.primary ? h.secondary : h.secondary;
@@ -72,3 +72,6 @@ export function HouseBanner({ house, count, highlight = false, className = "" }:
     </div>
   );
 }
+
+/** Chaque bannière ne se redessine que si son effectif ou sa mise en lumière change. */
+export const HouseBanner = memo(HouseBannerView);

@@ -7,7 +7,7 @@ import type { TournamentConnection, TournamentSnapshot } from "@/lib/net/connect
 import { useCountdown } from "@/lib/net/useCountdown";
 import { HouseCrest } from "@/components/art/HouseCrest";
 import { castSpell } from "./actions";
-import { useSpellConfirmation } from "./Gamepad";
+import { PadToolbar, useSpellConfirmation } from "./Gamepad";
 import { SpellButton } from "./SpellButton";
 
 /** Manette pendant la cérémonie d'ouverture : acclamer sa maison et allumer sa baguette. */
@@ -36,17 +36,20 @@ export function CeremonyPad({ me, snapshot, connection, magic }: { me: PlayerVie
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center text-center">
-      {myHouse && <HouseCrest house={myHouse} className={`w-28 drop-shadow-[0_10px_14px_rgb(0_0_0/0.8)] ${myTurn ? "animate-[hat-wobble_1.6s_ease-in-out_infinite]" : ""}`} />}
-      <motion.h2 key={title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="title text-gilded mt-3 text-4xl">
+    <div className="flex min-h-0 flex-1 flex-col items-center text-center" onContextMenu={(e) => e.preventDefault()}>
+      <div className="mb-3 w-full">
+        <PadToolbar connection={connection} />
+      </div>
+      {myHouse && <HouseCrest house={myHouse} className={`w-28 short:w-14 drop-shadow-[0_10px_14px_rgb(0_0_0/0.8)] ${myTurn ? "animate-[hat-wobble_1.6s_ease-in-out_infinite]" : ""}`} />}
+      <motion.h2 key={title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="title text-gilded mt-3 text-4xl short:mt-1 short:text-2xl">
         {title}
       </motion.h2>
-      <p className="mt-1 text-xl text-ivory-200 italic">{detail}</p>
+      <p className="mt-1 text-xl text-ivory-200 italic short:text-base">{detail}</p>
       {snapshot.stage !== "done" && snapshot.phaseEndsAt > 0 && (
         <p className="smallcaps mt-1 text-sm text-ivory-200/60">Étape suivante dans {Math.ceil(remaining / 1000)} s</p>
       )}
 
-      <div className="mt-auto flex items-end gap-6 pb-4">
+      <div className="mt-auto flex items-end gap-6 pb-4 short:pb-0">
         <SpellButton spell="lumos" color={magic} active={me.lumos} confirmedSeq={me.spellSeq} confirmedSpell={me.spell} onCast={() => castSpell(connection, "lumos")} disabled={snapshot.paused} />
         <div className="flex flex-col items-center gap-2">
           <SpellButton size="lg" spell="cheer" color={myHouse ? houseAccent(myHouse) : magic} confirmedSeq={me.spellSeq} confirmedSpell={me.spell} onCast={() => castSpell(connection, "cheer")} disabled={snapshot.paused} />

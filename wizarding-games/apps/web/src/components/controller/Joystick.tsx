@@ -4,18 +4,37 @@ import { useEffect, useRef, useState } from "react";
 
 const SEND_INTERVAL_MS = 66;
 
+/** Rayon de course du manche, en pixels. */
+const RADIUS = 64;
+/** Taille du socle (rose des vents). */
+const BASE = 176;
+
 /**
- * Joystick tactile (multi-touch : il ne suit que le doigt qui l'a saisi).
+ * Joystick flottant : toute la zone est tactile et le socle se place sous le pouce, là où il se pose
+ * (pas besoin de viser un petit cercle pendant une épreuve). Multi-touch : il ne suit que le doigt qui
+ * l'a saisi, les autres doigts restent libres pour les boutons.
  * Envoie la direction au serveur au plus ~15 fois par seconde, et 0,0 au relâchement,
  * quand l'écran se met en veille ou quand le composant disparaît.
  */
-export function Joystick({ onMove, color, disabled = false }: { onMove: (x: number, y: number) => void; color: string; disabled?: boolean }) {
-  const base = useRef<HTMLDivElement>(null);
+export function Joystick({
+  onMove,
+  color,
+  disabled = false,
+  className = "",
+}: {
+  onMove: (x: number, y: number) => void;
+  color: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const zone = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
   const target = useRef({ x: 0, y: 0 });
   const sent = useRef({ x: 0, y: 0, at: 0 });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
+  /** Centre du socle dans la zone (null = position de repos, au centre). */
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
 
@@ -35,6 +54,7 @@ export function Joystick({ onMove, color, disabled = false }: { onMove: (x: numb
     pointer.current = null;
     target.current = { x: 0, y: 0 };
     setKnob({ x: 0, y: 0 });
+    setOrigin(null);
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     flush();
@@ -57,13 +77,10 @@ export function Joystick({ onMove, color, disabled = false }: { onMove: (x: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
 
-  const update = (clientX: number, clientY: number) => {
-    const el = base.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const radius = r.width / 2;
-    let dx = (clientX - (r.left + radius)) / radius;
-    let dy = (clientY - (r.top + radius)) / radius;
+  const update = (clientX: number, clientY: number, from: { x: number; y: number }) => {
+    const r = zone.current!.getBoundingClientRect();
+    let dx = (clientX - r.left - from.x) / RADIUS;
+    let dy = (clientY - r.top - from.y) / RADIUS;
     const len = Math.hypot(dx, dy);
     if (len > 1) {
       dx /= len;
@@ -75,35 +92,65 @@ export function Joystick({ onMove, color, disabled = false }: { onMove: (x: numb
     schedule();
   };
 
+  const start = (clientX: number, clientY: number) => {
+    const r = zone.current!.getBoundingClientRect();
+    // Le socle se pose sous le doigt, sans déborder de la zone.
+    const half = BASE / 2;
+    const from = {
+      x: Math.min(Math.max(clientX - r.left, half), Math.max(half, r.width - half)),
+      y: Math.min(Math.max(clientY - r.top, half), Math.max(half, r.height - half)),
+    };
+    setOrigin(from);
+    update(clientX, clientY, from);
+    return from;
+  };
+  const originRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Taille de la zone (le socle se repose en son centre ; elle change en tournant le téléphone).
+  const [size, setSize] = useState({ w: BASE, h: BASE });
+  useEffect(() => {
+    const el = zone.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const center = origin ?? { x: size.w / 2, y: size.h / 2 };
   return (
     <div
-      ref={base}
+      ref={zone}
       role="application"
-      aria-label="Joystick : fais glisser pour déplacer ton sorcier"
-      className={`brass relative size-44 shrink-0 touch-none rounded-full p-2 select-none ${disabled ? "opacity-40" : ""}`}
+      aria-label="Joystick : pose le pouce n'importe où dans cette zone et fais-le glisser pour déplacer ton sorcier"
+      className={`relative touch-none select-none ${disabled ? "opacity-40" : ""} ${className}`}
       onPointerDown={(e) => {
         if (disabled || pointer.current !== null) return;
         pointer.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
-        update(e.clientX, e.clientY);
+        originRef.current = start(e.clientX, e.clientY);
       }}
-      onPointerMove={(e) => e.pointerId === pointer.current && update(e.clientX, e.clientY)}
+      onPointerMove={(e) => e.pointerId === pointer.current && update(e.clientX, e.clientY, originRef.current)}
       onPointerUp={(e) => e.pointerId === pointer.current && release()}
       onPointerCancel={(e) => e.pointerId === pointer.current && release()}
       onLostPointerCapture={(e) => e.pointerId === pointer.current && release()}
+      onContextMenu={(e) => e.preventDefault()}
     >
-      <CompassRose />
       <div
-        className="brass absolute top-1/2 left-1/2 flex size-16 items-center justify-center rounded-full"
-        style={{
-          transform: `translate(calc(-50% + ${knob.x * 3}rem), calc(-50% + ${knob.y * 3}rem))`,
-          transition: pointer.current === null ? "transform 0.15s ease-out" : "none",
-        }}
+        className={`brass pointer-events-none absolute rounded-full p-2 transition-opacity ${origin ? "opacity-100" : "opacity-80"}`}
+        style={{ width: BASE, height: BASE, left: center.x - BASE / 2, top: center.y - BASE / 2 }}
       >
-        <span
-          className="size-9 rounded-full border border-black/40"
-          style={{ background: `radial-gradient(circle at 40% 35%, ${color} 0%, ${color}aa 45%, #1a1008 100%)`, boxShadow: "inset 0 2px 4px rgb(0 0 0 / 0.6)" }}
-        />
+        <CompassRose />
+        <div
+          className="brass absolute top-1/2 left-1/2 flex size-16 items-center justify-center rounded-full"
+          style={{
+            transform: `translate(calc(-50% + ${knob.x * RADIUS}px), calc(-50% + ${knob.y * RADIUS}px))`,
+            transition: pointer.current === null ? "transform 0.15s ease-out" : "none",
+          }}
+        >
+          <span
+            className="size-9 rounded-full border border-black/40"
+            style={{ background: `radial-gradient(circle at 40% 35%, ${color} 0%, ${color}aa 45%, #1a1008 100%)`, boxShadow: "inset 0 2px 4px rgb(0 0 0 / 0.6)" }}
+          />
+        </div>
       </div>
     </div>
   );

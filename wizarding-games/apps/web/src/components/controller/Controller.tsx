@@ -46,6 +46,8 @@ export function Controller({ roomCode }: { roomCode: string }) {
   const magic = me && isMagicColor(me.color) ? MAGIC_COLORS[me.color].hex : "#e2c06d";
   const failed = view.status === "closed" || (view.status === "error" && view.code !== JoinError.NICKNAME_INVALID);
 
+  // Manette de jeu ou de cérémonie : écran fixe, sans défilement (un glissement ne doit jamais faire défiler la page).
+  const padMode = !failed && !!snapshot && !!me && (me.ready || snapshot.phase !== "lobby");
   let body: React.ReactNode;
   if (failed) {
     body = (
@@ -71,12 +73,12 @@ export function Controller({ roomCode }: { roomCode: string }) {
 
   return (
     <main
-      className="castle-sky controller-surface flex min-h-dvh flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className={`castle-sky controller-surface flex ${padMode ? "h-dvh overflow-hidden" : "min-h-dvh"} flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-2`}
       style={house ? { boxShadow: `inset 0 4px 0 ${house.primary}, inset 0 5px 0 #c9a45c` } : undefined}
     >
-      <header className="mb-3 flex items-center gap-3">
+      <header className="mb-3 flex items-center gap-3 short:mb-1">
         {me && (
-          <div className="brass size-14 shrink-0 rounded-full p-[3px]">
+          <div className="brass size-14 shrink-0 rounded-full p-[3px] short:size-10">
             <div className="size-full overflow-hidden rounded-full" style={{ background: house ? house.primary : "#2a2018" }}>
               <ControllerMedallion me={me} />
             </div>
@@ -85,7 +87,7 @@ export function Controller({ roomCode }: { roomCode: string }) {
         <div className="min-w-0 flex-1">
           <p className="smallcaps text-xs text-gold-400">Salle {roomCode}</p>
           <p className="title truncate text-2xl text-ivory-50">{me?.nickname ?? "…"}</p>
-          <p className="truncate text-sm text-ivory-200/70 italic">
+          <p className="truncate text-sm text-ivory-200/70 italic short:hidden">
             {house ? house.name : "Maison à choisir"}
             {snapshot && ` · ${snapshot.players.length} sorcier${snapshot.players.length > 1 ? "s" : ""}`}
             {snapshot && !snapshot.hostConnected && " · écran principal hors ligne"}

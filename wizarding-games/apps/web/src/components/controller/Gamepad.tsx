@@ -2,11 +2,13 @@
 
 import { houseAccent } from "@/components/art/color";
 import { HOUSES, isHouseId, type LobbySpell, type PlayerView } from "@wg/shared";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { TournamentConnection } from "@/lib/net/connection";
+import { useFullscreen, useLatency, useWakeLock } from "@/lib/device";
 import { buzz, castSpell, setReady } from "./actions";
 import { Joystick } from "./Joystick";
 import { SpellButton } from "./SpellButton";
+import { sameExceptMotion } from "./padMemo";
 
 const LOBBY_PAD: LobbySpell[] = ["lumos", "leviosa", "avis", "cheer"];
 
@@ -21,22 +23,77 @@ export function useSpellConfirmation(me: PlayerView) {
   }, [me.spellSeq, me.spell]);
 }
 
+/** Qualité du réseau mesurée avec le serveur (aller-retour). */
+export function LatencyBadge({ rtt }: { rtt: number | null }) {
+  if (rtt === null) return null;
+  const level = rtt < 80 ? "bonne" : rtt < 200 ? "moyenne" : "lente";
+  const color = rtt < 80 ? "#9bc46b" : rtt < 200 ? "#e0b354" : "#d8704f";
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-ivory-200/80" title={`Liaison ${level} avec le serveur`} aria-label={`Réseau : ${rtt} millisecondes, liaison ${level}`}>
+      <span className="block size-2 rotate-45" style={{ background: color }} aria-hidden />
+      {rtt} ms
+    </span>
+  );
+}
+
+/** Outils communs aux manettes de jeu : latence et plein écran ; garde l'écran allumé. */
+export function PadToolbar({ connection, children }: { connection: TournamentConnection | null; children?: React.ReactNode }) {
+  const rtt = useLatency(connection);
+  const fullscreen = useFullscreen();
+  useWakeLock(true);
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-3 border-y border-gold-600/30 py-1">
+      <LatencyBadge rtt={rtt} />
+      <div className="flex items-center gap-4">
+        {children}
+        {fullscreen.supported && (
+          <button
+            type="button"
+            onClick={() => void fullscreen.toggle()}
+            aria-pressed={fullscreen.active}
+            className="smallcaps min-h-10 px-1 text-sm text-gold-300 underline decoration-gold-500/50 underline-offset-4"
+          >
+            {fullscreen.active ? "Quitter le plein écran" : "Plein écran"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Manette du salon : joystick pour se promener dans la Grande Salle (sur le grand écran)
- * et quatre sorts d'ambiance. Les déplacements sont calculés par le serveur.
+ * Manette de jeu. Disposition « console » : en portrait, les boutons d'action au-dessus d'une grande
+ * zone de joystick ; à l'horizontale, le joystick à gauche et les boutons à droite, sous les pouces.
+ * Le joystick et les boutons fonctionnent en même temps (multi-touch). Les déplacements et les sorts
+ * sont calculés par le serveur ; la manette n'envoie que des intentions.
  */
-export function Gamepad({ me, connection, magic }: { me: PlayerView; connection: TournamentConnection | null; magic: string }) {
+function GamepadView({ me, connection, magic }: { me: PlayerView; connection: TournamentConnection | null; magic: string }) {
   useSpellConfirmation(me);
   const house = isHouseId(me.house) ? HOUSES[me.house] : null;
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="parchment mb-3 rounded-[2px] px-4 py-2 text-center">
+    <div className="flex min-h-0 flex-1 flex-col gap-2" onContextMenu={(e) => e.preventDefault()}>
+      <div className="parchment rounded-[2px] px-4 py-2 text-center short:hidden">
         <p className="title text-2xl">Tu es dans la Grande Salle !</p>
         <p className="text-base leading-snug text-ink-soft italic">Regarde le grand écran et promène-toi en attendant le début du tournoi.</p>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-end gap-6 pb-2">
-        <div className="grid grid-cols-2 gap-4">
+      <PadToolbar connection={connection}>
+        <button
+          type="button"
+          onClick={() => setReady(connection, false)}
+          className="smallcaps min-h-10 px-1 text-sm text-gold-300 underline decoration-gold-500/50 underline-offset-4"
+        >
+          Modifier mon sorcier
+        </button>
+      </PadToolbar>
+
+      <div className="flex min-h-0 flex-1 flex-col-reverse gap-3 landscape:flex-row">
+        <Joystick
+          color={house ? houseAccent(house.id) : magic}
+          onMove={(x, y) => connection?.sendMove(x, y)}
+          className="min-h-[13rem] flex-1 rounded-[3px] border border-gold-600/25 bg-black/25 shadow-[inset_0_4px_18px_rgb(0_0_0/0.6)]"
+        />
+        <div className="grid shrink-0 grid-cols-2 place-content-center place-items-center gap-3 landscape:w-[min(46%,17rem)]">
           {LOBBY_PAD.map((s) => (
             <SpellButton
               key={s}
@@ -49,16 +106,10 @@ export function Gamepad({ me, connection, magic }: { me: PlayerView; connection:
             />
           ))}
         </div>
-        <Joystick color={house ? houseAccent(house.id) : magic} onMove={(x, y) => connection?.sendMove(x, y)} />
       </div>
-
-      <button
-        type="button"
-        onClick={() => setReady(connection, false)}
-        className="smallcaps mx-auto mt-2 min-h-11 px-5 text-base text-gold-300 underline decoration-gold-500/50 underline-offset-4"
-      >
-        Modifier mon sorcier
-      </button>
     </div>
   );
 }
+
+/** La manette ne se redessine pas quand le sorcier (ou un autre) se déplace : seulement quand son profil ou ses sorts changent. */
+export const Gamepad = memo(GamepadView, (a, b) => a.connection === b.connection && a.magic === b.magic && sameExceptMotion(a.me, b.me));

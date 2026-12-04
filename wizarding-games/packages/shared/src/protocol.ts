@@ -52,8 +52,19 @@ export interface RoomStatusResponse {
 }
 
 /** Réponse de `GET /api/network` : adresses locales pour le QR code. */
+/** Adresse IPv4 de l'ordinateur sur le réseau local. */
+export interface LanAddress {
+  /** Nom de l'interface (Wi-Fi, Ethernet, docker0…). */
+  name: string;
+  address: string;
+  /** Faux pour une interface virtuelle (Docker, VPN, machine virtuelle), injoignable depuis un téléphone. */
+  likely: boolean;
+}
+
 export interface NetworkInfoResponse {
+  /** Adresses, de la plus probable à la moins probable. */
   lanAddresses: string[];
+  interfaces: LanAddress[];
   serverPort: number;
 }
 
