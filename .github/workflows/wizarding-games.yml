@@ -1,0 +1,38 @@
+name: The Wizarding Games (types, tests, build)
+
+on:
+  push:
+    branches: [main, 'claude/wizarding-games-*']
+    paths: ['wizarding-games/**', '.github/workflows/wizarding-games.yml']
+  pull_request:
+    paths: ['wizarding-games/**', '.github/workflows/wizarding-games.yml']
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: wizarding-games
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wizarding-games/package-lock.json
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Tests (logique partagée, serveur, intégration multijoueur)
+        run: npm test
+      - name: Simulation 12 manettes
+        run: |
+          (cd apps/game-server && PORT=2567 npx tsx src/index.ts > server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:2567/api/health && break; sleep 1; done
+          npm run simulate -- --url http://127.0.0.1:2567 --players 12 --churn
+      - name: Build du site
+        run: npm run build --workspace @wg/web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

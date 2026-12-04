@@ -1,0 +1,22 @@
+{
+  "name": "wizarding-games",
+  "private": true,
+  "description": "The Wizarding Games : tournoi multijoueur en local (écran partagé + téléphones manettes)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/run-all.mjs dev",
+    "dev:server": "npm run dev --workspace @wg/game-server",
+    "dev:web": "npm run dev --workspace @wg/web",
+    "build": "npm run build --workspace @wg/game-server && npm run build --workspace @wg/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "simulate": "npm run simulate --workspace @wg/game-server --",
+    "start:all": "node scripts/run-all.mjs start"
+  }
+}

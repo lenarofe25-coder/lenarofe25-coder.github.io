@@ -21,3 +21,10 @@ est dans [`metro-proxy/`](metro-proxy/). Mise en route : [metro/README.md](metro
 Le dossier [`revisions/`](revisions/) contient mon planner de révision de l’épreuve E6 (BTS SIO SISR) :
 version interactive https://lenarofe25-coder.github.io/revisions/ et PDF A4 paysage imprimable.
 Détails : [revisions/README.md](revisions/README.md).
+
+## The Wizarding Games
+
+Le dossier [`wizarding-games/`](wizarding-games/) contient un tournoi multijoueur en local sur le thème de
+Poudlard : un grand écran, un téléphone par joueur (jusqu’à 12), quatre maisons, cinq épreuves.
+Next.js + Colyseus + Phaser, en monorepo. Il tourne sur l’ordinateur de l’hôte, pas sur GitHub Pages.
+Mise en route et architecture : [wizarding-games/README.md](wizarding-games/README.md).

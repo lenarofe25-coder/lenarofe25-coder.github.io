@@ -1,0 +1,273 @@
+import { Client, type Room } from "@colyseus/sdk";
+import {
+  ClientMessage,
+  ClockSync,
+  ServerMessage,
+  type JoinOptions,
+  type Phase,
+  type PlayerView,
+  type PongMessage,
+  type RejectedMessage,
+  type WelcomeMessage,
+} from "@wg/shared";
+import { newActionId } from "./credentials.ts";
+import { gameServerUrl } from "./endpoints.ts";
+import { describeClose, describeJoinError, isFinalClose } from "./errors.ts";
+
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "closed" | "error";
+
+/** Copie immuable de l'état serveur, pratique pour React. */
+export interface TournamentSnapshot {
+  roomCode: string;
+  phase: Phase;
+  phaseEndsAt: number;
+  paused: boolean;
+  hostConnected: boolean;
+  maxPlayers: number;
+  /** Triés par ordre d'arrivée. */
+  players: PlayerView[];
+}
+
+export interface ConnectionView {
+  status: ConnectionStatus;
+  /** Message lisible en cas d'erreur ou de fermeture. */
+  message: string | null;
+  /** Code d'erreur (JoinError) ou de fermeture (CloseReason). */
+  code: number;
+  snapshot: TournamentSnapshot | null;
+  /** Joueur contrôlé par cette manette (rôle player). */
+  playerId: string | null;
+  lastRejection: RejectedMessage | null;
+}
+
+interface RawState {
+  roomCode: string;
+  phase: Phase;
+  phaseEndsAt: number;
+  paused: boolean;
+  hostConnected: boolean;
+  maxPlayers: number;
+  players: Map<string, PlayerView>;
+}
+
+function toSnapshot(state: RawState): TournamentSnapshot {
+  const players: PlayerView[] = [];
+  state.players?.forEach((p) =>
+    players.push({
+      id: p.id,
+      nickname: p.nickname,
+      house: p.house,
+      character: p.character,
+      wand: p.wand,
+      color: p.color,
+      connected: p.connected,
+      score: p.score,
+      order: p.order,
+    }),
+  );
+  players.sort((a, b) => a.order - b.order);
+  return {
+    roomCode: state.roomCode,
+    phase: state.phase,
+    phaseEndsAt: state.phaseEndsAt,
+    paused: state.paused,
+    hostConnected: state.hostConnected,
+    maxPlayers: state.maxPlayers,
+    players,
+  };
+}
+
+/**
+ * Une connexion à une salle. Gère :
+ * - la reconnexion automatique du SDK (coupure courte) ;
+ * - au-delà, de nouvelles tentatives avec le jeton (téléphone sorti de veille, Wi-Fi retrouvé) ;
+ * - la synchronisation d'horloge avec le serveur.
+ */
+export class TournamentConnection {
+  readonly clock = new ClockSync();
+  private room: Room | null = null;
+  private view: ConnectionView = {
+    status: "connecting",
+    message: null,
+    code: 0,
+    snapshot: null,
+    playerId: null,
+    lastRejection: null,
+  };
+  private readonly listeners = new Set<() => void>();
+  private pingTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryCount = 0;
+  private disposed = false;
+
+  constructor(
+    private readonly roomCode: string,
+    private readonly options: () => JoinOptions,
+    /** Retenter indéfiniment après une coupure longue (manettes) ou s'arrêter (écrans : bouton « Réessayer »). */
+    private readonly persistent: boolean,
+  ) {
+    void this.open();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.onVisible);
+  }
+
+  getView = (): ConnectionView => this.view;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Envoie une action avec un identifiant unique ; retourne cet identifiant. */
+  send(type: string, payload: Record<string, unknown> = {}): string {
+    const aid = newActionId();
+    this.room?.send(type, { ...payload, aid });
+    return aid;
+  }
+
+  retryNow(): void {
+    if (this.disposed || this.view.status === "connected" || this.view.status === "connecting") return;
+    this.clearRetry();
+    void this.open();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.clearRetry();
+    if (this.pingTimer) clearTimeout(this.pingTimer);
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onVisible);
+    const room = this.room;
+    this.room = null;
+    void room?.leave(true).catch(() => undefined);
+  }
+
+  // ----------------------------------------------------------------- interne
+
+  private update(patch: Partial<ConnectionView>): void {
+    this.view = { ...this.view, ...patch };
+    for (const l of this.listeners) l();
+  }
+
+  private onVisible = (): void => {
+    if (document.visibilityState === "visible" && (this.view.status === "reconnecting" || this.view.status === "error")) {
+      this.retryNow();
+    }
+  };
+
+  private async open(): Promise<void> {
+    if (this.disposed) return;
+    this.update({ status: this.view.snapshot ? "reconnecting" : "connecting" });
+    let room: Room;
+    try {
+      room = await new Client(gameServerUrl()).joinById(this.roomCode, this.options());
+    } catch (error) {
+      const { code, message } = describeJoinError(error);
+      // Les refus métier (salle pleine, pseudo pris…) sont définitifs ; une panne réseau ne l'est pas.
+      const transient = code === 0 && /injoignable/.test(message);
+      if (this.persistent && transient) {
+        this.update({ status: "reconnecting", message, code });
+        this.scheduleRetry();
+      } else {
+        this.update({ status: "error", message, code });
+      }
+      return;
+    }
+    if (this.disposed) {
+      void room.leave(true);
+      return;
+    }
+    this.attach(room);
+  }
+
+  private attach(room: Room): void {
+    this.room = room;
+    this.retryCount = 0;
+    // Le SDK ne tente de se reconnecter qu'après 5 s de connexion par défaut : trop long pour une manette.
+    room.reconnection.minUptime = 500;
+
+    room.onMessage(ServerMessage.WELCOME, (m: WelcomeMessage) => this.update({ playerId: m.playerId }));
+    room.onMessage(ServerMessage.REJECTED, (m: RejectedMessage) => this.update({ lastRejection: m }));
+    room.onMessage(ServerMessage.PONG, (m: PongMessage) => {
+      this.clock.addSample(m.t, m.serverTime, Date.now());
+    });
+    room.onStateChange((state: RawState) => this.update({ snapshot: toSnapshot(state) }));
+    room.onDrop(() => this.update({ status: "reconnecting", message: "Connexion perdue, reconnexion…" }));
+    room.onReconnect(() => {
+      this.update({ status: "connected", message: null, code: 0 });
+      this.ping();
+    });
+    room.onLeave((code: number) => {
+      if (this.room !== room) return;
+      this.room = null;
+      if (this.disposed) return;
+      if (isFinalClose(code) || !this.persistent) {
+        this.update({ status: "closed", code, message: describeClose(code) });
+      } else {
+        this.update({ status: "reconnecting", code, message: "Connexion perdue, reconnexion…" });
+        this.scheduleRetry();
+      }
+    });
+    room.onError((code: number, message?: string) => console.warn("Erreur de salle", code, message));
+
+    this.update({ status: "connected", message: null, code: 0 });
+    this.ping();
+  }
+
+  private ping = (): void => {
+    if (this.pingTimer) clearTimeout(this.pingTimer);
+    if (!this.room || this.disposed) return;
+    this.room.send(ClientMessage.PING, { t: Date.now() });
+    // Rafale au début pour converger vite, puis entretien.
+    const delay = this.clock.sampleCount < 5 ? 400 : 10_000;
+    this.pingTimer = setTimeout(this.ping, delay);
+  };
+
+  private scheduleRetry(): void {
+    this.clearRetry();
+    const delay = Math.min(10_000, 500 * 2 ** this.retryCount++);
+    this.retryTimer = setTimeout(() => void this.open(), delay);
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+}
+
+/**
+ * Cache des connexions partagé entre les pages : passer de /join à /controller réutilise
+ * la même connexion, et le double montage de React en développement n'en ouvre pas deux.
+ */
+const cache = new Map<string, { connection: TournamentConnection; refs: number; releaseTimer: ReturnType<typeof setTimeout> | null }>();
+
+export function acquireConnection(key: string, create: () => TournamentConnection): TournamentConnection {
+  let entry = cache.get(key);
+  if (!entry) {
+    entry = { connection: create(), refs: 0, releaseTimer: null };
+    cache.set(key, entry);
+  }
+  if (entry.releaseTimer) clearTimeout(entry.releaseTimer);
+  entry.releaseTimer = null;
+  entry.refs++;
+  return entry.connection;
+}
+
+export function releaseConnection(key: string): void {
+  const entry = cache.get(key);
+  if (!entry) return;
+  entry.refs--;
+  if (entry.refs > 0) return;
+  entry.releaseTimer = setTimeout(() => {
+    if (entry.refs > 0) return;
+    cache.delete(key);
+    entry.connection.dispose();
+  }, 1500);
+}
+
+/** Abandonne une connexion en échec pour pouvoir en ouvrir une nouvelle (autre pseudo, par exemple). */
+export function discardConnection(key: string): void {
+  const entry = cache.get(key);
+  if (!entry) return;
+  if (entry.releaseTimer) clearTimeout(entry.releaseTimer);
+  cache.delete(key);
+  entry.connection.dispose();
+}

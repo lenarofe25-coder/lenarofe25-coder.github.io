@@ -1,0 +1,142 @@
+# The Wizarding Games · Le Tournoi des Quatre Maisons
+
+Jeu multijoueur en local, dans une même pièce : **un grand écran** (ordinateur relié à la télé) affiche le
+tournoi, et **chaque joueur pilote son sorcier avec son téléphone**. Jusqu'à 12 joueurs, quatre maisons de
+Poudlard, cinq épreuves.
+
+> Jeu de fans non officiel et non commercial, sans lien avec J.K. Rowling, Warner Bros. ou Wizarding World.
+> Aucune image de film, aucun modèle officiel et aucune musique de la saga n'est utilisé : les visuels et les
+> sons sont des créations originales.
+
+## État d'avancement
+
+| Phase | Contenu | État |
+| --- | --- | --- |
+| 1 | Monorepo, serveur Colyseus, types partagés, création de salle, entrée des joueurs, reconnexion | ✅ terminé |
+| 2 | Salon complet, QR code, choix du personnage, de la maison et de la baguette, manette mobile | à faire |
+| 3 | Écran de jeu Phaser, état de jeu autoritaire, déplacements synchronisés | à faire |
+| 4 | Les cinq épreuves | à faire |
+| 5 | Enchaînement du tournoi, scores des maisons, classement, cérémonie, PostgreSQL | à faire |
+| 6 | Finitions, sons, performances, essais sur vrais téléphones, déploiement | à faire |
+
+## Lancer une partie (réseau local)
+
+Prérequis : Node.js 20 ou plus récent, et un ordinateur relié à la télé, sur le même Wi-Fi que les téléphones.
+
+```bash
+cd wizarding-games
+npm ci
+npm run build          # vérifie les types du serveur et construit le site
+npm run start:all      # serveur de jeu (port 2567) + site (port 3000)
+```
+
+Pour le développement : `npm run dev` (rechargement à chaud des deux).
+
+Puis, sur l'ordinateur de la télé :
+
+1. ouvrir `http://localhost:3000`, cliquer sur **Organiser un tournoi**, puis **Créer la salle** ;
+2. cliquer sur **Ouvrir l'écran principal** et mettre cette fenêtre en plein écran sur la télé (F11) ;
+3. les joueurs ouvrent l'adresse affichée (du type `http://192.168.1.20:3000/join/ABCD`) ou saisissent le code
+   dans le menu.
+
+Si les téléphones n'arrivent pas à se connecter : vérifier qu'ils sont sur le même Wi-Fi que l'ordinateur
+(pas un réseau « invités » isolé) et que le pare-feu de l'ordinateur autorise les ports **3000** et **2567**.
+
+## Variables d'environnement
+
+Aucune n'est obligatoire et aucun secret n'est nécessaire à ce stade. Modèles : `apps/game-server/.env.example`
+et `apps/web/.env.example`.
+
+| Variable | Où | Rôle | Défaut |
+| --- | --- | --- | --- |
+| `PORT` | serveur | Port HTTP + WebSocket | `2567` |
+| `HOST` | serveur | Interface d'écoute | `0.0.0.0` |
+| `ALLOWED_ORIGINS` | serveur | Origines autorisées pour l'API, séparées par des virgules | toutes |
+| `ROOM_CREATIONS_PER_10_MIN` | serveur | Salles créables par adresse IP sur 10 min | `30` |
+| `NEXT_PUBLIC_GAME_SERVER_URL` | site | Adresse du serveur vue par les navigateurs | même machine, port 2567 |
+| `NEXT_PUBLIC_PUBLIC_WEB_URL` | site | Adresse publique du site pour le lien d'invitation | adresse locale détectée |
+
+Les variables `NEXT_PUBLIC_*` sont lues **au moment du build** du site.
+
+## Architecture
+
+```
+wizarding-games/
+  apps/
+    game-server/   serveur Colyseus (Node.js) : source de vérité de la partie
+    web/           site Next.js (App Router) : menu, hôte, écran principal, manettes
+  packages/
+    shared/        contrat réseau, maisons, validation, synchronisation d'horloge
+    game-logic/    logique pure, testable sans réseau (anti-doublon d'actions… puis épreuves et scores)
+```
+
+Le site et le serveur sont deux processus distincts. GitHub Pages ne peut pas exécuter de serveur temps réel :
+le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.js, voir Phase 6).
+
+### Pages
+
+| Route | Rôle |
+| --- | --- |
+| `/` | Menu principal : organiser un tournoi ou rejoindre avec un code |
+| `/host` | Création de la salle et commandes de l'hôte (ouvrir l'écran, retirer un joueur) |
+| `/display/[roomCode]` | Écran principal 16:9 : il affiche, il ne pilote personne |
+| `/join/[roomCode]` | Entrée d'un joueur sur son téléphone |
+| `/controller/[roomCode]` | Manette personnelle |
+
+`/results/[roomCode]` arrivera avec la Phase 5, quand il y aura des résultats à afficher.
+
+### Ce que le serveur décide (jamais le téléphone)
+
+`apps/game-server/src/rooms/TournamentRoom.ts` :
+
+- **Identité** : à la première entrée, le téléphone génère un jeton secret ; le serveur n'en garde que
+  l'empreinte SHA-256 et attribue un `playerId` public. Une connexion ne peut agir que sur le joueur auquel
+  elle est liée (`PlayerRegistry`). Le champ `playerId` éventuellement envoyé par un client est ignoré.
+- **Hôte** : la création passe par `POST /api/rooms`, qui renvoie le code et une clé d'hôte gardée par le
+  navigateur de l'hôte. Le panneau hôte et l'écran principal en ont besoin pour se connecter ; elle ne figure
+  jamais dans l'état synchronisé.
+- **Entrée** : 12 joueurs au maximum, pseudos de 2 à 16 caractères, uniques sans tenir compte de la casse ni
+  des accents. Plus aucune nouvelle entrée une fois le tournoi commencé ; un joueur connu revient toujours.
+- **Reconnexion** :
+  - coupure courte (Wi-Fi, veille) : le SDK se reconnecte seul, le joueur garde sa place pendant 60 s et
+    apparaît « déconnecté » en attendant ;
+  - page rechargée, ou retour après plus de 60 s : le téléphone revient avec son jeton et retrouve son
+    personnage ; l'ancienne connexion, si elle existe encore, perd le contrôle (`REPLACED`) ;
+  - dans le salon, un joueur qui part libère sa place ; une fois le tournoi lancé, il reste inscrit.
+- **Exclusion** : l'hôte peut retirer un joueur avant le début ; son jeton est alors refusé dans cette salle.
+- **Anti-doublon** : chaque action porte un identifiant unique (`aid`) ; une action reçue deux fois n'est
+  appliquée qu'une fois (`ActionLedger`).
+- **Anti-flood** : 40 messages par seconde et par connexion (rafales jusqu'à 80).
+- **Horloge** : les chronos seront des échéances en heure serveur (`phaseEndsAt`). Chaque client mesure son
+  décalage avec le serveur par ping/pong (`ClockSync`) ; aucun chrono local indépendant.
+- **Fermeture** : une salle se ferme après 30 min sans aucune connexion, et au plus tard après 12 h. Elle
+  survit à un écran ou un panneau hôte rechargé.
+
+### Données privées
+
+Tout l'état Colyseus est visible par tous les clients de la salle : il ne contient que des données publiques
+(pseudo, maison, score, statut). Les informations propres à un joueur passent par des messages individuels
+(`client.send`), par exemple `welcome` aujourd'hui et la recette secrète de l'épreuve des potions plus tard.
+
+## Tests
+
+```bash
+npm test                                   # tous les tests
+npm run simulate -- --players 12 --churn   # simulation sur un serveur lancé (npm run dev:server)
+```
+
+- `packages/shared/test` : codes de salle, pseudos, maisons, synchronisation d'horloge.
+- `packages/game-logic/test` : anti-doublon d'actions.
+- `apps/game-server/test/identity.test.ts` : jetons et liaison session ↔ joueur.
+- `apps/game-server/test/room.integration.test.ts` : un vrai serveur et de vrais clients WebSocket.
+  Création de salle, clé d'hôte, 12 joueurs et refus du 13e, pseudos en double, départ dans le salon,
+  rechargement d'un téléphone, 6 rechargements simultanés dans une salle pleine, coupure réseau et
+  reconnexion automatique, manette qui tente d'agir comme hôte ou pour un autre joueur, actions en double,
+  exclusion, ping/pong.
+- `apps/game-server/scripts/simulate.ts` : N manettes de test sur un serveur réel, avec mesure de la
+  synchronisation et de la latence, et rechargement de la moitié des téléphones (`--churn`).
+
+La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes et le
+build du site.
+
+Les tests automatiques ne remplacent pas un essai avec de vrais téléphones : ce sera fait en Phase 6.
