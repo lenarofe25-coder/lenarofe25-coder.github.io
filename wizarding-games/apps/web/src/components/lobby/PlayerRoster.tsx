@@ -1,7 +1,13 @@
 "use client";
 
-import { HOUSES, isHouseId, type PlayerView } from "@wg/shared";
+import { CHARACTERS_BY_ID, CUSTOM_CHARACTER_ID, HOUSES, isHouseId, type PlayerView } from "@wg/shared";
 import { AnimatePresence, motion } from "framer-motion";
+import { Avatar, avatarFromPlayer } from "@/components/art/Avatar";
+
+function RosterAvatar({ player }: { player: PlayerView }) {
+  const { characterName, ...art } = avatarFromPlayer(player);
+  return <Avatar {...art} framing="face" className="size-full" title={characterName || player.nickname} />;
+}
 
 export function PlayerRoster({
   players,
@@ -16,7 +22,7 @@ export function PlayerRoster({
 }) {
   const empty = Math.max(0, maxPlayers - players.length);
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <AnimatePresence initial={false}>
         {players.map((p) => {
           const house = isHouseId(p.house) ? HOUSES[p.house] : null;
@@ -32,22 +38,25 @@ export function PlayerRoster({
               } ${p.connected ? "" : "opacity-50"}`}
             >
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold"
-                style={{
-                  background: house ? house.primary : "#1b2750",
-                  color: house ? house.secondary : "#e2c06d",
-                  boxShadow: `0 0 0 2px ${house ? house.secondary : "rgb(226 192 109 / 0.4)"}`,
-                }}
-                aria-hidden
+                className="size-12 shrink-0 overflow-hidden rounded-full bg-night-800"
+                style={{ boxShadow: `0 0 0 2px ${house ? house.secondary : "rgb(226 192 109 / 0.4)"}` }}
               >
-                {[...p.nickname][0]?.toUpperCase()}
+                <RosterAvatar player={p} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xl font-semibold text-ivory-50">{p.nickname}</span>
-                <span className="block text-sm text-ivory-200/70">
-                  {house ? house.name : "Choix de la maison…"}
+                <span className="block truncate text-sm text-ivory-200/70">
+                  {CHARACTERS_BY_ID.get(p.character)?.name ?? (p.character === CUSTOM_CHARACTER_ID ? "Sorcier personnalisé" : "Création du sorcier…")}
+                  {house && ` · ${house.name}`}
                   {!p.connected && " · déconnecté"}
                 </span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 font-display text-[0.65rem] tracking-wider uppercase ${
+                  p.ready ? "bg-emerald-700 text-emerald-100" : "border border-ivory-200/20 text-ivory-200/60"
+                }`}
+              >
+                {p.ready ? "Prêt" : "En cours"}
               </span>
               {onKick && (
                 <button

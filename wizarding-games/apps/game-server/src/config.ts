@@ -6,6 +6,8 @@ export interface ServerConfig {
   allowedOrigins: string[];
   /** Nombre maximal de salles créées par adresse IP sur 10 minutes. */
   roomCreationsPer10Min: number;
+  /** Multiplie les durées des séquences chronométrées (1 = normal). Utile pour les tests et les répétitions. */
+  timeScale: number;
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -19,5 +21,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       .map((s) => s.trim())
       .filter(Boolean),
     roomCreationsPer10Min: Number(env.ROOM_CREATIONS_PER_10_MIN ?? 30) || 30,
+    timeScale: Math.min(10, Math.max(0.01, Number(env.TIME_SCALE ?? 1) || 1)),
   };
 }

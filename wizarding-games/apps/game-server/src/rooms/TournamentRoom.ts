@@ -1,8 +1,19 @@
 import { CloseCode, Room, ServerError, type Client, type Deferred } from "@colyseus/core";
-import { ActionLedger } from "@wg/game-logic";
+import { ActionLedger, sanitizeDirection, spawnPoint, stepMover } from "@wg/game-logic";
 import {
   ClientMessage,
   CloseReason,
+  LEVITATE_MS,
+  LOBBY_SPELLS,
+  isHouseId,
+  isLobbySpell,
+  startBlocker,
+  type HouseId,
+  type MoveMessage,
+  type PauseMessage,
+  type ProfileMessage,
+  type ReadyMessage,
+  type SpellMessage,
   JoinError,
   MAX_PLAYERS,
   RECONNECT_GRACE_SECONDS,
@@ -21,13 +32,16 @@ import {
   type SetNicknameMessage,
   type WelcomeMessage,
 } from "@wg/shared";
+import { CeremonyDirector } from "./ceremony.ts";
 import { PlayerRegistry, newPlayerId, secretMatches } from "./identity.ts";
+import { missingForReady, validateProfile } from "./profile.ts";
 import { PlayerState, TournamentState } from "./schema.ts";
 
 /** Options internes passées par la route HTTP de création (jamais par un navigateur). */
 export interface TournamentCreateOptions {
   roomCode: string;
   hostKeyHash: string;
+  timeScale?: number;
 }
 
 interface ClientData {
@@ -37,6 +51,16 @@ interface ClientData {
   /** Seau de jetons anti-flood. */
   tokens: number;
   lastRefill: number;
+}
+
+/** Données de simulation propres au serveur (jamais synchronisées). */
+interface PlayerRuntime {
+  inputX: number;
+  inputY: number;
+  /** Dernier numéro d'entrée joystick accepté pour la connexion actuelle. */
+  lastMoveSeq: number;
+  /** Prochain lancer autorisé, par sort (heure serveur). */
+  cooldowns: Map<string, number>;
 }
 
 type AuthResult =
@@ -55,6 +79,8 @@ const TRANSPORT_CAP = 64;
 const IDLE_CLOSE_MS = 30 * 60_000;
 /** Fermeture automatique : durée de vie maximale d'une salle. */
 const MAX_LIFETIME_MS = 12 * 60 * 60_000;
+/** Pas de la simulation (déplacements, chronos). */
+const TICK_MS = 50;
 /** Débit maximal de messages par connexion (les manettes enverront des entrées en continu). */
 const RATE_PER_SECOND = 40;
 const RATE_BURST = 80;
@@ -71,6 +97,9 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   private readonly pendingReconnections = new Map<string, Deferred<Client>>();
   /** Connexions hôte / écran actuellement en ligne. */
   private readonly staffOnline = new Set<string>();
+  private readonly runtime = new Map<string, PlayerRuntime>();
+  private readonly ceremony = new CeremonyDirector();
+  private timeScale = 1;
   private nextOrder = 0;
   private lastActivity = Date.now();
   private readonly createdAt = Date.now();
@@ -81,6 +110,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     }
     this.roomId = options.roomCode;
     this.hostKeyHash = options.hostKeyHash;
+    this.timeScale = options.timeScale ?? 1;
     // La salle survit à un écran rechargé ou à des téléphones en veille : on gère nous-mêmes sa fermeture.
     this.autoDispose = false;
 
@@ -88,6 +118,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.state.roomCode = options.roomCode;
 
     this.clock.setInterval(() => this.closeIfAbandoned(), 30_000);
+    this.setSimulationInterval((dt) => this.tick(dt), TICK_MS);
 
     this.onMessage(ClientMessage.PING, (client, message: PingMessage) => {
       if (!this.allow(client)) return;
@@ -111,6 +142,72 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
       if (!check.ok) return this.reject(client, message.aid, check.reason);
       if (this.nicknameTaken(check.value, player.id)) return this.reject(client, message.aid, "Pseudo déjà pris.");
       player.nickname = check.value;
+    });
+
+    this.onMessage(ClientMessage.PROFILE, (client, message: ProfileMessage) => {
+      if (!this.accept(client, message, "player")) return;
+      const player = this.playerFor(client);
+      if (!player) return;
+      if (this.state.phase !== "lobby") return this.reject(client, message.aid, "Le profil est figé pendant le tournoi.");
+      const others = [...this.state.players.values()].filter((p) => p.id !== player.id);
+      const result = validateProfile(player, message, others);
+      if (!result.ok) return this.reject(client, message.aid, result.reason);
+      Object.assign(player, result.changes);
+      // Toute modification demande une nouvelle confirmation.
+      player.ready = false;
+    });
+
+    this.onMessage(ClientMessage.READY, (client, message: ReadyMessage) => {
+      if (!this.accept(client, message, "player")) return;
+      const player = this.playerFor(client);
+      if (!player) return;
+      if (this.state.phase !== "lobby") return this.reject(client, message.aid, "Le tournoi a déjà commencé.");
+      if (message.ready === true) {
+        const missing = missingForReady(player);
+        if (missing) return this.reject(client, message.aid, missing);
+      }
+      player.ready = message.ready === true;
+    });
+
+    this.onMessage(ClientMessage.MOVE, (client, message: MoveMessage) => {
+      if (!this.allow(client) || client.userData?.role !== "player") return;
+      const player = this.playerFor(client);
+      if (!player || this.state.phase !== "lobby") return;
+      const rt = this.runtimeOf(player.id);
+      // Entrées continues : pas d'identifiant d'action, mais un numéro croissant ; une entrée en retard est ignorée.
+      if (typeof message?.seq !== "number" || !Number.isInteger(message.seq) || message.seq <= rt.lastMoveSeq) return;
+      const dir = sanitizeDirection(message.x, message.y);
+      if (!dir) return;
+      rt.lastMoveSeq = message.seq;
+      rt.inputX = dir.x;
+      rt.inputY = dir.y;
+    });
+
+    this.onMessage(ClientMessage.SPELL, (client, message: SpellMessage) => {
+      if (!this.accept(client, message, "player")) return;
+      const player = this.playerFor(client);
+      if (!player) return;
+      this.castSpell(client, player, message);
+    });
+
+    this.onMessage(ClientMessage.START, (client, message: { aid?: string }) => {
+      if (!this.accept(client, message, "host")) return;
+      if (this.state.phase !== "lobby") return this.reject(client, message.aid, "Le tournoi est déjà lancé.");
+      const blocker = startBlocker([...this.state.players.values()]);
+      if (blocker) return this.reject(client, message.aid, blocker);
+      this.startCeremony();
+    });
+
+    this.onMessage(ClientMessage.PAUSE, (client, message: PauseMessage) => {
+      if (!this.accept(client, message, "host")) return;
+      if (this.state.phase === "lobby") return this.reject(client, message.aid, "Rien à mettre en pause dans le salon.");
+      this.setPaused(message.paused === true);
+    });
+
+    this.onMessage(ClientMessage.END, (client, message: { aid?: string }) => {
+      if (!this.accept(client, message, "host")) return;
+      if (this.state.phase === "lobby") return this.reject(client, message.aid, "Le tournoi n'est pas lancé.");
+      this.backToLobby();
     });
 
     this.onMessage("*", (client, type) => {
@@ -185,12 +282,16 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
       player.id = newPlayerId();
       player.nickname = nickname;
       player.order = this.nextOrder++;
+      const spawn = spawnPoint(player.order);
+      player.x = spawn.x;
+      player.y = spawn.y;
       this.state.players.set(player.id, player);
       this.registry.register(player.id, auth.playerKey);
       this.registry.bind(player.id, client.sessionId);
     }
 
     player.connected = true;
+    this.resetInput(player.id);
     client.userData = { role: "player", playerId: player.id, ...base };
     const welcome: WelcomeMessage = { playerId: player.id, reconnected };
     client.send(ServerMessage.WELCOME, welcome);
@@ -205,6 +306,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     if (playerId) {
       const player = this.state.players.get(playerId);
       if (player) player.connected = false;
+      this.resetInput(playerId);
     }
     const deferred = this.allowReconnection(client, RECONNECT_GRACE_SECONDS);
     if (playerId) this.pendingReconnections.set(playerId, deferred);
@@ -220,6 +322,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
       this.pendingReconnections.delete(playerId);
       const player = this.state.players.get(playerId);
       if (player) player.connected = true;
+      this.resetInput(playerId);
       const welcome: WelcomeMessage = { playerId, reconnected: true };
       client.send(ServerMessage.WELCOME, welcome);
     }
@@ -238,6 +341,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
         this.removePlayer(playerId);
       } else if (player) {
         player.connected = false;
+        this.resetInput(playerId);
       }
     }
     this.setStaffOnline(client, false);
@@ -260,6 +364,112 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   }
 
   // -------------------------------------------------------------- outils
+
+  // ------------------------------------------------------- simulation
+
+  private tick(dtMs: number): void {
+    const now = Date.now();
+    if (this.state.phase === "lobby") {
+      for (const player of this.state.players.values()) {
+        const rt = this.runtime.get(player.id);
+        if (!rt || (rt.inputX === 0 && rt.inputY === 0)) continue;
+        const mover = { x: player.x, y: player.y, inputX: rt.inputX, inputY: rt.inputY, facing: player.facing };
+        stepMover(mover, dtMs);
+        player.x = mover.x;
+        player.y = mover.y;
+        player.facing = mover.facing;
+      }
+    } else if (this.state.phase === "intro" && this.ceremony.advanceIfDue(now)) {
+      this.state.stage = this.ceremony.current;
+      this.state.phaseEndsAt = this.ceremony.timer.deadline;
+    }
+  }
+
+  private runtimeOf(playerId: string): PlayerRuntime {
+    let rt = this.runtime.get(playerId);
+    if (!rt) {
+      rt = { inputX: 0, inputY: 0, lastMoveSeq: -1, cooldowns: new Map() };
+      this.runtime.set(playerId, rt);
+    }
+    return rt;
+  }
+
+  /** Nouvelle connexion ou coupure : le sorcier s'arrête et la numérotation du joystick repart de zéro. */
+  private resetInput(playerId: string): void {
+    const rt = this.runtimeOf(playerId);
+    rt.inputX = 0;
+    rt.inputY = 0;
+    rt.lastMoveSeq = -1;
+  }
+
+  private castSpell(client: Client, player: PlayerState, message: SpellMessage): void {
+    if (!isLobbySpell(message.spell)) return this.reject(client, message.aid, "Sort inconnu.");
+    const spell = LOBBY_SPELLS[message.spell];
+    const phase = this.state.phase;
+    if (phase !== "lobby" && !(phase === "intro" && spell.inCeremony)) {
+      return this.reject(client, message.aid, `${spell.incantation} n'est pas utilisable maintenant.`);
+    }
+    if (this.state.paused) return this.reject(client, message.aid, "Le tournoi est en pause.");
+    const now = Date.now();
+    const rt = this.runtimeOf(player.id);
+    if ((rt.cooldowns.get(message.spell) ?? 0) > now) return this.reject(client, message.aid, "Ta baguette se recharge…");
+    rt.cooldowns.set(message.spell, now + spell.cooldownMs);
+
+    switch (message.spell) {
+      case "lumos":
+        player.lumos = !player.lumos;
+        break;
+      case "leviosa":
+        player.levitateUntil = now + LEVITATE_MS;
+        break;
+      case "cheer":
+        if (phase === "intro" && isHouseId(player.house)) {
+          this.state.houseCheers.set(player.house, (this.state.houseCheers.get(player.house) ?? 0) + 1);
+        }
+        break;
+    }
+    player.spell = message.spell;
+    player.spellSeq = (player.spellSeq + 1) % 65536;
+  }
+
+  // ------------------------------------------------------- déroulé
+
+  private startCeremony(): void {
+    const now = Date.now();
+    const houses = new Set<HouseId>();
+    for (const p of this.state.players.values()) {
+      if (isHouseId(p.house)) houses.add(p.house);
+      this.resetInput(p.id);
+    }
+    this.state.houseCheers.clear();
+    for (const h of houses) this.state.houseCheers.set(h, 0);
+    this.state.phase = "intro";
+    this.state.paused = false;
+    this.state.pausedRemainingMs = 0;
+    this.state.stage = this.ceremony.start(houses, now, this.timeScale);
+    this.state.phaseEndsAt = this.ceremony.timer.deadline;
+  }
+
+  private setPaused(paused: boolean): void {
+    if (this.state.paused === paused) return;
+    const now = Date.now();
+    if (paused) this.ceremony.timer.pause(now);
+    else this.ceremony.timer.resume(now);
+    this.state.paused = paused;
+    this.state.pausedRemainingMs = paused ? Math.round(this.ceremony.timer.remaining(now)) : 0;
+    this.state.phaseEndsAt = this.ceremony.timer.deadline;
+  }
+
+  /** L'hôte arrête le tournoi : retour au salon, profils conservés, nouvelles arrivées de nouveau possibles. */
+  private backToLobby(): void {
+    this.ceremony.reset();
+    this.state.phase = "lobby";
+    this.state.stage = "";
+    this.state.phaseEndsAt = 0;
+    this.state.paused = false;
+    this.state.pausedRemainingMs = 0;
+    this.state.houseCheers.clear();
+  }
 
   /** Vérifie qu'un nouveau joueur peut entrer ; lève une ServerError explicite sinon. */
   private assertCanAdmit(playerKey: string, nickname: unknown): void {
@@ -298,6 +508,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.pendingReconnections.delete(playerId);
     this.registry.remove(playerId);
     this.ledger.forget(playerId);
+    this.runtime.delete(playerId);
     this.state.players.delete(playerId);
   }
 

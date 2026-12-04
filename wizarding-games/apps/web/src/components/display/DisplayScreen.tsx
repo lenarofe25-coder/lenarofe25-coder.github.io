@@ -1,14 +1,17 @@
 "use client";
 
-import { HOUSE_IDS } from "@wg/shared";
-import { motion } from "framer-motion";
+import { isHouseId, stageHouse, startBlocker, type HouseId } from "@wg/shared";
 import { useEffect, useMemo, useState } from "react";
-import { HouseBanners } from "@/components/lobby/HouseBanners";
-import { PlayerRoster } from "@/components/lobby/PlayerRoster";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { getHostKey } from "@/lib/net/credentials";
 import { resolveJoinUrl } from "@/lib/net/endpoints";
 import { useTournament } from "@/lib/net/useTournament";
+import { CeremonyOverlay } from "./CeremonyOverlay";
+import { EventFeed } from "./EventFeed";
+import { GreatHall } from "./GreatHall";
+import { HallWizards } from "./HallWizards";
+import { InvitationPanel } from "./InvitationPanel";
+import { Stage } from "./Stage";
 
 /**
  * Écran principal (télévision, 16:9). Il affiche ; il ne pilote aucun joueur.
@@ -38,51 +41,50 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
     void resolveJoinUrl(roomCode).then(setJoinUrl);
   }, [roomCode]);
 
-  const players = view.snapshot?.players ?? [];
+  const snapshot = view.snapshot;
+  const players = useMemo(() => snapshot?.players ?? [], [snapshot]);
   const counts = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const id of HOUSE_IDS) c[id] = players.filter((p) => p.house === id).length;
+    const c: Partial<Record<HouseId, number>> = {};
+    for (const p of players) if (isHouseId(p.house)) c[p.house] = (c[p.house] ?? 0) + 1;
     return c;
   }, [players]);
+  const inLobby = !snapshot || snapshot.phase === "lobby";
+  const ready = players.filter((p) => p.ready).length;
+  const blocker = startBlocker(players);
 
   return (
-    <main className="castle-sky relative flex h-dvh flex-col overflow-hidden px-[4vw] py-[3vh]">
-      <header className="relative z-10 flex items-start justify-between">
-        <div>
-          <p className="font-display text-[1.1vw] tracking-[0.5em] text-gold-400/80 uppercase">The Wizarding Games</p>
-          <h1 className="text-gilded font-display text-[3.4vw] leading-tight font-bold">Le Tournoi des Quatre Maisons</h1>
-        </div>
+    <Stage>
+      <GreatHall counts={counts} highlight={snapshot ? stageHouse(snapshot.stage) : null} />
+      <HallWizards players={players} connection={connection} dimmed={!inLobby} />
+
+      {inLobby && (
+        <>
+          <div className="absolute top-[24px] left-[30px]" style={{ zIndex: 3000 }}>
+            <p className="font-display text-[16px] tracking-[0.5em] text-gold-400/90 uppercase">The Wizarding Games</p>
+            <h1 className="text-gilded font-deco text-[44px] leading-[1.05] drop-shadow-[0_4px_8px_rgb(0_0_0/0.9)]">
+              Le Tournoi
+              <br />
+              des Quatre Maisons
+            </h1>
+            <p className="mt-2 max-w-[500px] rounded bg-night-950/80 px-3 py-1 font-fell text-[22px] text-ivory-50 italic">
+              {players.length === 0
+                ? "La Grande Salle attend ses premiers sorciers…"
+                : blocker
+                  ? `${ready} / ${players.length} prêts · ${blocker}`
+                  : "Tout le monde est prêt ! L'hôte peut lancer le tournoi."}
+            </p>
+          </div>
+          <InvitationPanel roomCode={roomCode} joinUrl={joinUrl} players={players.length} maxPlayers={snapshot?.maxPlayers ?? 12} />
+        </>
+      )}
+      {snapshot && !inLobby && <CeremonyOverlay snapshot={snapshot} connection={connection} />}
+      {inLobby && <EventFeed players={players} />}
+
+      <div className="absolute bottom-[16px] left-[20px] opacity-80" style={{ zIndex: 5000 }}>
         <ConnectionBadge status={view.status} />
-      </header>
-
-      <div className="relative z-10 mt-[3vh] grid min-h-0 flex-1 grid-cols-[1fr_28vw] gap-[3vw]">
-        <section className="flex min-h-0 flex-col">
-          <h2 className="mb-[2vh] font-display text-[1.3vw] tracking-[0.3em] text-ivory-200 uppercase">
-            Sorciers présents · {players.length} / {view.snapshot?.maxPlayers ?? 12}
-          </h2>
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <PlayerRoster players={players} maxPlayers={view.snapshot?.maxPlayers ?? 12} />
-          </div>
-          <div className="mt-[2vh]">
-            <HouseBanners counts={counts} />
-          </div>
-        </section>
-
-        <motion.aside
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.9 }}
-          className="gilded flex flex-col items-center justify-center rounded-2xl bg-night-900/70 p-[2vw] text-center"
-        >
-          <p className="font-display text-[1.1vw] tracking-[0.3em] text-ivory-200 uppercase">Rejoindre le tournoi</p>
-          <p className="text-gilded my-[2vh] font-display text-[7vw] leading-none font-bold tracking-[0.15em]">{roomCode}</p>
-          <p className="text-[1.2vw] text-ivory-200">Sur ton téléphone, connecté au même Wi-Fi :</p>
-          <p className="mt-[1vh] font-mono text-[1.15vw] break-all text-gold-300">{joinUrl || "…"}</p>
-        </motion.aside>
       </div>
-
       {view.status !== "connected" && view.message && (
-        <div className="absolute inset-x-0 bottom-0 z-20 bg-red-950/80 p-4 text-center text-xl">
+        <div className="absolute inset-x-0 bottom-0 bg-red-950/90 p-4 text-center text-[24px] text-ivory-50" style={{ zIndex: 5000 }}>
           {view.message}{" "}
           {(view.status === "error" || view.status === "closed") && (
             <button className="underline" onClick={() => connection?.retryNow()}>
@@ -91,6 +93,6 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
           )}
         </div>
       )}
-    </main>
+    </Stage>
   );
 }

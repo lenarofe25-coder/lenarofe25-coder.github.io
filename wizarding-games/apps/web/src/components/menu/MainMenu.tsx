@@ -4,7 +4,9 @@ import { isRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH } from "@wg/shared";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { HogwartsCrest } from "@/components/art/HouseCrest";
 import { HouseBanners } from "@/components/lobby/HouseBanners";
+import { EnchantedCeiling } from "@/components/scene/EnchantedCeiling";
 import { Button } from "@/components/ui/Button";
 import { FloatingCandles } from "@/components/ui/FloatingCandles";
 
@@ -15,6 +17,7 @@ export function MainMenu() {
 
   return (
     <main className="castle-sky relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-12">
+      <EnchantedCeiling stars={160} />
       <FloatingCandles />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -22,9 +25,10 @@ export function MainMenu() {
         transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex flex-col items-center text-center"
       >
+        <HogwartsCrest className="mb-4 w-32 drop-shadow-[0_0_30px_rgb(243_220_154/0.35)] sm:w-40" />
         <p className="font-display text-xs tracking-[0.5em] text-gold-400/80 uppercase">Poudlard présente</p>
-        <h1 className="text-gilded mt-3 font-display text-5xl font-bold tracking-wide sm:text-7xl">The Wizarding Games</h1>
-        <p className="mt-3 text-xl text-ivory-200 italic sm:text-2xl">Le Tournoi des Quatre Maisons</p>
+        <h1 className="text-gilded mt-3 font-deco text-5xl tracking-wide sm:text-7xl">The Wizarding Games</h1>
+        <p className="mt-3 font-fell text-xl text-ivory-200 italic sm:text-2xl">Le Tournoi des Quatre Maisons</p>
 
         <div className="my-10">
           <HouseBanners />

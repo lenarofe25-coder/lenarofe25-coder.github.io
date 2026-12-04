@@ -1,13 +1,18 @@
 "use client";
 
-import { HOUSES, isHouseId, JoinError } from "@wg/shared";
+import { HOUSES, JoinError, MAGIC_COLORS, isHouseId, isMagicColor } from "@wg/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Avatar, avatarFromPlayer } from "@/components/art/Avatar";
 import { Button } from "@/components/ui/Button";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { discardConnection } from "@/lib/net/connection";
 import { forgetPlayerKey, getPlayerKey } from "@/lib/net/credentials";
 import { useTournament } from "@/lib/net/useTournament";
+import { CeremonyPad } from "./CeremonyPad";
+import { Gamepad } from "./Gamepad";
+import { RejectionToast } from "./RejectionToast";
+import { WizardBuilder } from "./WizardBuilder";
 
 /**
  * Manette personnelle. Elle n'affiche que les informations du joueur qui la tient
@@ -23,11 +28,7 @@ export function Controller({ roomCode }: { roomCode: string }) {
     setPlayerKey(key);
   }, [roomCode, router]);
 
-  const { view, connection } = useTournament(
-    roomCode,
-    "player",
-    playerKey ? () => ({ role: "player", playerKey }) : null,
-  );
+  const { view, connection } = useTournament(roomCode, "player", playerKey ? () => ({ role: "player", playerKey }) : null);
 
   // Jeton inconnu du serveur (place libérée dans le salon) : on repasse par le formulaire.
   useEffect(() => {
@@ -39,50 +40,65 @@ export function Controller({ roomCode }: { roomCode: string }) {
     if (view.code === JoinError.KICKED) forgetPlayerKey(roomCode);
   }, [view.status, view.code, roomCode, router]);
 
-  const me = view.snapshot?.players.find((p) => p.id === view.playerId) ?? null;
+  const snapshot = view.snapshot;
+  const me = snapshot?.players.find((p) => p.id === view.playerId) ?? null;
   const house = me && isHouseId(me.house) ? HOUSES[me.house] : null;
-  const playerCount = view.snapshot?.players.length ?? 0;
+  const magic = me && isMagicColor(me.color) ? MAGIC_COLORS[me.color].hex : "#e2c06d";
+  const failed = view.status === "closed" || (view.status === "error" && view.code !== JoinError.NICKNAME_INVALID);
+
+  let body: React.ReactNode;
+  if (failed) {
+    body = (
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+        <p className="text-xl text-ivory-200">{view.message}</p>
+        {view.code !== JoinError.KICKED && view.code !== JoinError.GAME_STARTED && <Button onClick={() => connection?.retryNow()}>Reprendre ici</Button>}
+        <Button variant="ghost" onClick={() => router.push("/")}>
+          Menu principal
+        </Button>
+      </div>
+    );
+  } else if (!snapshot || !me) {
+    body = <p className="m-auto font-fell text-xl text-ivory-200 italic">{view.message ?? "Le hibou cherche la salle…"}</p>;
+  } else if (snapshot.phase === "lobby") {
+    body = me.ready ? (
+      <Gamepad me={me} connection={connection} magic={magic} />
+    ) : (
+      <WizardBuilder me={me} players={snapshot.players} connection={connection} rejection={view.lastRejection} />
+    );
+  } else {
+    body = <CeremonyPad me={me} snapshot={snapshot} connection={connection} magic={magic} />;
+  }
 
   return (
     <main
-      className="castle-sky controller-surface flex min-h-dvh flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-      style={house ? { boxShadow: `inset 0 6px 0 ${house.primary}` } : undefined}
+      className="castle-sky controller-surface flex min-h-dvh flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      style={house ? { boxShadow: `inset 0 5px 0 ${house.primary}, inset 0 7px 0 ${house.secondary}` } : undefined}
     >
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-display text-[0.65rem] tracking-[0.35em] text-gold-400/80 uppercase">Salle {roomCode}</p>
-          <p className="truncate font-display text-2xl font-bold text-ivory-50">{me?.nickname ?? "…"}</p>
-          <p className="text-sm text-ivory-200/70">{house ? house.name : "Maison à choisir"}</p>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <ConnectionBadge status={view.status} />
-          <p className="font-display text-sm text-gold-300">{me?.score ?? 0} pts</p>
-        </div>
-      </header>
-
-      <section className="flex flex-1 flex-col items-center justify-center text-center">
-        {view.status === "closed" || (view.status === "error" && view.code !== JoinError.NICKNAME_INVALID) ? (
-          <div className="flex flex-col items-center gap-6">
-            <p className="text-xl text-ivory-200">{view.message}</p>
-            {view.code !== JoinError.KICKED && view.code !== JoinError.GAME_STARTED && (
-              <Button onClick={() => connection?.retryNow()}>Reprendre ici</Button>
-            )}
-            <Button variant="ghost" onClick={() => router.push("/")}>
-              Menu principal
-            </Button>
+      <header className="mb-3 flex items-center gap-3">
+        {me && (
+          <div className="size-14 shrink-0 overflow-hidden rounded-full border-2 bg-night-800" style={{ borderColor: house?.secondary ?? "#e2c06d" }}>
+            <ControllerMedallion me={me} />
           </div>
-        ) : (
-          <>
-            <p className="font-display text-xs tracking-[0.4em] text-gold-400 uppercase">Objectif</p>
-            <p className="mt-3 text-2xl text-ivory-50">Regarde le grand écran : le tournoi va bientôt commencer.</p>
-            <p className="mt-6 text-ivory-200/70">
-              {playerCount} sorcier{playerCount > 1 ? "s" : ""} dans la salle
-              {view.snapshot && !view.snapshot.hostConnected && " · écran principal hors ligne"}
-            </p>
-            {view.status === "reconnecting" && <p className="mt-4 text-amber-200">{view.message}</p>}
-          </>
         )}
-      </section>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[0.6rem] tracking-[0.35em] text-gold-400/80 uppercase">Salle {roomCode}</p>
+          <p className="truncate font-deco text-xl text-ivory-50">{me?.nickname ?? "…"}</p>
+          <p className="truncate text-xs text-ivory-200/70">
+            {house ? house.name : "Maison à choisir"}
+            {snapshot && ` · ${snapshot.players.length} sorcier${snapshot.players.length > 1 ? "s" : ""}`}
+            {snapshot && !snapshot.hostConnected && " · écran principal hors ligne"}
+          </p>
+        </div>
+        <ConnectionBadge status={view.status} />
+      </header>
+      {view.status === "reconnecting" && <p className="mb-2 text-center text-sm text-amber-200">{view.message}</p>}
+      {body}
+      <RejectionToast rejection={view.lastRejection} />
     </main>
   );
+}
+
+function ControllerMedallion({ me }: { me: Parameters<typeof avatarFromPlayer>[0] }) {
+  const { characterName, ...art } = avatarFromPlayer(me);
+  return <Avatar {...art} framing="face" className="size-full" title={characterName || undefined} />;
 }

@@ -84,6 +84,20 @@ export const ClientMessage = {
   KICK: "host:kick",
   /** Joueur : changer de pseudo dans le salon. `{ aid, nickname }` */
   SET_NICKNAME: "player:nickname",
+  /** Joueur : modifier son profil (champs facultatifs). `{ aid, character?, house?, look?, wand?, color? }` ; house "hat" = Choixpeau. */
+  PROFILE: "player:profile",
+  /** Joueur : se déclarer prêt ou non. `{ aid, ready }` */
+  READY: "player:ready",
+  /** Joueur : direction du joystick, en continu. `{ seq, x, y }` (x, y dans [-1, 1]) */
+  MOVE: "player:move",
+  /** Joueur : lancer un sort. `{ aid, spell }` */
+  SPELL: "player:spell",
+  /** Hôte : lancer le tournoi. `{ aid }` */
+  START: "host:start",
+  /** Hôte : mettre en pause ou reprendre. `{ aid, paused }` */
+  PAUSE: "host:pause",
+  /** Hôte : arrêter le tournoi et revenir au salon. `{ aid }` */
+  END: "host:end",
 } as const;
 
 /** Messages serveur → client. */
@@ -121,4 +135,36 @@ export interface KickMessage extends ActionEnvelope {
 }
 export interface SetNicknameMessage extends ActionEnvelope {
   nickname: string;
+}
+/** Valeur spéciale de `house` : laisser le Choixpeau décider. */
+export const SORTING_HAT = "hat";
+export interface ProfileMessage extends ActionEnvelope {
+  character?: string;
+  house?: string;
+  look?: string;
+  wand?: string;
+  color?: string;
+}
+export interface ReadyMessage extends ActionEnvelope {
+  ready: boolean;
+}
+export interface MoveMessage {
+  seq: number;
+  x: number;
+  y: number;
+}
+export interface SpellMessage extends ActionEnvelope {
+  spell: string;
+}
+export interface PauseMessage extends ActionEnvelope {
+  paused: boolean;
+}
+
+/** Raison pour laquelle l'hôte ne peut pas encore lancer (null = possible). */
+export function startBlocker(players: { ready: boolean; connected: boolean; house: string; character: string }[]): string | null {
+  if (players.length < MIN_PLAYERS) return `Il faut au moins ${MIN_PLAYERS} sorciers.`;
+  const notReady = players.filter((p) => !p.ready || !p.house || !p.character).length;
+  if (notReady > 0) return notReady === 1 ? "Un sorcier n'est pas encore prêt." : `${notReady} sorciers ne sont pas encore prêts.`;
+  if (players.some((p) => !p.connected)) return "Un sorcier est déconnecté.";
+  return null;
 }

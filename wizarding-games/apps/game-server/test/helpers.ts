@@ -4,7 +4,7 @@ import { ServerMessage, type CreateRoomResponse, type PlayerView, type WelcomeMe
 import { startGameServer, type RunningGameServer } from "../src/index.ts";
 
 export async function startTestServer(): Promise<RunningGameServer & { url: string }> {
-  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000 });
+  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000, timeScale: 0.05 });
   return { ...running, url: `http://127.0.0.1:${running.port}` };
 }
 
@@ -63,4 +63,24 @@ export async function expectJoinError(promise: Promise<unknown>): Promise<number
     return (error as { code?: number }).code ?? -1;
   }
   throw new Error("La connexion aurait dû être refusée.");
+}
+
+/** Envoie un profil complet et attend qu'il soit appliqué. */
+export async function completeProfile(
+  player: TestPlayer,
+  host: Room,
+  profile: { character: string; house: string; wand?: string; color?: string; look?: string },
+): Promise<void> {
+  player.room.send("player:profile", { aid: newKey().slice(0, 12), wand: "houx.phenix.275.classique", color: "or", ...profile });
+  await waitFor(() => playersOf(host).some((p) => p.id === player.playerId && p.character === profile.character && p.wand !== ""), 3000, "profil appliqué");
+}
+
+/** Attend le prochain refus envoyé par le serveur à ce client. */
+export function nextRejection(room: Room): Promise<string> {
+  return new Promise((resolve) => {
+    const off = room.onMessage("rejected", (m: { reason: string }) => {
+      off();
+      resolve(m.reason);
+    });
+  });
 }

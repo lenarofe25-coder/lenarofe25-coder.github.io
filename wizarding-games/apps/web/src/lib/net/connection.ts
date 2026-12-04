@@ -20,8 +20,11 @@ export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "cl
 export interface TournamentSnapshot {
   roomCode: string;
   phase: Phase;
+  stage: string;
   phaseEndsAt: number;
   paused: boolean;
+  pausedRemainingMs: number;
+  houseCheers: Record<string, number>;
   hostConnected: boolean;
   maxPlayers: number;
   /** Triés par ordre d'arrivée. */
@@ -43,8 +46,11 @@ export interface ConnectionView {
 interface RawState {
   roomCode: string;
   phase: Phase;
+  stage: string;
   phaseEndsAt: number;
   paused: boolean;
+  pausedRemainingMs: number;
+  houseCheers: Map<string, number>;
   hostConnected: boolean;
   maxPlayers: number;
   players: Map<string, PlayerView>;
@@ -57,20 +63,35 @@ function toSnapshot(state: RawState): TournamentSnapshot {
       id: p.id,
       nickname: p.nickname,
       house: p.house,
+      sortedByHat: p.sortedByHat,
       character: p.character,
+      look: p.look,
       wand: p.wand,
       color: p.color,
+      ready: p.ready,
       connected: p.connected,
       score: p.score,
       order: p.order,
+      x: p.x,
+      y: p.y,
+      facing: p.facing,
+      lumos: p.lumos,
+      levitateUntil: p.levitateUntil,
+      spell: p.spell,
+      spellSeq: p.spellSeq,
     }),
   );
+  const houseCheers: Record<string, number> = {};
+  state.houseCheers?.forEach((v, k) => (houseCheers[k] = v));
   players.sort((a, b) => a.order - b.order);
   return {
     roomCode: state.roomCode,
     phase: state.phase,
+    stage: state.stage,
     phaseEndsAt: state.phaseEndsAt,
     paused: state.paused,
+    pausedRemainingMs: state.pausedRemainingMs,
+    houseCheers,
     hostConnected: state.hostConnected,
     maxPlayers: state.maxPlayers,
     players,
@@ -122,6 +143,14 @@ export class TournamentConnection {
     const aid = newActionId();
     this.room?.send(type, { ...payload, aid });
     return aid;
+  }
+
+  private moveSeq = 0;
+
+  /** Direction du joystick (entrée continue, numérotée ; pas d'identifiant d'action). */
+  sendMove(x: number, y: number): void {
+    if (!this.room || this.view.status !== "connected") return;
+    this.room.send(ClientMessage.MOVE, { seq: ++this.moveSeq, x, y });
   }
 
   retryNow(): void {
@@ -180,6 +209,7 @@ export class TournamentConnection {
 
   private attach(room: Room): void {
     this.room = room;
+    this.moveSeq = 0;
     this.retryCount = 0;
     // Le SDK ne tente de se reconnecter qu'après 5 s de connexion par défaut : trop long pour une manette.
     room.reconnection.minUptime = 500;
@@ -192,6 +222,7 @@ export class TournamentConnection {
     room.onStateChange((state: RawState) => this.update({ snapshot: toSnapshot(state) }));
     room.onDrop(() => this.update({ status: "reconnecting", message: "Connexion perdue, reconnexion…" }));
     room.onReconnect(() => {
+      this.moveSeq = 0;
       this.update({ status: "connected", message: null, code: 0 });
       this.ping();
     });

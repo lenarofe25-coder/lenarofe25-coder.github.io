@@ -6,14 +6,16 @@ Poudlard, cinq épreuves.
 
 > Jeu de fans non officiel et non commercial, sans lien avec J.K. Rowling, Warner Bros. ou Wizarding World.
 > Aucune image de film, aucun modèle officiel et aucune musique de la saga n'est utilisé : les visuels et les
-> sons sont des créations originales.
+> sons sont des créations originales. Les noms, maisons, personnages et sorts viennent des livres ; les
+> avatars, blasons et baguettes sont des illustrations SVG dessinées pour ce projet, qui reprennent les signes
+> distinctifs de chaque personnage sans copier d'image officielle. Usage privé entre amis uniquement.
 
 ## État d'avancement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Monorepo, serveur Colyseus, types partagés, création de salle, entrée des joueurs, reconnexion | ✅ terminé |
-| 2 | Salon complet, QR code, choix du personnage, de la maison et de la baguette, manette mobile | à faire |
+| 2 | Salon complet, QR code, personnages, maisons, baguettes, manette mobile, cérémonie d'ouverture | ✅ terminé |
 | 3 | Écran de jeu Phaser, état de jeu autoritaire, déplacements synchronisés | à faire |
 | 4 | Les cinq épreuves | à faire |
 | 5 | Enchaînement du tournoi, scores des maisons, classement, cérémonie, PostgreSQL | à faire |
@@ -53,6 +55,7 @@ et `apps/web/.env.example`.
 | `HOST` | serveur | Interface d'écoute | `0.0.0.0` |
 | `ALLOWED_ORIGINS` | serveur | Origines autorisées pour l'API, séparées par des virgules | toutes |
 | `ROOM_CREATIONS_PER_10_MIN` | serveur | Salles créables par adresse IP sur 10 min | `30` |
+| `TIME_SCALE` | serveur | Accélère (< 1) ou ralentit les durées du déroulé, pour les tests | `1` |
 | `NEXT_PUBLIC_GAME_SERVER_URL` | site | Adresse du serveur vue par les navigateurs | même machine, port 2567 |
 | `NEXT_PUBLIC_PUBLIC_WEB_URL` | site | Adresse publique du site pour le lien d'invitation | adresse locale détectée |
 
@@ -78,12 +81,34 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 | Route | Rôle |
 | --- | --- |
 | `/` | Menu principal : organiser un tournoi ou rejoindre avec un code |
-| `/host` | Création de la salle et commandes de l'hôte (ouvrir l'écran, retirer un joueur) |
-| `/display/[roomCode]` | Écran principal 16:9 : il affiche, il ne pilote personne |
-| `/join/[roomCode]` | Entrée d'un joueur sur son téléphone |
-| `/controller/[roomCode]` | Manette personnelle |
+| `/host` | Création de la salle et commandes de l'hôte : QR code, ouvrir l'écran, lancer, pause, arrêter, retirer un joueur |
+| `/display/[roomCode]` | Écran principal 16:9 : la Grande Salle (sorciers qui se déplacent, sorts, invitation avec QR code), puis la cérémonie d'ouverture |
+| `/join/[roomCode]` | Lettre d'admission à Poudlard : le joueur signe de son pseudo |
+| `/controller/[roomCode]` | Manette : création du sorcier, puis joystick et sorts, puis acclamations pendant la cérémonie |
 
 `/results/[roomCode]` arrivera avec la Phase 5, quand il y aura des résultats à afficher.
+
+### Le salon (Phase 2)
+
+1. **Lettre de Poudlard** : le joueur ouvre l'enveloppe, signe de son pseudo et entre.
+2. **Création du sorcier**, étape par étape ; chaque choix est validé et diffusé par le serveur :
+   - *élève* : 22 personnages de la saga (Harry, Hermione, Ron, Ginny, Neville, Fred, George, Drago, Luna,
+     Cho, Cedric…), chacun incarnable par un seul joueur, ou un **sorcier personnalisé** (coiffure, couleur,
+     teint, yeux, visage, accessoires) ;
+   - *maison* : Gryffondor, Serpentard, Serdaigle, Poufsouffle, ou le **Choixpeau**, qui équilibre les maisons
+     (tirage sur le serveur, plus une maison est nombreuse, moins il y envoie) ;
+   - *baguette* : bois (13), cœur (phénix, dragon, licorne), longueur de 23 à 37 cm, manche ; la baguette
+     d'origine du personnage est proposée ;
+   - *magie* : couleur de la lueur de la baguette et des sorts ;
+   - *prêt* : sceau de cire. Toute modification ultérieure retire le statut « prêt ».
+3. **Grande Salle** : une fois prêt, le téléphone devient une manette. Le joystick déplace le sorcier sur le
+   grand écran (déplacements calculés par le serveur à 20 Hz) ; quatre sorts d'ambiance, avec temps de
+   recharge vérifié par le serveur : *Lumos*, *Wingardium Leviosa*, *Avis*, *Acclamation*.
+4. **Lancement** par l'hôte, possible seulement quand au moins 2 sorciers sont tous prêts et connectés.
+5. **Cérémonie d'ouverture**, synchronisée par des échéances serveur : ouverture, présentation de chaque
+   maison représentée (ses membres et un compteur d'acclamations alimenté depuis les téléphones), réunion des
+   maisons. L'hôte peut mettre en pause, reprendre ou arrêter (retour au salon, profils conservés).
+   Les cinq épreuves arriveront en Phase 4 : à la fin de la cérémonie, l'écran l'annonce.
 
 ### Ce que le serveur décide (jamais le téléphone)
 
@@ -107,7 +132,11 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 - **Anti-doublon** : chaque action porte un identifiant unique (`aid`) ; une action reçue deux fois n'est
   appliquée qu'une fois (`ActionLedger`).
 - **Anti-flood** : 40 messages par seconde et par connexion (rafales jusqu'à 80).
-- **Horloge** : les chronos seront des échéances en heure serveur (`phaseEndsAt`). Chaque client mesure son
+- **Profil** : personnage unique par joueur, apparence personnalisée limitée aux options autorisées, maison,
+  Choixpeau, baguette et couleur validés (`rooms/profile.ts`) ; profil figé une fois le tournoi lancé.
+- **Déplacements et sorts** : le téléphone n'envoie qu'une direction numérotée ; le serveur intègre la
+  position dans la salle et applique les temps de recharge des sorts.
+- **Horloge** : les chronos sont des échéances en heure serveur (`phaseEndsAt`), mises en pause par le serveur. Chaque client mesure son
   décalage avec le serveur par ping/pong (`ClockSync`) ; aucun chrono local indépendant.
 - **Fermeture** : une salle se ferme après 30 min sans aucune connexion, et au plus tard après 12 h. Elle
   survit à un écran ou un panneau hôte rechargé.
@@ -125,16 +154,21 @@ npm test                                   # tous les tests
 npm run simulate -- --players 12 --churn   # simulation sur un serveur lancé (npm run dev:server)
 ```
 
-- `packages/shared/test` : codes de salle, pseudos, maisons, synchronisation d'horloge.
-- `packages/game-logic/test` : anti-doublon d'actions.
+- `packages/shared/test` : codes de salle, pseudos, maisons, synchronisation d'horloge, personnages,
+  apparences, baguettes, étapes du profil, conditions de lancement.
+- `packages/game-logic/test` : anti-doublon d'actions, chrono avec pause, Choixpeau, déplacements.
 - `apps/game-server/test/identity.test.ts` : jetons et liaison session ↔ joueur.
 - `apps/game-server/test/room.integration.test.ts` : un vrai serveur et de vrais clients WebSocket.
   Création de salle, clé d'hôte, 12 joueurs et refus du 13e, pseudos en double, départ dans le salon,
   rechargement d'un téléphone, 6 rechargements simultanés dans une salle pleine, coupure réseau et
   reconnexion automatique, manette qui tente d'agir comme hôte ou pour un autre joueur, actions en double,
   exclusion, ping/pong.
+- `apps/game-server/test/lobby.integration.test.ts` : profils, personnages déjà pris, sorcier personnalisé,
+  Choixpeau, « prêt », déplacements (dont 12 simultanés et après rechargement), sorts et recharge, droits de
+  l'hôte, déroulé complet de la cérémonie, pause, rechargement pendant la cérémonie, arrêt, 12 personnages.
 - `apps/game-server/scripts/simulate.ts` : N manettes de test sur un serveur réel, avec mesure de la
-  synchronisation et de la latence, et rechargement de la moitié des téléphones (`--churn`).
+  synchronisation et de la latence ; création des 12 sorciers, « prêt », déplacements et sorts simultanés,
+  rechargement de la moitié des téléphones (`--churn`), lancement, acclamations et retour au salon.
 
 La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes et le
 build du site.
