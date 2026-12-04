@@ -21,7 +21,7 @@ function bumps(cx: number, cy: number, radius: number, from: number, to: number,
   const out: ReactNode[] = [];
   for (let i = 0; i < count; i++) {
     const a = ((from + ((to - from) * i) / (count - 1)) * Math.PI) / 180;
-    out.push(<circle key={i} cx={cx + Math.cos(a) * radius} cy={cy + Math.sin(a) * radius} r={r} fill={fill} stroke={stroke} strokeWidth={stroke ? 1.2 : 0} />);
+    out.push(<circle key={i} cx={Math.round((cx + Math.cos(a) * radius) * 100) / 100} cy={Math.round((cy + Math.sin(a) * radius) * 100) / 100} r={r} fill={fill} stroke={stroke} strokeWidth={stroke ? 1.2 : 0} />);
   }
   return out;
 }

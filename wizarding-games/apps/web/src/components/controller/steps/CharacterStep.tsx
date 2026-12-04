@@ -51,12 +51,12 @@ export function CharacterStep({ me, players, connection, onNext }: StepProps) {
             <svg viewBox="-50 -50 100 100" className="size-6" aria-hidden>
               <HouseAnimal house={house} size={90} />
             </svg>
-            <h3 className="font-display text-xs tracking-[0.3em] uppercase" style={{ color: houseAccent(house) }}>
+            <h3 className="title text-xl" style={{ color: houseAccent(house) }}>
               {HOUSES[house].name}
             </h3>
             <div className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${houseAccent(house)}88, transparent)` }} />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-3">
             {CHARACTERS.filter((c) => c.house === house).map((c) => (
               <CharacterCard key={c.id} character={c} selected={me.character === c.id} takenBy={takenBy.get(c.id)} onPick={() => pick(c)} />
             ))}
@@ -65,20 +65,20 @@ export function CharacterStep({ me, players, connection, onNext }: StepProps) {
       ))}
 
       <section className="mb-2">
-        <h3 className="mb-2 font-display text-xs tracking-[0.3em] text-gold-400 uppercase">Ton propre sorcier</h3>
+        <h3 className="title mb-2 text-xl text-gold-400">Ton propre sorcier</h3>
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => pick(null)}
           aria-pressed={me.character === CUSTOM_CHARACTER_ID}
-          className={`flex w-full items-center gap-4 rounded-xl border-2 p-3 text-left ${
-            me.character === CUSTOM_CHARACTER_ID ? "border-gold-300 bg-gold-400/10 shadow-[0_0_24px_-6px_rgb(226_192_109/0.9)]" : "border-ivory-200/15 bg-night-900/70"
+          className={`parchment relative flex w-full items-center gap-4 rounded-[2px] p-3 text-left ${
+            me.character === CUSTOM_CHARACTER_ID ? "outline-2 outline-offset-2 outline-gold-300" : ""
           }`}
         >
-          <Avatar look={DEFAULT_LOOK} house={isHouseId(me.house) ? me.house : ""} framing="face" className="size-20 shrink-0 rounded-full bg-night-800" />
+          <span className="brass size-20 shrink-0 rounded-full p-[3px]"><Avatar look={DEFAULT_LOOK} house={isHouseId(me.house) ? me.house : ""} framing="face" className="size-full rounded-full bg-[#2a2018]" /></span>
           <span>
-            <span className="block font-display text-lg text-ivory-50">Sorcier personnalisé</span>
-            <span className="block text-sm text-ivory-200/70">Coiffure, visage, yeux, accessoires : à toi de jouer.</span>
+            <span className="title block text-2xl">Sorcier personnalisé</span>
+            <span className="block text-base text-ink-soft italic">Coiffure, visage, yeux, accessoires : à toi de jouer.</span>
           </span>
         </motion.button>
       </section>
@@ -92,25 +92,31 @@ function CharacterCard({ character, selected, takenBy, onPick }: { character: Ch
   return (
     <motion.button
       type="button"
-      whileTap={taken ? undefined : { scale: 0.95 }}
+      whileTap={taken ? undefined : { scale: 0.96 }}
       onClick={taken ? undefined : onPick}
       aria-disabled={taken}
       aria-pressed={selected}
       aria-label={taken ? `${character.name}, déjà incarné par ${takenBy}` : character.name}
-      className={`relative overflow-hidden rounded-lg border-2 text-center transition ${
-        selected ? "border-gold-300 shadow-[0_0_22px_-4px_rgb(243_220_154/0.95)]" : taken ? "border-transparent opacity-45 grayscale" : "border-black/30"
-      }`}
-      style={{ background: `linear-gradient(180deg, ${house.primary} 0%, #0a1024 85%)` }}
+      className={`relative flex flex-col text-center transition ${taken ? "opacity-45 grayscale" : ""} ${selected ? "-translate-y-0.5" : ""}`}
     >
-      <Avatar look={character.look} house={character.house} className="mx-auto -mb-1 block w-full" title={character.name} />
-      <span className="relative block bg-night-950/85 px-1 py-1.5">
-        <span className="block font-display text-[0.7rem] leading-tight font-bold text-ivory-50">{character.name}</span>
-        {taken && <span className="block truncate text-[0.65rem] text-red-200">Incarné par {takenBy}</span>}
+      {/* Portrait peint dans un cadre doré. */}
+      <span className={`brass block rounded-[2px] p-[5px] ${selected ? "outline-2 outline-offset-2 outline-gold-300" : ""}`}>
+        <span
+          className="block overflow-hidden shadow-[inset_0_0_0_1px_rgb(40_25_5/0.8),inset_0_0_18px_rgb(0_0_0/0.7)]"
+          style={{ background: `radial-gradient(ellipse 80% 70% at 50% 35%, ${house.primary} 0%, #1c130c 95%)` }}
+        >
+          <Avatar look={character.look} house={character.house} className="mx-auto -mb-1 block w-full" title={character.name} />
+        </span>
+      </span>
+      {/* Plaque de nom. */}
+      <span className="dark-wood mx-1 -mt-px block border-x border-b border-gold-600/60 px-1 py-1">
+        <span className="block text-[0.8rem] leading-tight font-semibold text-ivory-50">{character.name}</span>
+        {taken && <span className="block truncate text-[0.7rem] text-[#f0b8a0] italic">Incarné par {takenBy}</span>}
       </span>
       {selected && (
         <motion.span
           layoutId="character-selected"
-          className="absolute top-1 right-1 rounded-full bg-gold-300 px-1.5 font-display text-[0.6rem] font-bold text-night-950"
+          className="wax-seal smallcaps absolute -top-2 -right-1.5 flex size-10 items-center justify-center rounded-full text-[0.7rem]"
         >
           TOI
         </motion.span>

@@ -60,13 +60,13 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
       {inLobby && (
         <>
           <div className="absolute top-[24px] left-[30px]" style={{ zIndex: 3000 }}>
-            <p className="font-display text-[16px] tracking-[0.5em] text-gold-400/90 uppercase">The Wizarding Games</p>
-            <h1 className="text-gilded font-deco text-[44px] leading-[1.05] drop-shadow-[0_4px_8px_rgb(0_0_0/0.9)]">
+            <p className="smallcaps text-[20px] text-gold-400 drop-shadow-[0_2px_3px_#000]">The Wizarding Games</p>
+            <h1 className="title text-gilded text-[54px] leading-[1.02] drop-shadow-[0_4px_8px_rgb(0_0_0/0.9)]">
               Le Tournoi
               <br />
               des Quatre Maisons
             </h1>
-            <p className="mt-2 max-w-[500px] rounded bg-night-950/80 px-3 py-1 font-fell text-[22px] text-ivory-50 italic">
+            <p className="mt-3 max-w-[500px] border-y border-gold-600/60 bg-black/55 px-3 py-1.5 text-[23px] text-ivory-50 italic">
               {players.length === 0
                 ? "La Grande Salle attend ses premiers sorciers…"
                 : blocker
@@ -84,7 +84,7 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
         <ConnectionBadge status={view.status} />
       </div>
       {view.status !== "connected" && view.message && (
-        <div className="absolute inset-x-0 bottom-0 bg-red-950/90 p-4 text-center text-[24px] text-ivory-50" style={{ zIndex: 5000 }}>
+        <div className="parchment absolute inset-x-0 bottom-0 p-4 text-center text-[26px] text-burgundy-700" style={{ zIndex: 5000 }}>
           {view.message}{" "}
           {(view.status === "error" || view.status === "closed") && (
             <button className="underline" onClick={() => connection?.retryNow()}>

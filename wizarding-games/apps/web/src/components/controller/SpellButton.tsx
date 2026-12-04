@@ -80,7 +80,7 @@ export function SpellButton({
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: 0.88 }}
+      whileTap={{ scale: 0.93, y: 2 }}
       onPointerDown={(e) => {
         e.preventDefault();
         if (!disabled) onCast();
@@ -91,24 +91,30 @@ export function SpellButton({
       disabled={disabled}
       aria-label={`${info.incantation} : ${info.effect}`}
       aria-pressed={spell === "lumos" ? active : undefined}
-      className={`relative flex ${dim} shrink-0 touch-none flex-col items-center justify-center rounded-full border-2 select-none disabled:opacity-40`}
-      style={{
-        borderColor: active ? color : "rgb(226 192 109 / 0.5)",
-        background: `radial-gradient(circle at 50% 35%, ${active ? color + "55" : "#1b2750"} 0%, #070b18 80%)`,
-        boxShadow: active ? `0 0 30px 2px ${color}` : "0 6px 14px rgb(0 0 0 / 0.5), inset 0 2px 4px rgb(255 255 255 / 0.08)",
-      }}
+      className={`brass relative flex ${dim} shrink-0 touch-none items-center justify-center rounded-full p-[7px] select-none disabled:opacity-40`}
     >
-      <SpellIcon spell={spell} color={active ? "#fff8dc" : color} />
-      <span className="mt-0.5 px-1 text-center font-display text-[0.62rem] leading-tight font-bold tracking-wide text-ivory-50">{info.incantation}</span>
+      {/* Médaillon : disque de bronze sombre serti dans un anneau de laiton. */}
+      <span
+        className="flex size-full flex-col items-center justify-center rounded-full"
+        style={{
+          background: active
+            ? `radial-gradient(circle at 50% 40%, ${color}66 0%, #3a2a16 70%)`
+            : "radial-gradient(circle at 50% 30%, #4a3720 0%, #231910 75%)",
+          boxShadow: "inset 0 3px 6px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 220 160 / 0.2)",
+        }}
+      >
+        <SpellIcon spell={spell} color={active ? "#fff3d0" : color} />
+        <span className="mt-0.5 px-2 text-center text-[0.72rem] leading-tight font-semibold text-ivory-50 italic">{info.incantation}</span>
+      </span>
       {cooling > 0 && (
         <svg key={cooling} viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 -rotate-90" aria-hidden>
           <motion.circle
             cx="50"
             cy="50"
-            r="47"
+            r="46"
             fill="none"
             stroke={color}
-            strokeWidth="5"
+            strokeWidth="4"
             initial={{ pathLength: 1, opacity: 1 }}
             animate={{ pathLength: 0, opacity: 0.2 }}
             transition={{ duration: info.cooldownMs / 1000, ease: "linear" }}

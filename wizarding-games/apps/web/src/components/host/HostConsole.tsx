@@ -9,6 +9,7 @@ import { QrCode } from "@/components/scene/QrCode";
 import { Button } from "@/components/ui/Button";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { Frame } from "@/components/ui/Frame";
+import { Corners } from "@/components/ui/Ornaments";
 import { getHostKey, saveHostKey } from "@/lib/net/credentials";
 import { createRoom, resolveJoinUrl } from "@/lib/net/endpoints";
 import { useTournament } from "@/lib/net/useTournament";
@@ -44,14 +45,14 @@ export function HostConsole() {
   if (!roomCode) {
     return (
       <main className="castle-sky flex min-h-dvh items-center justify-center p-6">
-        <Frame title="Nouveau tournoi" className="w-full max-w-lg text-center">
-          <p className="mb-6 text-lg text-ivory-200">
+        <Frame title="Nouveau tournoi" material="parchment" className="w-full max-w-lg text-center">
+          <p className="mb-6 text-xl">
             Crée la salle sur l&apos;ordinateur relié à la télévision. Les joueurs la rejoindront avec leur téléphone.
           </p>
           <Button onClick={onCreate} disabled={creating} className="w-full">
             {creating ? "Création…" : "Créer la salle"}
           </Button>
-          {createError && <p className="mt-4 text-red-300">{createError}</p>}
+          {createError && <p className="mt-4 font-semibold text-burgundy-700">{createError}</p>}
         </Frame>
       </main>
     );
@@ -60,8 +61,8 @@ export function HostConsole() {
   if (hostKey === null) {
     return (
       <main className="castle-sky flex min-h-dvh items-center justify-center p-6">
-        <Frame title={`Salle ${roomCode}`} className="w-full max-w-lg text-center">
-          <p className="mb-6 text-lg text-ivory-200">Ce navigateur n&apos;est pas l&apos;hôte de cette salle.</p>
+        <Frame title={`Salle ${roomCode}`} material="parchment" className="w-full max-w-lg text-center">
+          <p className="mb-6 text-xl">Ce navigateur n&apos;est pas l&apos;hôte de cette salle.</p>
           <Button onClick={() => router.replace("/host")}>Créer une nouvelle salle</Button>
         </Frame>
       </main>
@@ -92,13 +93,13 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
   const stageLabel = describeStage(snapshot?.stage ?? "");
 
   return (
-    <main className="castle-sky min-h-dvh p-6 sm:p-10">
+    <main className="castle-sky min-h-dvh p-5 sm:p-10">
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <HogwartsCrest motto={false} className="w-16" />
           <div>
-            <p className="font-display text-xs tracking-[0.4em] text-gold-400/80 uppercase">Bureau du maître du jeu</p>
-            <h1 className="text-gilded font-deco text-4xl">Salle {roomCode}</h1>
+            <p className="smallcaps text-sm text-gold-400">Bureau du maître du jeu</p>
+            <h1 className="title text-gilded text-5xl">Salle {roomCode}</h1>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -110,7 +111,7 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
       </header>
 
       {view.message && view.status !== "connected" && (
-        <p className="mx-auto mt-4 max-w-6xl rounded-md border border-amber-400/30 bg-amber-500/10 p-3 text-amber-100">
+        <p className="parchment mx-auto mt-4 max-w-6xl p-3 text-lg">
           {view.message}{" "}
           {(view.status === "error" || view.status === "closed") && (
             <button className="underline" onClick={() => connection?.retryNow()}>
@@ -120,18 +121,19 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
         </p>
       )}
 
-      <section className="gilded mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-xl bg-night-900/70 p-5">
+      <section className="dark-wood gilded relative mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-[3px] px-7 py-5">
+        <Corners />
         <div>
-          <p className="font-display text-xs tracking-[0.3em] text-gold-400 uppercase">Déroulé</p>
+          <p className="smallcaps text-sm text-gold-400">Déroulé du tournoi</p>
           {phase === "lobby" ? (
-            <p className="text-lg text-ivory-50">
-              Salon ouvert · {ready} / {players.length} prêt{ready > 1 ? "s" : ""}
-              <span className="block text-sm text-ivory-200/70">{blocker ?? "Tout le monde est prêt."}</span>
+            <p className="text-xl text-ivory-50">
+              Salon ouvert · {ready} sur {players.length} prêt{ready > 1 ? "s" : ""}
+              <span className="block text-base text-ivory-200/75 italic">{blocker ?? "Tout le monde est prêt."}</span>
             </p>
           ) : (
-            <p className="text-lg text-ivory-50">
+            <p className="text-xl text-ivory-50">
               Cérémonie d&apos;ouverture · {stageLabel}
-              {snapshot?.paused && <span className="ml-2 rounded bg-amber-500/20 px-2 text-amber-200">en pause</span>}
+              {snapshot?.paused && <span className="smallcaps ml-3 text-base text-gold-300">— en pause</span>}
             </p>
           )}
         </div>
@@ -157,24 +159,23 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
             </>
           )}
         </div>
-        {view.lastRejection && <p className="w-full text-sm text-red-300">{view.lastRejection.reason}</p>}
+        {view.lastRejection && <p className="w-full text-base text-[#f0b8a0] italic">{view.lastRejection.reason}</p>}
       </section>
 
       <div className="mx-auto mt-6 grid max-w-6xl gap-6 lg:grid-cols-[1fr_20rem]">
-        <Frame title={`Sorciers ${players.length} / ${snapshot?.maxPlayers ?? 12}`}>
+        <Frame title="Registre des sorciers" material="parchment">
+          <p className="smallcaps -mt-3 mb-3 text-center text-ink-soft">
+            {players.length} sur {snapshot?.maxPlayers ?? 12} places
+          </p>
           <PlayerRoster players={players} maxPlayers={snapshot?.maxPlayers ?? 12} onKick={phase === "lobby" ? kick : undefined} />
         </Frame>
-        <Frame title="Invitation">
-          {joinUrl && (
-            <div className="parchment mx-auto mb-4 w-48 rounded p-2">
-              <QrCode value={joinUrl} />
-            </div>
-          )}
-          <p className="text-ivory-200">Sur chaque téléphone, ouvrir :</p>
-          <p className="mt-2 rounded bg-night-950/70 p-3 font-mono text-sm break-all text-gold-300">{joinUrl || "…"}</p>
-          <p className="mt-4 text-ivory-200">ou saisir le code</p>
-          <p className="text-gilded font-display text-5xl font-bold tracking-[0.3em]">{roomCode}</p>
-          <p className="mt-6 text-sm text-ivory-200/60">
+        <Frame title="Invitation" material="parchment" className="text-center">
+          {joinUrl && <QrCode value={joinUrl} className="mx-auto w-44" />}
+          <p className="mt-3 text-lg">Sur chaque téléphone, ouvrir :</p>
+          <p className="mt-1 font-mono text-sm break-all text-ink-soft">{joinUrl || "…"}</p>
+          <p className="mt-4 text-lg italic">ou saisir le code</p>
+          <p className="font-serif text-5xl font-semibold tracking-[0.25em] text-burgundy-700">{roomCode}</p>
+          <p className="mt-5 text-sm text-ink-soft italic">
             {MIN_PLAYERS} joueurs minimum, {RECOMMENDED_MIN_PLAYERS} ou plus conseillés pour le tournoi complet.
           </p>
         </Frame>

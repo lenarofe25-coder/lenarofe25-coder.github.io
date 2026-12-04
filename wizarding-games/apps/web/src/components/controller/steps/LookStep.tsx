@@ -52,7 +52,7 @@ export function LookStep({ me, connection, onNext }: StepProps) {
         Façonne ton sorcier, puis valide.
       </StepTitle>
 
-      <div className="sticky top-0 z-10 -mx-5 mb-2 flex items-end justify-center gap-3 bg-gradient-to-b from-night-950 via-night-950/95 to-transparent px-5 pb-3">
+      <div className="dark-wood sticky top-14 z-10 -mx-5 mb-2 flex items-end justify-center gap-3 border-b border-gold-600/60 px-5 pt-2 pb-3 shadow-[0_8px_14px_rgb(0_0_0/0.6)]">
         <motion.div key={encoded} initial={{ scale: 0.96 }} animate={{ scale: 1 }} className="w-36">
           <Avatar look={draft} house={isHouseId(me.house) ? me.house : ""} className="w-full" title="Aperçu de ton sorcier" />
         </motion.div>

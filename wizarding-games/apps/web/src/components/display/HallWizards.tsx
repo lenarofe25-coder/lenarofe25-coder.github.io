@@ -133,12 +133,12 @@ const Wizard = memo(function Wizard({ player }: { player: PlayerView }) {
         <Avatar {...art} variant="full" lumos={player.lumos} className="w-full" title={characterName || player.nickname} />
       </div>
       <div
-        className="absolute -bottom-9 left-1/2 -translate-x-1/2 rounded-md border px-2 py-0.5 text-center whitespace-nowrap"
-        style={{ background: house ? `${house.primary}e6` : "#0a1024e6", borderColor: house?.secondary ?? "#e2c06d80" }}
+        className="brass absolute -bottom-9 left-1/2 -translate-x-1/2 rounded-[2px] px-2.5 pt-0.5 pb-0.5 text-center whitespace-nowrap"
+        style={{ borderTop: `3px solid ${house?.primary ?? "#4a3210"}` }}
       >
-        <span className="block font-display text-[15px] leading-tight font-bold text-ivory-50">{player.nickname}</span>
-        {player.ready && <span className="block text-[11px] leading-none text-gold-300">✦ prêt ✦</span>}
-        {!player.connected && <span className="block text-[11px] leading-none text-red-200">déconnecté</span>}
+        <span className="block text-[17px] leading-tight font-semibold">{player.nickname}</span>
+        {player.ready && <span className="smallcaps block text-[11px] leading-none">prêt</span>}
+        {!player.connected && <span className="block text-[11px] leading-none text-burgundy-700 italic">déconnecté</span>}
       </div>
     </div>
   );
@@ -158,8 +158,8 @@ function SpellEffect({ effect }: { effect: Effect }) {
     <div className="pointer-events-none absolute" style={{ left: effect.x, top, zIndex: 2000 }}>
       {info && (
         <div
-          className="absolute -translate-x-1/2 font-fell text-[26px] whitespace-nowrap italic"
-          style={{ color: effect.color, textShadow: `0 0 12px ${effect.color}, 0 2px 4px #000`, animation: "rise-fade 2s ease-out forwards" }}
+          className="absolute -translate-x-1/2 text-[28px] whitespace-nowrap italic"
+          style={{ color: effect.color, textShadow: `0 0 6px ${effect.color}88, 0 2px 3px #000, 0 0 2px #000`, animation: "rise-fade 2s ease-out forwards" }}
         >
           {info.incantation} !
         </div>

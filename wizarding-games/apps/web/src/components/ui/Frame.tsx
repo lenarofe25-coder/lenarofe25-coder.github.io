@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
+import { Corners, Divider } from "./Ornaments";
 
-/** Panneau à cadre doré, fond de nuit translucide. */
-export function Frame({ children, className = "", title }: { children: ReactNode; className?: string; title?: string }) {
+type Material = "wood" | "stone" | "parchment";
+
+/** Panneau ancien : bois sombre, pierre ou parchemin, filet doré et fleurons d'angle. */
+export function Frame({ children, className = "", title, material = "wood" }: { children: ReactNode; className?: string; title?: string; material?: Material }) {
+  const parchment = material === "parchment";
+  const surface = parchment ? "parchment inked" : `${material === "stone" ? "stone" : "dark-wood"} gilded`;
   return (
-    <section className={`gilded rounded-xl bg-night-900/70 p-6 backdrop-blur-sm ${className}`}>
+    <section className={`relative rounded-[3px] px-6 pt-6 pb-6 ${surface} ${className}`}>
+      <Corners color={parchment ? "#6e4a1c" : "#c9a45c"} />
       {title && (
-        <h2 className="mb-4 flex items-center gap-3 font-display text-sm tracking-[0.3em] text-gold-400 uppercase">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold-500/50" />
-          {title}
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold-500/50" />
-        </h2>
+        <header className="mb-4 text-center">
+          <h2 className={`title text-3xl ${parchment ? "text-ink" : "text-gilded"}`}>{title}</h2>
+          <Divider className="mx-auto mt-1 max-w-56" color={parchment ? "#6e4a1c" : "#c9a45c"} />
+        </header>
       )}
       {children}
     </section>

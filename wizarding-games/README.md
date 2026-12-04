@@ -141,6 +141,27 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 - **Fermeture** : une salle se ferme après 30 min sans aucune connexion, et au plus tard après 12 h. Elle
   survit à un écran ou un panneau hôte rechargé.
 
+### Direction artistique
+
+Le jeu doit ressembler à un jeu vidéo dans le château, pas à un tableau de bord web : matières anciennes,
+lumière de bougie, ornements fins, aucun dégradé « interface moderne » ni halo brillant.
+
+- **Polices** (deux familles seulement, toutes deux sous licence SIL Open Font License 1.1, qui autorise
+  l'usage, l'intégration et la redistribution ; installées via `@fontsource`, servies par l'application) :
+  - *Henny Penny* (Brownfox) pour les grands titres, les noms des maisons, les cérémonies et les menus. Son
+    lettrage fantaisie aux empattements effilés évoque celui de la saga sans copier le logo officiel. À
+    utiliser à partir de 18 px environ ; les chiffres sont composés en EB Garamond, plus lisibles.
+  - *EB Garamond* (Georg Duffner, Octavio Pardo) pour tout le reste : texte courant, italiques, petites
+    capitales gravées (`.smallcaps`) pour les étiquettes et les boutons.
+- **Matières** (`apps/web/src/app/theme.css`, textures SVG procédurales dans `apps/web/public/textures/`) :
+  pierre de taille, parchemin vieilli, bois sombre ciré, laiton brossé, cire à cacheter, filets dorés.
+- **Ornements** (`components/ui/Ornaments.tsx`) : fleurons d'angle et séparateurs à la manière des livres
+  anciens. **Métaux et étoffes** (`components/art/filters.tsx`) : filtres SVG qui donnent du relief aux animaux
+  des blasons (or, argent, bronze, fer) et une trame tissée aux bannières.
+- **Décors** : couloir du château éclairé de torches (menu), Grande Salle avec plafond enchanté, fenêtres à
+  vitraux, bannières de tissu, table des professeurs et sol dallé (écran télé), portraits encadrés d'or,
+  bannières, médaillons de laiton et rose des vents (manette).
+
 ### Données privées
 
 Tout l'état Colyseus est visible par tous les clients de la salle : il ne contient que des données publiques

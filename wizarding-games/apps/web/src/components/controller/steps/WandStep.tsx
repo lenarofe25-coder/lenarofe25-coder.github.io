@@ -41,11 +41,11 @@ export function WandStep({ me, connection, onNext }: StepProps) {
         « C&apos;est la baguette qui choisit le sorcier… »
       </StepTitle>
 
-      <div className="dark-wood sticky top-0 z-10 -mx-5 mb-2 px-5 py-4">
+      <div className="dark-wood sticky top-14 z-10 -mx-5 mb-2 border-b border-gold-600/60 px-5 py-4 shadow-[0_8px_14px_rgb(0_0_0/0.6)]">
         <motion.div key={encoded} initial={{ x: -12, opacity: 0.6 }} animate={{ x: 0, opacity: 1 }}>
           <Wand wand={draft} glow={glow} className="w-full" />
         </motion.div>
-        <p className="mt-2 text-center font-fell text-ivory-50 italic">
+        <p className="mt-2 text-center text-lg text-ivory-50 italic">
           {WAND_WOODS[draft.wood].label}, {WAND_CORES[draft.core].label.toLowerCase()}, {formatWandLength(draft.length)}
         </p>
         <div className="mt-3 flex justify-center gap-2">
@@ -65,7 +65,7 @@ export function WandStep({ me, connection, onNext }: StepProps) {
         {keys(WAND_WOODS).map((w) => (
           <div key={w} className="flex w-14 flex-col items-center gap-1">
             <Swatch color={`linear-gradient(135deg, ${WAND_WOODS[w].color}, ${WAND_WOODS[w].grain})`} label={WAND_WOODS[w].label} active={draft.wood === w} onClick={() => set({ wood: w })} />
-            <span className="text-[0.65rem] text-ivory-200/70">{WAND_WOODS[w].label}</span>
+            <span className="text-xs text-ivory-200/80">{WAND_WOODS[w].label}</span>
           </div>
         ))}
       </div>
@@ -78,10 +78,10 @@ export function WandStep({ me, connection, onNext }: StepProps) {
             type="button"
             onClick={() => set({ core: c })}
             aria-pressed={draft.core === c}
-            className={`rounded-lg border px-3 py-2 text-left transition ${draft.core === c ? "border-gold-300 bg-gold-400/15" : "border-ivory-200/15 bg-night-900/60"}`}
+            className={`rounded-[2px] px-3 py-2 text-left transition ${draft.core === c ? "parchment text-ink outline-2 outline-offset-2 outline-gold-300" : "border border-gold-500/30 bg-black/35"}`}
           >
-            <span className="block font-display text-sm text-ivory-50">{WAND_CORES[c].label}</span>
-            <span className="block text-xs text-ivory-200/70">{WAND_CORES[c].hint}</span>
+            <span className={`block text-lg font-semibold ${draft.core === c ? "text-ink" : "text-ivory-50"}`}>{WAND_CORES[c].label}</span>
+            <span className={`block text-sm italic ${draft.core === c ? "text-ink-soft" : "text-ivory-200/70"}`}>{WAND_CORES[c].hint}</span>
           </button>
         ))}
       </div>

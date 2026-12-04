@@ -58,7 +58,7 @@ export function Controller({ roomCode }: { roomCode: string }) {
       </div>
     );
   } else if (!snapshot || !me) {
-    body = <p className="m-auto font-fell text-xl text-ivory-200 italic">{view.message ?? "Le hibou cherche la salle…"}</p>;
+    body = <p className="m-auto text-xl text-ivory-200 italic">{view.message ?? "Le hibou cherche la salle…"}</p>;
   } else if (snapshot.phase === "lobby") {
     body = me.ready ? (
       <Gamepad me={me} connection={connection} magic={magic} />
@@ -72,18 +72,20 @@ export function Controller({ roomCode }: { roomCode: string }) {
   return (
     <main
       className="castle-sky controller-surface flex min-h-dvh flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-      style={house ? { boxShadow: `inset 0 5px 0 ${house.primary}, inset 0 7px 0 ${house.secondary}` } : undefined}
+      style={house ? { boxShadow: `inset 0 4px 0 ${house.primary}, inset 0 5px 0 #c9a45c` } : undefined}
     >
       <header className="mb-3 flex items-center gap-3">
         {me && (
-          <div className="size-14 shrink-0 overflow-hidden rounded-full border-2 bg-night-800" style={{ borderColor: house?.secondary ?? "#e2c06d" }}>
-            <ControllerMedallion me={me} />
+          <div className="brass size-14 shrink-0 rounded-full p-[3px]">
+            <div className="size-full overflow-hidden rounded-full" style={{ background: house ? house.primary : "#2a2018" }}>
+              <ControllerMedallion me={me} />
+            </div>
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[0.6rem] tracking-[0.35em] text-gold-400/80 uppercase">Salle {roomCode}</p>
-          <p className="truncate font-deco text-xl text-ivory-50">{me?.nickname ?? "…"}</p>
-          <p className="truncate text-xs text-ivory-200/70">
+          <p className="smallcaps text-xs text-gold-400">Salle {roomCode}</p>
+          <p className="title truncate text-2xl text-ivory-50">{me?.nickname ?? "…"}</p>
+          <p className="truncate text-sm text-ivory-200/70 italic">
             {house ? house.name : "Maison à choisir"}
             {snapshot && ` · ${snapshot.players.length} sorcier${snapshot.players.length > 1 ? "s" : ""}`}
             {snapshot && !snapshot.hostConnected && " · écran principal hors ligne"}
@@ -91,7 +93,7 @@ export function Controller({ roomCode }: { roomCode: string }) {
         </div>
         <ConnectionBadge status={view.status} />
       </header>
-      {view.status === "reconnecting" && <p className="mb-2 text-center text-sm text-amber-200">{view.message}</p>}
+      {view.status === "reconnecting" && <p className="mb-2 text-center text-base text-gold-300 italic">{view.message}</p>}
       {body}
       <RejectionToast rejection={view.lastRejection} />
     </main>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { HogwartsCrest } from "@/components/art/HouseCrest";
+import { Corners, Divider } from "@/components/ui/Ornaments";
 import { discardConnection } from "@/lib/net/connection";
 import { getPlayerKey, newPlayerKey, savePlayerKey } from "@/lib/net/credentials";
 import { fetchRoomStatus } from "@/lib/net/endpoints";
@@ -80,15 +81,15 @@ export function JoinForm({ roomCode }: { roomCode: string }) {
             animate={{ y: 0, rotate: -3, opacity: 1 }}
             exit={{ y: 40, opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 70, damping: 12 }}
-            className="parchment relative flex aspect-[3/2] w-full max-w-sm flex-col items-center justify-center rounded-md p-6 text-ink shadow-2xl"
+            className="parchment relative flex aspect-[3/2] w-full max-w-sm flex-col items-center justify-center rounded-[2px] p-6 text-ink shadow-[0_20px_50px_rgb(0_0_0/0.7)]"
             aria-label="Ouvrir ta lettre de Poudlard"
           >
             <span className="absolute inset-x-0 top-0 h-1/2 [clip-path:polygon(0_0,100%_0,50%_100%)] bg-[#d9c79c]" aria-hidden />
             <span className="wax-seal relative z-10 flex size-20 items-center justify-center rounded-full">
-              <span className="font-deco text-3xl text-[#ffe3c4]">P</span>
+              <span className="title text-4xl text-[#f3d9b8]">P</span>
             </span>
-            <span className="relative z-10 mt-4 font-fell text-lg italic">Salle {roomCode} · Grande Salle</span>
-            <span className="relative z-10 mt-1 font-display text-xs tracking-[0.3em] uppercase">Touche le sceau pour ouvrir</span>
+            <span className="relative z-10 mt-4 text-lg italic">Salle {roomCode}, Grande Salle, Poudlard</span>
+            <span className="smallcaps relative z-10 mt-1 text-sm text-ink-soft">Touche le sceau pour ouvrir</span>
           </motion.button>
         ) : (
           <motion.div
@@ -96,16 +97,19 @@ export function JoinForm({ roomCode }: { roomCode: string }) {
             initial={{ y: 60, opacity: 0, rotateX: 50 }}
             animate={{ y: 0, opacity: 1, rotateX: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="parchment w-full max-w-sm rounded-md px-6 py-7 text-ink shadow-2xl"
+            className="parchment relative w-full max-w-sm rounded-[2px] px-7 py-8 text-ink shadow-[0_20px_50px_rgb(0_0_0/0.7)]"
           >
+            <span className="pointer-events-none absolute inset-2.5 border border-ink/35" aria-hidden />
+            <Corners color="#5b3d1f" size="size-9" inset="1" />
             <div className="flex flex-col items-center text-center">
               <HogwartsCrest motto={false} className="w-20" />
-              <p className="mt-2 font-deco text-xl leading-tight">Collège Poudlard</p>
-              <p className="font-display text-[0.6rem] tracking-[0.3em] uppercase">École de sorcellerie</p>
+              <p className="title mt-2 text-3xl leading-tight">Collège Poudlard</p>
+              <p className="smallcaps text-sm text-ink-soft">école de sorcellerie</p>
+              <Divider color="#5b3d1f" className="mt-3 w-40" />
             </div>
             {blocker ? (
               <div className="mt-6 text-center">
-                <p className="font-fell text-lg">{blocker}</p>
+                <p className="text-xl">{blocker}</p>
                 <Button variant="ghost" className="mt-6 w-full !border-ink/40 !text-ink" onClick={() => router.push("/")}>
                   Retour au menu
                 </Button>
@@ -118,11 +122,11 @@ export function JoinForm({ roomCode }: { roomCode: string }) {
                 }}
                 className="mt-5 flex flex-col gap-3"
               >
-                <p className="font-fell text-lg leading-snug">
+                <p className="text-lg leading-snug">
                   Nous avons le plaisir de vous informer que vous avez été admis(e) au <em>Tournoi des Quatre Maisons</em>, salle{" "}
-                  <strong className="font-display tracking-widest">{roomCode}</strong>.
+                  <strong className="tracking-widest">{roomCode}</strong>.
                 </p>
-                <label htmlFor="nickname" className="mt-2 font-fell text-lg italic">
+                <label htmlFor="nickname" className="mt-2 text-lg italic">
                   Veuillez signer de votre nom de sorcier :
                 </label>
                 <input
@@ -134,22 +138,25 @@ export function JoinForm({ roomCode }: { roomCode: string }) {
                   enterKeyHint="go"
                   disabled={busy}
                   placeholder="Ton pseudo"
-                  className="min-h-14 border-b-2 border-ink/50 bg-transparent px-1 font-fell text-3xl text-ink italic placeholder:text-ink/30 focus:border-burgundy-700 focus:outline-none"
+                  className="min-h-14 border-b-2 border-ink/50 bg-transparent px-1 text-3xl text-ink italic placeholder:text-ink/30 focus:border-burgundy-700 focus:outline-none"
                 />
                 <p className="min-h-5 text-sm text-burgundy-700">{nickname && !check.ok ? check.reason : " "}</p>
                 <button
                   type="submit"
                   disabled={!check.ok || busy}
-                  className="wax-seal mx-auto flex min-h-14 items-center justify-center rounded-full px-8 font-display text-sm font-bold tracking-[0.2em] uppercase transition active:scale-95 disabled:opacity-40"
+                  className="group mx-auto flex min-h-14 items-center gap-3 text-ink transition active:scale-95 disabled:opacity-40"
                 >
-                  {busy ? "Le hibou s'envole…" : "Entrer à Poudlard"}
+                  <span className="wax-seal flex size-14 shrink-0 items-center justify-center rounded-full transition group-hover:rotate-6" aria-hidden>
+                    <span className="title text-2xl text-[#f3d9b8]">P</span>
+                  </span>
+                  <span className="smallcaps text-xl text-burgundy-700">{busy ? "Le hibou s'envole…" : "Entrer à Poudlard"}</span>
                 </button>
                 {joinError && (
                   <p className="text-center font-bold text-burgundy-700" role="alert">
                     {joinError}
                   </p>
                 )}
-                <p className="mt-2 text-right font-fell text-sm italic">Minerva McGonagall, directrice adjointe</p>
+                <p className="mt-2 text-right text-base italic">Minerva McGonagall<span className="block text-sm text-ink-soft">directrice adjointe</span></p>
               </form>
             )}
           </motion.div>

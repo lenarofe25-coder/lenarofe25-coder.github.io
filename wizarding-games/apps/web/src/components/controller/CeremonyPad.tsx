@@ -37,29 +37,29 @@ export function CeremonyPad({ me, snapshot, connection, magic }: { me: PlayerVie
 
   return (
     <div className="flex flex-1 flex-col items-center text-center">
-      {myHouse && <HouseCrest house={myHouse} glow={myTurn} className={`w-28 ${myTurn ? "animate-pulse" : ""}`} />}
-      <motion.h2 key={title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-3 font-deco text-2xl text-gold-300">
+      {myHouse && <HouseCrest house={myHouse} className={`w-28 drop-shadow-[0_10px_14px_rgb(0_0_0/0.8)] ${myTurn ? "animate-[hat-wobble_1.6s_ease-in-out_infinite]" : ""}`} />}
+      <motion.h2 key={title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="title text-gilded mt-3 text-4xl">
         {title}
       </motion.h2>
-      <p className="mt-1 font-fell text-lg text-ivory-200 italic">{detail}</p>
+      <p className="mt-1 text-xl text-ivory-200 italic">{detail}</p>
       {snapshot.stage !== "done" && snapshot.phaseEndsAt > 0 && (
-        <p className="mt-1 text-xs text-ivory-200/60">Étape suivante dans {Math.ceil(remaining / 1000)} s</p>
+        <p className="smallcaps mt-1 text-sm text-ivory-200/60">Étape suivante dans {Math.ceil(remaining / 1000)} s</p>
       )}
 
       <div className="mt-auto flex items-end gap-6 pb-4">
         <SpellButton spell="lumos" color={magic} active={me.lumos} confirmedSeq={me.spellSeq} confirmedSpell={me.spell} onCast={() => castSpell(connection, "lumos")} disabled={snapshot.paused} />
         <div className="flex flex-col items-center gap-2">
           <SpellButton size="lg" spell="cheer" color={myHouse ? houseAccent(myHouse) : magic} confirmedSeq={me.spellSeq} confirmedSpell={me.spell} onCast={() => castSpell(connection, "cheer")} disabled={snapshot.paused} />
-          <p className="font-display text-sm text-ivory-200">
+          <p className="text-base text-ivory-200 italic">
             {cheers} acclamation{cheers > 1 ? "s" : ""} pour {myHouse ? HOUSES[myHouse].name : "ta maison"}
           </p>
         </div>
       </div>
 
       {snapshot.paused && (
-        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-night-950/90 px-6">
-          <p className="font-deco text-3xl text-gold-300">Pause</p>
-          <p className="mt-2 font-fell text-lg text-ivory-200 italic">Le maître du jeu a figé le temps. Attends la reprise.</p>
+        <div className="castle-sky fixed inset-0 z-30 flex flex-col items-center justify-center px-6 text-center">
+          <p className="title text-gilded text-6xl">Pause</p>
+          <p className="mt-2 text-xl text-ivory-200 italic">Le maître du jeu a figé le temps. Attends la reprise.</p>
         </div>
       )}
     </div>

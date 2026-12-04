@@ -30,9 +30,9 @@ export function Gamepad({ me, connection, magic }: { me: PlayerView; connection:
   const house = isHouseId(me.house) ? HOUSES[me.house] : null;
   return (
     <div className="flex flex-1 flex-col">
-      <div className="mb-3 rounded-lg border border-gold-400/20 bg-night-900/60 px-4 py-2 text-center">
-        <p className="font-fell text-lg text-ivory-50 italic">Tu es dans la Grande Salle !</p>
-        <p className="text-sm text-ivory-200/70">Regarde le grand écran et promène-toi en attendant le début du tournoi.</p>
+      <div className="parchment mb-3 rounded-[2px] px-4 py-2 text-center">
+        <p className="title text-2xl">Tu es dans la Grande Salle !</p>
+        <p className="text-base leading-snug text-ink-soft italic">Regarde le grand écran et promène-toi en attendant le début du tournoi.</p>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-end gap-6 pb-2">
@@ -55,7 +55,7 @@ export function Gamepad({ me, connection, magic }: { me: PlayerView; connection:
       <button
         type="button"
         onClick={() => setReady(connection, false)}
-        className="mx-auto mt-2 min-h-11 rounded-full border border-ivory-200/25 px-5 text-sm text-ivory-200"
+        className="smallcaps mx-auto mt-2 min-h-11 px-5 text-base text-gold-300 underline decoration-gold-500/50 underline-offset-4"
       >
         Modifier mon sorcier
       </button>

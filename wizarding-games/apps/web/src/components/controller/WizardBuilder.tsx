@@ -53,7 +53,7 @@ export function WizardBuilder(props: Omit<StepProps, "onNext"> & { rejection: Re
   const stepProps = { ...props, onNext };
   return (
     <div className="flex flex-col">
-      <nav aria-label="Étapes" className="sticky top-0 z-20 -mx-5 mb-4 flex justify-between gap-1 bg-night-950/90 px-3 py-2 backdrop-blur">
+      <nav aria-label="Étapes" className="dark-wood sticky top-0 z-20 -mx-5 mb-5 flex justify-between gap-1 border-y border-gold-600/70 px-3 py-2 shadow-[0_6px_12px_rgb(0_0_0/0.6)]">
         {steps.map((s, i) => (
           <button
             key={s}
@@ -61,12 +61,10 @@ export function WizardBuilder(props: Omit<StepProps, "onNext"> & { rejection: Re
             onClick={() => goTo(s)}
             aria-current={s === current ? "step" : undefined}
             aria-label={`Étape ${LABELS[s]}${done[s] ? " (faite)" : ""}`}
-            className={`flex flex-1 flex-col items-center gap-0.5 rounded-md py-1 text-[0.6rem] tracking-wider uppercase ${s === current ? "bg-gold-400/15 text-gold-300" : "text-ivory-200/60"}`}
+            className={`smallcaps flex flex-1 flex-col items-center gap-0.5 border-b-2 py-1 text-[0.72rem] ${s === current ? "border-gold-300 text-gold-300" : "border-transparent text-ivory-200/60"}`}
           >
             <span
-              className={`flex size-6 items-center justify-center rounded-full border text-[0.7rem] ${
-                done[s] ? "border-gold-400 bg-gold-400 text-night-950" : "border-ivory-200/40"
-              }`}
+              className={`flex size-6 items-center justify-center rounded-full text-[0.8rem] ${done[s] ? "brass" : "border border-gold-500/40"}`}
             >
               {done[s] ? "✓" : i + 1}
             </span>

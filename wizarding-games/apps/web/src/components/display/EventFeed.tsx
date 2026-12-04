@@ -23,7 +23,7 @@ export function EventFeed({ players }: { players: PlayerView[] }) {
     previous.current = now;
     if (!before) return;
     const fresh: FeedItem[] = [];
-    const push = (text: string, color = "#e2c06d") => fresh.push({ id: ++counter.current, text, color });
+    const push = (text: string, color = "#8a6524") => fresh.push({ id: ++counter.current, text, color });
     for (const p of players) {
       const old = before.get(p.id);
       const house = isHouseId(p.house) ? HOUSES[p.house] : null;
@@ -37,10 +37,10 @@ export function EventFeed({ players }: { players: PlayerView[] }) {
       }
       if (house && p.house !== old.house) push(p.sortedByHat ? `Le Choixpeau envoie ${p.nickname} à ${house.name} !` : `${p.nickname} rejoint ${house.name}`, houseAccent(p.house as HouseId));
       if (p.ready && !old.ready) push(`${p.nickname} est prêt pour le tournoi`, house ? houseAccent(p.house as HouseId) : undefined);
-      if (!p.connected && old.connected) push(`${p.nickname} a perdu la connexion`, "#fca5a5");
+      if (!p.connected && old.connected) push(`${p.nickname} a perdu la connexion`, "#7c1a1a");
       if (p.connected && !old.connected) push(`${p.nickname} est de retour`);
     }
-    for (const [id, old] of before) if (!now.has(id)) push(`${old.nickname} a quitté la salle`, "#fca5a5");
+    for (const [id, old] of before) if (!now.has(id)) push(`${old.nickname} a quitté la salle`, "#7c1a1a");
     const valid = fresh.filter((f) => f.text);
     if (valid.length) setItems((list) => [...list, ...valid].slice(-4));
   }, [players]);
@@ -52,7 +52,7 @@ export function EventFeed({ players }: { players: PlayerView[] }) {
   }, [items]);
 
   return (
-    <div className="absolute top-[200px] left-[30px] flex w-[500px] flex-col gap-2" style={{ zIndex: 3000 }} aria-live="polite">
+    <div className="absolute top-[230px] left-[30px] flex w-[480px] flex-col gap-2" style={{ zIndex: 3000 }} aria-live="polite">
       <AnimatePresence initial={false}>
         {items.map((item) => (
           <motion.p
@@ -61,9 +61,9 @@ export function EventFeed({ players }: { players: PlayerView[] }) {
             initial={{ opacity: 0, x: -40 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-md border-l-4 bg-night-950/85 px-4 py-1.5 font-fell text-[20px] text-ivory-50 italic shadow-lg"
-            style={{ borderColor: item.color }}
+            className="parchment flex items-center gap-3 rounded-[2px] px-4 py-1.5 text-[21px] italic"
           >
+            <span className="block size-3.5 shrink-0 rotate-45 border border-black/50" style={{ background: item.color }} aria-hidden />
             {item.text}
           </motion.p>
         ))}

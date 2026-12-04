@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
+  <filter id="veines" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.004 0.11" numOctaves="4" seed="8" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.16  0 0 0 0 0.09  0 0 0 0 0.045  0 0 0 2.2 -0.9"/>
+  </filter>
+  <filter id="fil" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.002 0.6" numOctaves="2" seed="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.05  0 0 0 0 0.03  0 0 0 0 0.01  0 0 0 0.6 -0.1"/>
+  </filter>
+  <rect width="600" height="400" fill="#3a2414"/>
+  <rect width="600" height="400" filter="url(#veines)"/>
+  <rect width="600" height="400" filter="url(#fil)"/>
+</svg>

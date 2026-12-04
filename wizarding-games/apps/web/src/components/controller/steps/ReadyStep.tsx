@@ -15,22 +15,22 @@ export function ReadyStep({ me, connection, goTo }: StepProps & { goTo: (step: P
   return (
     <div className="flex flex-col items-center">
       <StepTitle kicker="Dernière étape" title="Prêt pour le tournoi ?" />
-      <div className="parchment w-full rounded-xl p-4 text-ink">
+      <div className="parchment relative w-full rounded-[2px] p-5 text-ink">
         <div className="flex items-center gap-3">
           <Avatar {...art} variant="full" className="w-28 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="font-deco text-xl leading-tight">{me.nickname}</p>
-            <p className="font-fell text-ink-soft italic">{characterName || "Personnage à choisir"}</p>
+            <p className="title text-3xl leading-tight">{me.nickname}</p>
+            <p className="text-lg text-ink-soft italic">{characterName || "Personnage à choisir"}</p>
             {isHouseId(me.house) && (
               <div className="mt-2 flex items-center gap-2">
                 <HouseCrest house={me.house} showName={false} className="w-9" />
-                <span className="font-display text-sm font-bold">{HOUSES[me.house].name}</span>
+                <span className="text-lg font-semibold">{HOUSES[me.house].name}</span>
                 {me.sortedByHat && <span className="text-xs italic">(Choixpeau)</span>}
               </div>
             )}
-            {wand && <p className="mt-1 text-sm">{describeWand(wand)}</p>}
+            {wand && <p className="mt-1 text-base">{describeWand(wand)}</p>}
             {isMagicColor(me.color) && (
-              <p className="mt-1 flex items-center gap-2 text-sm">
+              <p className="mt-1 flex items-center gap-2 text-base">
                 <span className="inline-block size-3 rounded-full" style={{ background: MAGIC_COLORS[me.color].hex }} />
                 Magie {MAGIC_COLORS[me.color].label.toLowerCase()}
               </p>
@@ -40,7 +40,7 @@ export function ReadyStep({ me, connection, goTo }: StepProps & { goTo: (step: P
       </div>
 
       {missing ? (
-        <button type="button" onClick={() => goTo(missing.step)} className="mt-6 rounded-lg border border-amber-300/40 bg-amber-900/30 px-4 py-3 text-amber-100">
+        <button type="button" onClick={() => goTo(missing.step)} className="parchment mt-6 rounded-[2px] px-4 py-3 text-lg text-burgundy-700">
           {missing.reason} <span className="underline">Y aller</span>
         </button>
       ) : (
@@ -48,13 +48,13 @@ export function ReadyStep({ me, connection, goTo }: StepProps & { goTo: (step: P
           type="button"
           whileTap={{ scale: 0.9, rotate: -6 }}
           onClick={() => setReady(connection, true)}
-          className="wax-seal mt-8 flex size-36 flex-col items-center justify-center rounded-full font-deco text-lg leading-tight text-ivory-50"
+          className="wax-seal title mt-8 flex size-36 flex-col items-center justify-center rounded-full text-xl leading-tight"
         >
           <span>Je suis</span>
-          <span className="text-2xl">prêt</span>
+          <span className="text-3xl">prêt</span>
         </motion.button>
       )}
-      <p className="mt-4 text-center text-sm text-ivory-200/70">Tu pourras encore modifier ton sorcier tant que le tournoi n&apos;a pas commencé.</p>
+      <p className="mt-4 text-center text-base text-ivory-200/75 italic">Tu pourras encore modifier ton sorcier tant que le tournoi n&apos;a pas commencé.</p>
     </div>
   );
 }

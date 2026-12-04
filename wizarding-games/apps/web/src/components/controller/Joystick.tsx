@@ -80,8 +80,7 @@ export function Joystick({ onMove, color, disabled = false }: { onMove: (x: numb
       ref={base}
       role="application"
       aria-label="Joystick : fais glisser pour déplacer ton sorcier"
-      className={`relative size-44 shrink-0 touch-none rounded-full border-2 border-gold-400/40 select-none ${disabled ? "opacity-40" : ""}`}
-      style={{ background: "radial-gradient(circle, #1b2750 0%, #0a1024 70%)", boxShadow: "inset 0 4px 18px rgb(0 0 0 / 0.7)" }}
+      className={`brass relative size-44 shrink-0 touch-none rounded-full p-2 select-none ${disabled ? "opacity-40" : ""}`}
       onPointerDown={(e) => {
         if (disabled || pointer.current !== null) return;
         pointer.current = e.pointerId;
@@ -93,26 +92,41 @@ export function Joystick({ onMove, color, disabled = false }: { onMove: (x: numb
       onPointerCancel={(e) => e.pointerId === pointer.current && release()}
       onLostPointerCapture={(e) => e.pointerId === pointer.current && release()}
     >
-      {["↑", "→", "↓", "←"].map((arrow, i) => (
-        <span
-          key={arrow}
-          className="absolute text-gold-400/40"
-          style={{ left: "50%", top: "50%", transform: `translate(-50%, -50%) rotate(${i * 90}deg) translateY(-4.6rem) rotate(${-i * 90}deg)` }}
-          aria-hidden
-        >
-          {arrow}
-        </span>
-      ))}
+      <CompassRose />
       <div
-        className="absolute top-1/2 left-1/2 size-20 rounded-full border-2"
+        className="brass absolute top-1/2 left-1/2 flex size-16 items-center justify-center rounded-full"
         style={{
-          transform: `translate(calc(-50% + ${knob.x * 3.4}rem), calc(-50% + ${knob.y * 3.4}rem))`,
-          borderColor: color,
-          background: `radial-gradient(circle at 40% 35%, #fff4 0%, ${color}66 40%, #0a1024 100%)`,
-          boxShadow: `0 0 ${pointer.current !== null ? 24 : 10}px ${color}`,
+          transform: `translate(calc(-50% + ${knob.x * 3}rem), calc(-50% + ${knob.y * 3}rem))`,
           transition: pointer.current === null ? "transform 0.15s ease-out" : "none",
         }}
-      />
+      >
+        <span
+          className="size-9 rounded-full border border-black/40"
+          style={{ background: `radial-gradient(circle at 40% 35%, ${color} 0%, ${color}aa 45%, #1a1008 100%)`, boxShadow: "inset 0 2px 4px rgb(0 0 0 / 0.6)" }}
+        />
+      </div>
     </div>
+  );
+}
+
+/** Rose des vents gravée sur un disque de bois sombre. */
+function CompassRose() {
+  const points = (r: number, w: number, rot: number) =>
+    [0, 90, 180, 270].map((a) => (
+      <path key={a + rot} d={`M 50 ${50 - r} L ${50 + w} 50 L 50 ${50 + w} L ${50 - w} 50 Z`} transform={`rotate(${a + rot} 50 50)`} />
+    ));
+  return (
+    <svg viewBox="0 0 100 100" className="dark-wood size-full rounded-full shadow-[inset_0_4px_12px_rgb(0_0_0/0.8)]" aria-hidden>
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#c9a45c" strokeOpacity="0.55" strokeWidth="0.6" />
+      <circle cx="50" cy="50" r="41" fill="none" stroke="#c9a45c" strokeOpacity="0.35" strokeWidth="0.4" strokeDasharray="0.8 2.4" />
+      <g fill="#c9a45c" fillOpacity="0.28">{points(30, 5, 45)}</g>
+      <g fill="#c9a45c" fillOpacity="0.5">{points(40, 6, 0)}</g>
+      <g fill="#e4cc8e" fontFamily="var(--font-title)" fontSize="8" textAnchor="middle" fillOpacity="0.8">
+        <text x="50" y="9.5">N</text>
+        <text x="94" y="53">E</text>
+        <text x="50" y="97">S</text>
+        <text x="6" y="53">O</text>
+      </g>
+    </svg>
   );
 }

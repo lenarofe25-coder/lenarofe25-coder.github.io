@@ -22,7 +22,7 @@ export function RejectionToast({ rejection }: { rejection: RejectedMessage | nul
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           role="alert"
-          className="fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-50 rounded-lg border border-red-300/40 bg-red-950/90 px-4 py-3 text-center text-lg text-red-50 shadow-xl"
+          className="parchment fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-50 rounded-[2px] border-l-4 border-burgundy-700 px-4 py-3 text-center text-lg text-burgundy-700"
         >
           {shown.reason}
         </motion.div>
