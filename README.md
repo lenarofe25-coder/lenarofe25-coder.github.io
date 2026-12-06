@@ -21,3 +21,9 @@ est dans [`metro-proxy/`](metro-proxy/). Mise en route : [metro/README.md](metro
 Le dossier [`revisions/`](revisions/) contient mon planner de révision de l’épreuve E6 (BTS SIO SISR) :
 version interactive https://lenarofe25-coder.github.io/revisions/ et PDF A4 paysage imprimable.
 Détails : [revisions/README.md](revisions/README.md).
+
+## MY YEAR 2027
+
+Le dossier [`year2027/`](year2027/) contient MY YEAR 2027, mon journal, planner, habit tracker et tableau de bord
+de progression (PWA installable sur iPhone) : https://lenarofe25-coder.github.io/year2027/.
+Sources et instructions : [my-year-2027/README.md](my-year-2027/README.md).

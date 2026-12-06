@@ -1,0 +1,221 @@
+@import "tailwindcss";
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/400-italic.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* ---------------------------------------------------------------
+   MY YEAR 2027 — identité « papeterie poudrée »
+   Papier crème, encre brun doux, rose poudré, lavande, sauge, beige.
+   --------------------------------------------------------------- */
+@theme {
+  --color-powder: #dcaebb;
+  --color-powder-deep: #b97389;
+  --color-blush: #f8e9eb;
+  --color-beige: #f4ebdd;
+  --color-sand: #e2c9a4;
+  --color-sand-deep: #a5804f;
+  --color-cream: #faf7f2;
+  --color-paper: #fffdfa;
+  --color-sage: #a9b9a1;
+  --color-sage-deep: #5f7a56;
+  --color-lavender: #c7b7d8;
+  --color-lavender-deep: #7d68a0;
+  --color-cocoa: #705d4c;
+  --color-ink: #3f3229;
+  --color-muted: #8f7d6e;
+  --color-line: #eadfd3;
+
+  --font-display: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --radius-card: 1.75rem;
+  --shadow-soft: 0 1px 2px rgb(112 93 76 / 0.05), 0 8px 24px -12px rgb(112 93 76 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(112 93 76 / 0.06), 0 18px 40px -18px rgb(112 93 76 / 0.32);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ambiances (Profil → Préférences visuelles) */
+:root {
+  --accent: #dcaebb;
+  --accent-soft: #f8e9eb;
+  --accent-deep: #b97389;
+  --accent-ink: #8e4d62;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h: 4.5rem;
+  color-scheme: light;
+}
+:root[data-ambience="lavande"] {
+  --accent: #c7b7d8;
+  --accent-soft: #efe9f5;
+  --accent-deep: #8f79b3;
+  --accent-ink: #66508a;
+}
+:root[data-ambience="sauge"] {
+  --accent: #a9b9a1;
+  --accent-soft: #edf1ea;
+  --accent-deep: #71896a;
+  --accent-ink: #4b6345;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--color-cream);
+}
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in oklab, var(--accent-soft) 85%, transparent) 0%, transparent 60%),
+    radial-gradient(90% 50% at 0% 30%, rgb(244 235 221 / 0.75) 0%, transparent 70%),
+    var(--color-cream);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+/* grain de papier très léger */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .44 0 0 0 0 .36 0 0 0 0 .3 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--color-ink);
+}
+
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums;
+  }
+  .eyebrow {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .paper {
+    background: var(--color-paper);
+    border: 1px solid rgb(234 223 211 / 0.9);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+  }
+  .paper-tint {
+    background: linear-gradient(160deg, var(--accent-soft) 0%, var(--color-paper) 70%);
+    border: 1px solid color-mix(in oklab, var(--accent) 35%, white);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+  }
+  .glass {
+    background: rgb(255 253 250 / 0.78);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  }
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-line) 15%, var(--color-line) 85%, transparent);
+  }
+  .dotted {
+    background-image: radial-gradient(circle, var(--color-line) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .safe-top {
+    padding-top: max(var(--safe-top), 0.75rem);
+  }
+  .pb-nav {
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 2rem);
+  }
+  @media (min-width: 1024px) {
+    .pb-nav {
+      padding-bottom: 3rem;
+    }
+  }
+  .field {
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    padding: 0.8rem 1rem;
+    font-size: 1rem; /* 16 px : pas de zoom automatique sur iPhone */
+    color: var(--color-ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field::placeholder {
+    color: #bcae9f;
+  }
+  .field:focus {
+    border-color: var(--accent-deep);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 30%, transparent);
+  }
+  .field[aria-invalid="true"] {
+    border-color: #c46a6a;
+  }
+  .tap {
+    transition: transform 0.18s var(--ease-soft), background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+  }
+  .tap:active {
+    transform: scale(0.97);
+  }
+}
+
+input[type="date"].field,
+input[type="time"].field {
+  min-height: 3.1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="range"] {
+  accent-color: var(--accent-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Recharts : texte d'axe discret */
+.recharts-cartesian-axis-tick-value {
+  font-size: 11px;
+  fill: var(--color-muted);
+}
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
