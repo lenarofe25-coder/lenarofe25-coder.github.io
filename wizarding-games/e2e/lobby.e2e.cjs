@@ -137,6 +137,7 @@ async function run(n, browser, report) {
       watch(page, p.nickname);
       if (p.viaMenu) {
         await page.goto(`${BASE}/`);
+        await page.getByRole("button", { name: /Manette/ }).click();
         await page.getByRole("textbox").fill(code.toLowerCase());
         await page.getByRole("button", { name: "Entrer" }).click();
         await page.waitForURL(/\/join\//);

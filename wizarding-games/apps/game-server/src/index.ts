@@ -18,7 +18,7 @@ export interface RunningGameServer {
 /** Démarre le serveur de jeu (HTTP + WebSocket sur le même port). Utilisé par le binaire et par les tests. */
 export async function startGameServer(config: ServerConfig): Promise<RunningGameServer> {
   const app = express();
-  app.set("trust proxy", "loopback");
+  app.set("trust proxy", config.trustProxy);
   registerRoutes(app, config);
   const httpServer = createServer(app);
 

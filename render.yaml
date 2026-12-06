@@ -1,0 +1,26 @@
+# Serveur de jeu de The Wizarding Games, hébergé sur Render (offre gratuite).
+# Render > New > Blueprint > ce dépôt : le service se crée tout seul à partir de ce fichier.
+# Le site (accueil, écran principal, manettes) est hébergé à part sur Netlify (voir netlify.toml).
+services:
+  - type: web
+    name: wizarding-games-server
+    runtime: node
+    plan: free
+    rootDir: wizarding-games
+    buildCommand: npm ci --include=dev
+    startCommand: npm run start --workspace @wg/game-server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - wizarding-games/apps/game-server/**
+        - wizarding-games/packages/**
+        - wizarding-games/package-lock.json
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "true"
+      # Facultatif : adresse du site Netlify (https://….netlify.app) pour n'accepter que lui.
+      - key: ALLOWED_ORIGINS
+        sync: false

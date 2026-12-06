@@ -10,6 +10,19 @@ export interface ServerConfig {
   timeScale: number;
   /** Durée maximale d'un combat du Duel, en millisecondes (non affectée par timeScale). */
   duelFightMs: number;
+  /**
+   * Proxys de confiance pour connaître l'adresse IP réelle des clients (limite de créations de salles).
+   * « loopback » en local ; derrière un hébergeur (Render…), un nombre de relais ou « true ».
+   */
+  trustProxy: boolean | number | string;
+}
+
+function readTrustProxy(value: string | undefined): boolean | number | string {
+  const v = (value ?? "").trim();
+  if (!v) return "loopback";
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return /^\d+$/.test(v) ? Number(v) : v;
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -24,6 +37,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       .filter(Boolean),
     roomCreationsPer10Min: Number(env.ROOM_CREATIONS_PER_10_MIN ?? 30) || 30,
     timeScale: Math.min(10, Math.max(0.01, Number(env.TIME_SCALE ?? 1) || 1)),
+    trustProxy: readTrustProxy(env.TRUST_PROXY),
     duelFightMs: Math.round(Math.min(600, Math.max(5, Number(env.DUEL_FIGHT_SECONDS ?? 150) || 150)) * 1000),
   };
 }

@@ -666,7 +666,9 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   ): boolean {
     if (!this.allow(client)) return false;
     const data = client.userData!;
-    if (data.role !== role) {
+    // L'écran principal détient la clé d'hôte : il peut piloter le tournoi (commandes intégrées à l'écran).
+    const allowed = data.role === role || (role === "host" && data.role === "display");
+    if (!allowed) {
       this.reject(client, undefined, "Action non autorisée pour ce rôle.");
       return false;
     }

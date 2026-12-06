@@ -6,7 +6,9 @@ import { HouseCrest } from "@/components/art/HouseCrest";
 import { houseAccent } from "@/components/art/color";
 import { DuelScreen } from "@/components/duel/DuelScreen";
 import { sfx } from "@/lib/audio/sfx";
+import { HostActions } from "@/components/host/HostActions";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
+import type { TournamentConnection, TournamentSnapshot } from "@/lib/net/connection";
 import { getHostKey } from "@/lib/net/credentials";
 import { useJoinUrl } from "@/lib/net/useJoinUrl";
 import { useTournament } from "@/lib/net/useTournament";
@@ -29,9 +31,14 @@ export function DisplayScreen({ roomCode }: { roomCode: string }) {
   if (hostKey === null) {
     return (
       <main className="castle-sky flex min-h-dvh items-center justify-center p-10 text-center">
-        <p className="max-w-xl text-2xl text-ivory-200">
-          Ouvre l&apos;écran principal depuis la page hôte de cet ordinateur (bouton « Ouvrir l&apos;écran principal »).
-        </p>
+        <div className="max-w-xl">
+          <p className="text-2xl text-ivory-200">
+            Ce navigateur n&apos;est pas l&apos;écran principal de la salle {roomCode}. Pour créer une salle, retourne à l&apos;accueil et choisis « Écran principal ».
+          </p>
+          <a href="/" className="smallcaps mt-6 inline-block text-xl text-gold-300 underline underline-offset-4">
+            Retour à l&apos;accueil
+          </a>
+        </div>
       </main>
     );
   }
@@ -81,7 +88,7 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
                 ? "La Grande Salle attend ses premiers sorciers…"
                 : blocker
                   ? `${ready} / ${players.length} prêts · ${blocker}`
-                  : "Tout le monde est prêt ! L'hôte peut lancer le tournoi."}
+                  : "Tout le monde est prêt ! Lance le tournoi en bas."}
             </p>
           </div>
           <InvitationPanel roomCode={roomCode} joinUrl={joinUrl} players={players.length} maxPlayers={snapshot?.maxPlayers ?? 12} />
@@ -95,6 +102,7 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
           <ConnectionBadge status={view.status} />
         </span>
         <SoundToggle />
+        <ScreenHostBar roomCode={roomCode} snapshot={snapshot} connection={connection} connected={view.status === "connected"} />
       </div>
       {view.status !== "connected" && view.message && (
         <div className="parchment absolute inset-x-0 bottom-0 p-4 text-center text-[26px] text-burgundy-700" style={{ zIndex: 5000 }}>
@@ -107,6 +115,27 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
         </div>
       )}
     </Stage>
+  );
+}
+
+/**
+ * Commandes de l'hôte sur l'écran principal : on peut tout piloter depuis cet ordinateur, sans page
+ * hôte séparée. Discrètes pendant les épreuves (elles s'éclairent au survol de la souris).
+ */
+function ScreenHostBar({ roomCode, snapshot, connection, connected }: { roomCode: string; snapshot: TournamentSnapshot | null; connection: TournamentConnection | null; connected: boolean }) {
+  const quiet = snapshot?.phase === "playing" || snapshot?.phase === "intro";
+  return (
+    <div className={`flex items-center gap-3 transition-opacity ${quiet ? "opacity-35 hover:opacity-100 focus-within:opacity-100" : ""}`} data-screen-host>
+      <HostActions connection={connection} snapshot={snapshot} connected={connected} size="sm" />
+      <a
+        href={`/host?room=${roomCode}`}
+        target="wg-host"
+        className="smallcaps px-1 text-[15px] text-ivory-200/70 underline decoration-gold-500/40 underline-offset-4"
+        title="Liste des joueurs, exclusion, adresse du QR code"
+      >
+        Panneau de l&apos;hôte
+      </a>
+    </div>
   );
 }
 

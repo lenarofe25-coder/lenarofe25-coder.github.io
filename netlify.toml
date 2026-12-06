@@ -1,0 +1,11 @@
+# Site de The Wizarding Games (Next.js) sur Netlify.
+# Seule variable à renseigner dans Netlify (Site configuration > Environment variables) :
+#   NEXT_PUBLIC_GAME_SERVER_URL = adresse du serveur de jeu sur Render (https://….onrender.com)
+[build]
+  base = "wizarding-games"
+  command = "npm run build --workspace @wg/web"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

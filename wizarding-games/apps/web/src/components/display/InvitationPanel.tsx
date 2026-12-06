@@ -3,6 +3,9 @@ import { HogwartsCrest } from "@/components/art/HouseCrest";
 import { QrCode } from "@/components/scene/QrCode";
 import { Corners, Divider } from "@/components/ui/Ornaments";
 
+/** Lien d'une partie en réseau local (les téléphones doivent alors être sur le même Wi-Fi). */
+const onLan = (url: string) => /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^/]*\.local[:/])/.test(url);
+
 /** Parchemin d'invitation : QR code et code de la salle, lisibles depuis le canapé. */
 function InvitationPanelView({ roomCode, joinUrl, players, maxPlayers }: { roomCode: string; joinUrl: string; players: number; maxPlayers: number }) {
   return (
@@ -15,7 +18,7 @@ function InvitationPanelView({ roomCode, joinUrl, players, maxPlayers }: { roomC
       </div>
       <Divider color="#5b3d1f" className="mx-auto mt-1 w-40" />
       {joinUrl ? <QrCode value={joinUrl} className="mx-auto mt-2 w-[180px]" /> : <div className="mx-auto mt-3 size-[190px]" />}
-      <p className="mt-2 text-[17px] leading-snug italic">Scanne avec ton téléphone (même Wi-Fi) ou saisis le code :</p>
+      <p className="mt-2 text-[17px] leading-snug italic">Scanne avec ton téléphone{onLan(joinUrl) ? " (même Wi-Fi)" : ""} ou saisis le code :</p>
       <p className="mt-1 font-serif text-[56px] leading-none font-semibold tracking-[0.18em] text-burgundy-700">{roomCode}</p>
       <p className="mt-2 font-mono text-[12px] break-all text-ink-soft">{joinUrl || "…"}</p>
       <p className="smallcaps mt-2 text-[16px]">

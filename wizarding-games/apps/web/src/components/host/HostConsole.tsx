@@ -1,9 +1,10 @@
 "use client";
 
-import { ClientMessage, HOUSE_IDS, HOUSES, isRoomCode, isSkippableStage, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
+import { ClientMessage, HOUSE_IDS, HOUSES, isRoomCode, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { HogwartsCrest } from "@/components/art/HouseCrest";
+import { HostActions } from "./HostActions";
 import { PlayerRoster } from "@/components/lobby/PlayerRoster";
 import { QrCode } from "@/components/scene/QrCode";
 import { Button } from "@/components/ui/Button";
@@ -145,49 +146,7 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
           )}
         </div>
         <div className="flex flex-wrap gap-3">
-          {phase === "lobby" ? (
-            <Button onClick={() => connection?.send(ClientMessage.START)} disabled={blocker !== null || view.status !== "connected"} title={blocker ?? undefined}>
-              Lancer le tournoi
-            </Button>
-          ) : phase === "hall" ? (
-            <>
-              <Button onClick={() => connection?.send(ClientMessage.PLAY, { game: "duel" })} disabled={view.status !== "connected"}>
-                Lancer le Duel de sorciers
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  if (window.confirm("Terminer le tournoi ? Tout le monde revient au salon, les inscriptions rouvrent.")) connection?.send(ClientMessage.END);
-                }}
-                disabled={view.status !== "connected"}
-              >
-                Terminer le tournoi
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={() => connection?.send(ClientMessage.PAUSE, { paused: !snapshot?.paused })} disabled={view.status !== "connected"}>
-                {snapshot?.paused ? "Reprendre" : "Pause"}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => connection?.send(ClientMessage.SKIP)}
-                disabled={view.status !== "connected" || !!snapshot?.paused || !isSkippableStage(snapshot?.stage ?? "")}
-                title="Écourter cette présentation"
-              >
-                Passer
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  if (window.confirm("Arrêter le tournoi et ramener tout le monde dans la Grande Salle ?")) connection?.send(ClientMessage.END);
-                }}
-                disabled={view.status !== "connected"}
-              >
-                Arrêter le tournoi
-              </Button>
-            </>
-          )}
+          <HostActions connection={connection} snapshot={snapshot} connected={view.status === "connected"} />
         </div>
         {view.lastRejection && <p className="w-full text-base text-[#f0b8a0] italic">{view.lastRejection.reason}</p>}
       </section>

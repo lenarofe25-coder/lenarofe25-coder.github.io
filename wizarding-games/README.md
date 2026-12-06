@@ -21,6 +21,28 @@ Poudlard, cinq épreuves.
 | 5 | Enchaînement du tournoi, scores des maisons, classement, cérémonie, PostgreSQL | à faire |
 | 6 | Finitions, sons, performances, essais sur vrais téléphones, déploiement | à faire |
 
+## Jouer en ligne (un seul lien, aucun ordinateur à laisser allumé)
+
+Le site est hébergé sur **Netlify** et le serveur de jeu sur **Render** (offres gratuites). Tout le monde ouvre
+le même lien Netlify, et l'accueil propose deux choix :
+
+- **Écran principal** (ordinateur ou télé) : crée la salle, affiche le jeu et le QR code, et porte les
+  commandes de l'hôte en bas de l'écran (lancer, passer, pause, arrêter, relancer un duel, terminer) ;
+- **Manette** (téléphone) : saisir le code de la salle, ou scanner le QR code de l'écran principal.
+
+Mise en place, une seule fois :
+
+1. **Serveur de jeu sur Render** : *New → Blueprint*, choisir ce dépôt (et la branche). Le fichier
+   `render.yaml` crée le service `wizarding-games-server`. Noter son adresse (`https://….onrender.com`).
+2. **Site sur Netlify** : *Add new project → Import an existing project*, choisir ce dépôt (et la même
+   branche). `netlify.toml` règle la construction. Dans *Project configuration → Environment variables*,
+   ajouter `NEXT_PUBLIC_GAME_SERVER_URL` = l'adresse Render, puis relancer un déploiement.
+3. Facultatif : sur Render, renseigner `ALLOWED_ORIGINS` = l'adresse Netlify pour n'accepter que ce site.
+
+L'offre gratuite de Render met le serveur en veille après 15 minutes sans joueur : la première salle de
+la soirée peut mettre jusqu'à une minute à s'ouvrir (l'accueil l'indique). Une salle vide se ferme seule ;
+un redémarrage du serveur ferme les salles en cours.
+
 ## Lancer une partie (réseau local)
 
 Prérequis : Node.js 20 ou plus récent, et un ordinateur relié à la télé, sur le même Wi-Fi que les téléphones.
@@ -66,6 +88,7 @@ et `apps/web/.env.example`.
 | `ALLOWED_ORIGINS` | serveur | Origines autorisées pour l'API, séparées par des virgules | toutes |
 | `ROOM_CREATIONS_PER_10_MIN` | serveur | Salles créables par adresse IP sur 10 min | `30` |
 | `TIME_SCALE` | serveur | Accélère (< 1) ou ralentit les durées du déroulé, pour les tests (sauf le combat) | `1` |
+| `TRUST_PROXY` | serveur | Proxys de confiance (adresse IP réelle des joueurs) ; `true` derrière Render | `loopback` |
 | `DUEL_FIGHT_SECONDS` | serveur | Durée maximale d'un combat du duel (5 à 600 s) ; à l'échéance, classement aux PV restants | `150` |
 | `NEXT_PUBLIC_GAME_SERVER_URL` | site | Adresse du serveur vue par les navigateurs | même machine, port 2567 |
 | `NEXT_PUBLIC_PUBLIC_WEB_URL` | site | Adresse publique du site pour le lien d'invitation | adresse locale détectée |
@@ -273,6 +296,10 @@ fermé puis rouvert), le lancement réservé à l'hôte, le refus d'un nouveau j
 comptes à rebours identiques sur tous les téléphones, le rechargement pendant la cérémonie, l'arrêt et
 l'exclusion. Il mesure aussi le délai entre l'appui sur un téléphone et l'affichage sur la télé.
 Options : `E2E_BASE` (adresse du site), `E2E_SHOTS` (dossier de captures), `E2E_REPORT` (rapport JSON).
+
+`e2e/online.e2e.cjs` reproduit le jeu en ligne (site et serveur à des adresses différentes) : accueil, choix
+« Écran principal » qui crée la salle, lien du QR code, téléphones entrés par « Manette » ou par le lien,
+lancement, « Passer », pause, reprise et arrêt depuis l'écran principal.
 
 ```bash
 TIME_SCALE=0.4 DUEL_FIGHT_SECONDS=90 npm run dev:server & npm run dev:web &
