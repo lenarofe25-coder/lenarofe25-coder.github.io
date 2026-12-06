@@ -9,3 +9,9 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+
+# Le site est une application Next.js (rendu côté serveur, pages dynamiques /display/CODE, /join/CODE…).
+# Comme le dépôt est un monorepo, Netlify ne la détecte pas toute seule : on active explicitement
+# son module Next.js, sinon il publie le dossier .next tel quel et toutes les pages répondent 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
