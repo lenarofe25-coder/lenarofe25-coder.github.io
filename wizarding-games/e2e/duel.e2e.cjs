@@ -86,13 +86,15 @@ async function run(n, browser) {
   const tvHp = async (name) => Number(await duelist(name).getAttribute("data-hp"));
 
   await check("son de la télé : le bouton « Activer le son » démarre l'ambiance", async () => {
-    await tv.getByRole("button", { name: /Activer le son/ }).click();
+    // Le son démarre seul après un geste sur l'écran ; sinon le bouton l'active.
+    const auto = (await tv.locator('[data-sound="on"]').count()) > 0;
+    if (!auto) await tv.getByRole("button", { name: /Activer le son/ }).click();
     await tv.locator('[data-sound="on"]').waitFor({ timeout: 3000 });
     await tv.getByRole("button", { name: "Couper le son" }).click();
     await tv.locator('[data-sound="muted"]').waitFor();
     await tv.getByRole("button", { name: "Remettre le son" }).click();
     await tv.locator('[data-sound="on"]').waitFor();
-    return "activé, coupé, remis";
+    return `${auto ? "déjà actif" : "activé"}, coupé, remis`;
   });
 
   // ----------------------------------------------------------------- joueurs
@@ -451,7 +453,9 @@ async function run(n, browser) {
   await check("retour dans la Grande Salle : scores conservés, entrées fermées, l'hôte peut relancer", async () => {
     await tv.locator("[data-house-cup]").waitFor({ timeout: 15000 });
     await host.locator('[data-host-phase="hall"]').waitFor();
-    await host.getByRole("button", { name: "Lancer le Duel de sorciers" }).waitFor();
+    // Le tournoi s'enchaîne : la halte annonce l'épreuve suivante, que l'hôte peut lancer tout de suite.
+    await tv.locator('[data-next-game="snitch"]').waitFor();
+    await host.getByRole("button", { name: /Lancer la Course du Vif d'or maintenant/ }).waitFor();
     for (const p of phones) await p.page.locator("[data-my-score]").waitFor({ timeout: 3000 });
     await shot(tv, "6-grande-salle");
     const late = await browser.newContext({ ...devices["iPhone 13"] });
@@ -459,7 +463,7 @@ async function run(n, browser) {
     await lp.goto(`${BASE}/join/${code}`);
     await lp.getByText("Le tournoi a déjà commencé.").first().waitFor({ timeout: 5000 });
     await late.close();
-    return "Coupe des Quatre Maisons affichée, nouveau joueur refusé";
+    return "Coupe des Quatre Maisons et épreuve suivante annoncées, nouveau joueur refusé";
   });
 
   for (const p of phones) await p.ctx.close();

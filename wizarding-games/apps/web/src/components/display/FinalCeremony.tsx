@@ -57,10 +57,6 @@ export function FinalCeremony({ snapshot, connection }: { snapshot: TournamentSn
   const table = useMemo(() => standings(snapshot), [snapshot]);
   const stage = snapshot.stage;
   useEffect(() => {
-    sfx.setAmbience(true);
-    return () => sfx.setAmbience(false);
-  }, []);
-  useEffect(() => {
     if (stage === "trophy") sfx.victory();
     if (stage === "champions") sfx.chime();
   }, [stage]);

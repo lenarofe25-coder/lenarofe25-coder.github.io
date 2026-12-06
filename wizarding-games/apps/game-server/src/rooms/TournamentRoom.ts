@@ -82,11 +82,13 @@ interface PlayerRuntime {
 }
 
 type AuthResult =
-  | { role: "host" | "display" }
+  | { role: "host" | "display" | "viewer" }
   | { role: "player"; playerKey: string; existingPlayerId?: string; nickname?: string };
 
 /** Connexions hôte / écran simultanées acceptées. */
 const MAX_STAFF = 6;
+/** Écrans spectateurs (sans clé d'hôte) acceptés : d'autres télés, ailleurs, qui suivent la même partie. */
+const MAX_VIEWERS = 8;
 /**
  * Plafond technique de Colyseus (au-delà, il verrouille la salle). Volontairement large : pendant un
  * rechargement, l'ancienne connexion d'un téléphone peut encore exister quelques instants à côté de
@@ -109,6 +111,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   maxClients = TRANSPORT_CAP;
 
   private hostKeyHash = "";
+  private readonly viewersOnline = new Set<string>();
   private readonly registry = new PlayerRegistry();
   private readonly ledger = new ActionLedger();
   /** Empreintes des jetons exclus par l'hôte : ils ne peuvent plus revenir dans cette salle. */
@@ -302,6 +305,14 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
         throw new ServerError(JoinError.ROOM_FULL, `Trop d'écrans connectés (${MAX_STAFF} au maximum).`);
       }
       return { role: o.role };
+    }
+
+    // Autre écran : il affiche la partie (état public et effets) mais ne pilote rien.
+    if (o.role === "viewer") {
+      if (this.viewersOnline.size >= MAX_VIEWERS) {
+        throw new ServerError(JoinError.ROOM_FULL, `Trop d'écrans connectés (${MAX_VIEWERS} écrans spectateurs au maximum).`);
+      }
+      return { role: "viewer" };
     }
 
     if (o.role !== "player" || !isWellFormedSecret(o.playerKey)) {
@@ -602,7 +613,8 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   /** Effets ponctuels : seulement aux écrans (les manettes n'en ont pas besoin). */
   private sendFx(fx: FxMessage[]): void {
     for (const c of this.clients) {
-      if ((c.userData as ClientData | undefined)?.role === "display") c.send(ServerMessage.FX, fx);
+      const role = (c.userData as ClientData | undefined)?.role;
+      if (role === "display" || role === "viewer") c.send(ServerMessage.FX, fx);
     }
   }
 
@@ -842,6 +854,11 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   /** L'hôte est « présent » si au moins un panneau hôte ou un écran est connecté. */
   private setStaffOnline(client: Client<{ userData: ClientData }>, online: boolean): void {
     if (!client.userData || client.userData.role === "player") return;
+    if (client.userData.role === "viewer") {
+      if (online) this.viewersOnline.add(client.sessionId);
+      else this.viewersOnline.delete(client.sessionId);
+      return;
+    }
     if (online) this.staffOnline.add(client.sessionId);
     else this.staffOnline.delete(client.sessionId);
     this.state.hostConnected = this.staffOnline.size > 0;

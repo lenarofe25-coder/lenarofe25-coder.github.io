@@ -24,11 +24,15 @@ Poudlard, cinq épreuves.
 ## Jouer en ligne (un seul lien, aucun ordinateur à laisser allumé)
 
 Le site est hébergé sur **Netlify** et le serveur de jeu sur **Render** (offres gratuites). Tout le monde ouvre
-le même lien Netlify, et l'accueil propose deux choix :
+le même lien Netlify, et l'accueil propose trois choix :
 
 - **Écran principal** (ordinateur ou télé) : crée la salle, affiche le jeu et le QR code, et porte les
   commandes de l'hôte en bas de l'écran (lancer, passer, pause, arrêter, relancer un duel, terminer) ;
-- **Manette** (téléphone) : saisir le code de la salle, ou scanner le QR code de l'écran principal.
+- **Manette** (téléphone) : saisir le code de la salle, ou scanner le QR code de l'écran principal ;
+- **Autre écran** (jeu à distance) : saisir le code d'une salle déjà ouverte. Cet écran, ailleurs, affiche
+  la même partie en direct (salon, QR code, épreuves, effets, cérémonies, son) ; les joueurs qui sont
+  devant lui scannent son QR code et jouent dans la même salle que les autres. Il ne pilote rien : les
+  commandes restent sur l'écran principal. Jusqu'à 8 autres écrans par salle, 12 joueurs en tout.
 
 Mise en place, une seule fois :
 
@@ -295,6 +299,13 @@ lumière de bougie, ornements fins, aucun dégradé « interface moderne » ni h
 - **Décors** : couloir du château éclairé de torches (menu), Grande Salle avec plafond enchanté, fenêtres à
   vitraux, bannières de tissu, table des professeurs et sol dallé (écran télé), portraits encadrés d'or,
   bannières, médaillons de laiton et rose des vents (manette).
+
+### Son
+
+Ambiance et bruitages synthétisés en direct (Web Audio), aucun enregistrement : nappe douce et tintements
+dans la Grande Salle (salon, cérémonies, haltes), nappe grave pendant les épreuves, carillons, arrivées des
+joueurs, sorts, acclamations, comptes à rebours, explosions, victoire. Les navigateurs exigent un geste :
+le son démarre au clic sur « Écran principal » ou au premier clic sur l'écran ; « Couper le son » en bas.
 
 ### Données privées
 

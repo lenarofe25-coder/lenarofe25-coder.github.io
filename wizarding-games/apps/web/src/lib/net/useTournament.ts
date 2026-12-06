@@ -20,7 +20,7 @@ const noop = () => () => undefined;
  */
 export function useTournament(
   roomCode: string,
-  role: "host" | "display" | "player",
+  role: "host" | "display" | "viewer" | "player",
   options: (() => JoinOptions) | null,
   { persistent = role === "player" } = {},
 ): { view: ConnectionView; connection: TournamentConnection | null } {

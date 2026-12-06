@@ -21,10 +21,6 @@ const TEXT: Record<string, { go: string; countdown: string; pause: string }> = {
 export function GameScreen({ snapshot, connection }: { snapshot: TournamentSnapshot; connection: TournamentConnection | null }) {
   const remaining = useCountdown(connection, snapshot.phaseEndsAt, snapshot.paused, snapshot.pausedRemainingMs, 100);
   useEffect(() => {
-    sfx.setAmbience(true);
-    return () => sfx.setAmbience(false);
-  }, []);
-  useEffect(() => {
     if (snapshot.stage === "intro") sfx.chime();
   }, [snapshot.stage]);
   const text = TEXT[snapshot.game] ?? TEXT.snitch!;

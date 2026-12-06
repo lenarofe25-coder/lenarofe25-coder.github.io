@@ -39,11 +39,6 @@ export function DuelScreen({ snapshot, connection }: { snapshot: TournamentSnaps
   const remaining = useCountdown(connection, snapshot.phaseEndsAt, snapshot.paused, snapshot.pausedRemainingMs, 100);
   const frozenAt = snapshot.paused ? snapshot.pausedAt : 0;
 
-  // Ambiance sonore tant que le duel est à l'écran.
-  useEffect(() => {
-    sfx.setAmbience(true);
-    return () => sfx.setAmbience(false);
-  }, []);
   useEffect(() => {
     if (stage === "arena" || stage === "roster") sfx.chime();
     if (stage === "victory") sfx.victory();

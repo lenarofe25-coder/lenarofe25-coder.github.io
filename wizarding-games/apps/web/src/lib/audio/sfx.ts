@@ -7,12 +7,16 @@
  */
 
 type Listener = () => void;
+/** « hall » : Grande Salle (salon, cérémonies, entractes) ; « battle » : pendant une épreuve. */
+export type AmbienceKind = "hall" | "battle";
 const MUTE_KEY = "wg:muted";
 
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private ambience: { stop: () => void } | null = null;
+  private ambience: { kind: AmbienceKind; stop: () => void } | null = null;
+  /** Ambiance voulue par l'écran, jouée dès que le son est débloqué. */
+  private wanted: AmbienceKind | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private readonly listeners = new Set<Listener>();
   muted = typeof localStorage !== "undefined" && localStorage.getItem(MUTE_KEY) === "1";
@@ -45,6 +49,7 @@ class Sfx {
       this.ctx.onstatechange = () => this.emit();
     }
     if (this.ctx.state !== "running") await this.ctx.resume().catch(() => undefined);
+    if (this.ctx.state === "running" && this.wanted && !this.ambience) this.setAmbience(this.wanted);
     this.emit();
   }
 
@@ -59,15 +64,77 @@ class Sfx {
     this.emit();
   }
 
-  /** Nappe grave et souffle de vent dans la salle : tant que le duel est affiché. */
-  setAmbience(on: boolean): void {
-    if (!on) {
-      this.ambience?.stop();
+  /** Ambiance de fond : retenue tant que le son n'est pas débloqué, puis jouée aussitôt. */
+  setAmbience(kind: AmbienceKind | null): void {
+    this.wanted = kind;
+    if (this.ambience && this.ambience.kind !== kind) {
+      this.ambience.stop();
       this.ambience = null;
-      return;
     }
-    const ctx = this.ready();
-    if (!ctx || this.ambience) return;
+    if (!kind || this.ambience) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    this.ambience = kind === "hall" ? this.hallAmbience(ctx) : this.battleAmbience(ctx);
+  }
+
+  /** Grande Salle : accord majeur doux et tintements de fées au hasard (composition originale). */
+  private hallAmbience(ctx: AudioContext): { kind: AmbienceKind; stop: () => void } {
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    out.gain.setTargetAtTime(0.13, ctx.currentTime, 1.2);
+    out.connect(this.master!);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 900;
+    filter.connect(out);
+    const nodes: AudioScheduledSourceNode[] = [];
+    for (const [f, g] of [
+      [130.8, 0.5],
+      [196, 0.35],
+      [246.9, 0.25],
+      [329.6, 0.18],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = "triangle";
+      o.frequency.value = f;
+      o.detune.value = (Math.random() - 0.5) * 10;
+      const gain = ctx.createGain();
+      gain.gain.value = g * 0.3;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.05 + Math.random() * 0.08;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = g * 0.15;
+      lfo.connect(lfoGain).connect(gain.gain);
+      o.connect(gain).connect(filter);
+      o.start();
+      lfo.start();
+      nodes.push(o, lfo);
+    }
+    // Tintements : gamme pentatonique, une note toutes les 1,5 à 4 s.
+    const notes = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const twinkle = () => {
+      if (!this.muted && ctx.state === "running") {
+        const t = ctx.currentTime;
+        const f = notes[Math.floor(Math.random() * notes.length)]!;
+        this.bell(f, t, 0.05, 2.2);
+        if (Math.random() < 0.35) this.bell(f * 1.5, t + 0.18, 0.035, 1.8);
+      }
+      timer = setTimeout(twinkle, 1500 + Math.random() * 2500);
+    };
+    timer = setTimeout(twinkle, 1200);
+    return {
+      kind: "hall",
+      stop: () => {
+        if (timer) clearTimeout(timer);
+        out.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+        setTimeout(() => nodes.forEach((n) => n.stop()), 2000);
+      },
+    };
+  }
+
+  /** Épreuves : nappe grave et souffle de vent. */
+  private battleAmbience(ctx: AudioContext): { kind: AmbienceKind; stop: () => void } {
     const out = ctx.createGain();
     out.gain.value = 0;
     out.gain.setTargetAtTime(0.16, ctx.currentTime, 1.5);
@@ -120,7 +187,8 @@ class Sfx {
     wind.start();
     windLfo.start();
     nodes.push(wind, windLfo);
-    this.ambience = {
+    return {
+      kind: "battle",
       stop: () => {
         out.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
         setTimeout(() => nodes.forEach((n) => n.stop()), 2000);
@@ -217,6 +285,24 @@ class Sfx {
     const notes = [261.6, 329.6, 392, 523.3, 659.3, 784, 1046.5];
     notes.forEach((f, i) => this.bell(f, t + i * 0.11, 0.2, 1.6));
     [523.3, 659.3, 784].forEach((f) => this.bell(f, t + 0.9, 0.18, 2.5));
+  }
+
+  /** Un sorcier entre dans la Grande Salle : deux notes claires. */
+  join(): void {
+    const ctx = this.ready("join", 150);
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.bell(784, t, 0.12, 0.9);
+    this.bell(1174.7, t + 0.1, 0.1, 1.1);
+  }
+
+  /** Acclamation : petite gerbe d'étincelles joyeuse. */
+  cheer(): void {
+    const ctx = this.ready("cheer", 90);
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.noiseBurst(t, 0.25, 4000, 0.12);
+    this.bell(1046.5 + Math.random() * 400, t, 0.06, 0.6);
   }
 
   /** Présentation : carillon doux. */

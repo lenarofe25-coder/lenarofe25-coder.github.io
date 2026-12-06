@@ -2,6 +2,7 @@
 
 import { HALL, HOUSES, LOBBY_SPELLS, isHouseId, isLobbySpell, type PlayerView } from "@wg/shared";
 import { memo, useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/audio/sfx";
 import { Avatar, avatarFromPlayer } from "@/components/art/Avatar";
 import type { TournamentConnection } from "@/lib/net/connection";
 
@@ -80,7 +81,13 @@ export function HallWizards({ players, connection, dimmed = false }: { players: 
       const pos = shown.current.get(p.id) ?? { x: p.x, y: p.y };
       fresh.push({ id: ++effectId.current, playerId: p.id, spell: p.spell, color: avatarFromPlayer(p).magic, x: pos.x, y: pos.y });
     }
-    if (fresh.length) setEffects((e) => [...e.slice(-30), ...fresh]);
+    if (fresh.length) {
+      setEffects((e) => [...e.slice(-30), ...fresh]);
+      for (const f of fresh.slice(0, 3)) {
+        if (f.spell === "cheer") sfx.cheer();
+        else sfx.cast(f.spell === "leviosa" ? "stupefix" : "expelliarmus");
+      }
+    }
   }, [players]);
   useEffect(() => {
     if (!effects.length) return;

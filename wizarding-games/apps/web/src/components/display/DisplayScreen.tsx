@@ -1,7 +1,7 @@
 "use client";
 
 import { GAME_INFO, HOUSE_IDS, HOUSES, isHouseId, isTournamentGame, stageHouse, startBlocker, type HouseId } from "@wg/shared";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { HouseCrest } from "@/components/art/HouseCrest";
 import { houseAccent } from "@/components/art/color";
 import { DuelScreen } from "@/components/duel/DuelScreen";
@@ -32,25 +32,14 @@ export function DisplayScreen({ roomCode }: { roomCode: string }) {
   useEffect(() => setHostKey(getHostKey(roomCode)), [roomCode]);
 
   if (hostKey === undefined) return <main className="castle-sky min-h-dvh" />;
-  if (hostKey === null) {
-    return (
-      <main className="castle-sky flex min-h-dvh items-center justify-center p-10 text-center">
-        <div className="max-w-xl">
-          <p className="text-2xl text-ivory-200">
-            Ce navigateur n&apos;est pas l&apos;écran principal de la salle {roomCode}. Pour créer une salle, retourne à l&apos;accueil et choisis « Écran principal ».
-          </p>
-          <a href="/" className="smallcaps mt-6 inline-block text-xl text-gold-300 underline underline-offset-4">
-            Retour à l&apos;accueil
-          </a>
-        </div>
-      </main>
-    );
-  }
+  // Sans clé d'hôte, ce navigateur devient un « autre écran » : il affiche la même partie, ailleurs,
+  // pour que des joueurs à distance la suivent et la rejoignent avec leur téléphone.
   return <DisplayLobby roomCode={roomCode} hostKey={hostKey} />;
 }
 
-function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string }) {
-  const { view, connection } = useTournament(roomCode, "display", () => ({ role: "display", hostKey }), { persistent: true });
+function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string | null }) {
+  const viewer = hostKey === null;
+  const { view, connection } = useTournament(roomCode, viewer ? "viewer" : "display", () => (hostKey ? { role: "display", hostKey } : { role: "viewer" }), { persistent: true });
   const { joinUrl } = useJoinUrl(roomCode);
 
   const snapshot = view.snapshot;
@@ -65,6 +54,52 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
   const playing = snapshot?.phase === "playing";
   const ready = players.filter((p) => p.ready).length;
   const blocker = startBlocker(players);
+
+  // Son : les navigateurs exigent un geste. On essaie tout de suite (le clic sur « Écran principal »
+  // compte souvent), puis au premier clic ou à la première touche n'importe où sur cet écran.
+  useEffect(() => {
+    void sfx.unlock();
+    const onGesture = (e: Event) => {
+      // Le bouton du son gère lui-même son clic (sinon il couperait aussitôt le son qu'on vient d'activer).
+      if (e.target instanceof Element && e.target.closest("[data-sound]")) return;
+      void sfx.unlock().then(() => {
+        if (sfx.running) {
+          window.removeEventListener("pointerdown", onGesture, true);
+          window.removeEventListener("keydown", onGesture, true);
+        }
+      });
+    };
+    window.addEventListener("pointerdown", onGesture, true);
+    window.addEventListener("keydown", onGesture, true);
+    return () => {
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+    };
+  }, []);
+  // Ambiance : la Grande Salle hors épreuve, la nappe de combat pendant une épreuve.
+  const ambience = !snapshot ? null : playing ? "battle" : "hall";
+  useEffect(() => {
+    sfx.setAmbience(ambience);
+  }, [ambience]);
+  useEffect(() => () => sfx.setAmbience(null), []);
+  // Arrivées dans la Grande Salle et changements d'étape de la cérémonie d'ouverture.
+  const playerCount = players.length;
+  const lastCount = useRef(playerCount);
+  useEffect(() => {
+    if (playerCount > lastCount.current) sfx.join();
+    lastCount.current = playerCount;
+  }, [playerCount]);
+  const introStage = snapshot?.phase === "intro" ? snapshot.stage : "";
+  useEffect(() => {
+    if (introStage === "finale") sfx.victory();
+    else if (introStage) sfx.chime();
+  }, [introStage]);
+  const cheers = snapshot ? Object.values(snapshot.houseCheers).reduce((a, b) => a + b, 0) : 0;
+  const lastCheers = useRef(cheers);
+  useEffect(() => {
+    if (cheers > lastCheers.current) sfx.cheer();
+    lastCheers.current = cheers;
+  }, [cheers]);
 
   return (
     <Stage>
@@ -95,7 +130,9 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
                 ? "La Grande Salle attend ses premiers sorciers…"
                 : blocker
                   ? `${ready} / ${players.length} prêts · ${blocker}`
-                  : "Tout le monde est prêt ! Lance le tournoi en bas."}
+                  : viewer
+                    ? "Tout le monde est prêt ! L'écran principal va lancer le tournoi."
+                    : "Tout le monde est prêt ! Lance le tournoi en bas."}
             </p>
           </div>
           <InvitationPanel roomCode={roomCode} joinUrl={joinUrl} players={players.length} maxPlayers={snapshot?.maxPlayers ?? 12} />
@@ -109,7 +146,13 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
           <ConnectionBadge status={view.status} />
         </span>
         <SoundToggle />
-        <ScreenHostBar roomCode={roomCode} snapshot={snapshot} connection={connection} connected={view.status === "connected"} />
+        {viewer ? (
+          <span className="smallcaps text-[15px] text-ivory-200/70" data-viewer-screen>
+            Autre écran · salle {roomCode} · la partie est pilotée par l&apos;écran principal
+          </span>
+        ) : (
+          <ScreenHostBar roomCode={roomCode} snapshot={snapshot} connection={connection} connected={view.status === "connected"} />
+        )}
       </div>
       {view.status !== "connected" && view.message && (
         <div className="parchment absolute inset-x-0 bottom-0 p-4 text-center text-[26px] text-burgundy-700" style={{ zIndex: 5000 }}>

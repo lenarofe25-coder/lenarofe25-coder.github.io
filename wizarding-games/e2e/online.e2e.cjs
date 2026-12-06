@@ -83,6 +83,31 @@ async function main() {
       return shown;
     });
 
+    // Jeu à distance : un autre écran, dans une autre maison, affiche la même partie.
+    const remoteCtx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    const remote = await remoteCtx.newPage();
+    watch(remote, "autre écran");
+    let remoteJoinUrl = "";
+    await check("« Autre écran » : un code faux est refusé, le bon affiche la même salle avec son QR code, sans commandes", async () => {
+      await remote.goto(BASE);
+      await remote.locator('[data-choice="other-screen"]').click();
+      await remote.locator("#code").fill(code === "ZZZZ" ? "YYYY" : "ZZZZ");
+      await remote.getByRole("button", { name: "Afficher" }).click();
+      await remote.getByText("Aucune salle ouverte avec ce code.").waitFor({ timeout: 8000 });
+      await remote.locator("#code").fill(code);
+      await remote.getByRole("button", { name: "Afficher" }).click();
+      await remote.waitForURL(new RegExp(`/display/${code}$`), { timeout: 8000 });
+      await remote.getByText("Rejoins le tournoi").waitFor();
+      await remote.locator('[role="img"][aria-label^="QR code"] svg').waitFor();
+      await remote.locator("[data-viewer-screen]").waitFor();
+      if ((await remote.locator("[data-screen-host]").count()) > 0) throw new Error("l'autre écran a les commandes de l'hôte");
+      const m = (await remote.locator("body").innerText()).match(/https?:\/\/\S+\/join\/[A-Z0-9]{4}/);
+      if (!m || !m[0].endsWith(`/join/${code}`)) throw new Error("lien d'invitation absent de l'autre écran");
+      remoteJoinUrl = `${BASE}/join/${code}`;
+      await shot(remote, "autre-ecran-salon");
+      return `salle ${code} affichée, QR code ${m[0]}`;
+    });
+
     const phones = [];
     const NAMES = ["Léa", "Tom", "Inès"];
     const CHARACTERS = ["Harry Potter", "Hermione Granger", "Drago Malefoy"];
@@ -98,7 +123,8 @@ async function main() {
           await page.getByRole("button", { name: "Entrer" }).click();
           await page.waitForURL(/\/join\//);
         } else {
-          await page.goto(joinUrl);
+          // Le 3e joueur est chez lui : il suit le lien de l'autre écran.
+          await page.goto(i === 2 ? remoteJoinUrl : joinUrl);
         }
         await page.getByRole("button", { name: "Ouvrir ta lettre de Poudlard" }).click();
         await page.locator("#nickname").fill(NAMES[i]);
@@ -120,7 +146,8 @@ async function main() {
         phones.push(page);
       }
       for (const n of NAMES) await screen.getByText(n).first().waitFor();
-      return "3 sorciers prêts, visibles sur l'écran principal";
+      for (const n of NAMES) await remote.getByText(n).first().waitFor();
+      return "3 sorciers prêts (dont un venu de l'autre écran), visibles sur les deux écrans";
     });
 
     await check("l'écran principal lance le tournoi et écourte la cérémonie lui-même", async () => {
@@ -134,7 +161,8 @@ async function main() {
       }
       await screen.locator('[data-duel-stage="arena"]').waitFor({ timeout: 8000 });
       await Promise.all(phones.map((p) => p.locator("[data-duel-pad]").waitFor({ timeout: 5000 })));
-      return "arène affichée, manettes en mode duel";
+      await remote.locator("[data-duel-stage]").waitFor({ timeout: 5000 });
+      return "arène affichée sur les deux écrans, manettes en mode duel";
     });
 
     await check("pause et reprise depuis l'écran principal, puis combat", async () => {
@@ -146,8 +174,11 @@ async function main() {
       await phones[0].getByText("Le maître du jeu a figé le duel.").waitFor({ state: "detached", timeout: 3000 });
       await phones[0].locator('[data-spell="expelliarmus"]').dispatchEvent("pointerdown");
       await screen.locator('canvas[data-projectiles="1"], canvas[data-fx]:not([data-fx="0"])').first().waitFor({ timeout: 3000 });
+      await phones[2].locator('[data-spell="expelliarmus"]').dispatchEvent("pointerdown");
+      await remote.locator('canvas[data-projectiles="1"], canvas[data-fx]:not([data-fx="0"])').first().waitFor({ timeout: 3000 });
       await shot(screen, "3-duel");
-      return "sort lancé et visible sur l'écran";
+      await shot(remote, "autre-ecran-duel");
+      return "sorts lancés et visibles sur les deux écrans";
     });
 
     await check("arrêt depuis l'écran principal : retour dans la Grande Salle, puis fin du tournoi", async () => {
@@ -160,7 +191,8 @@ async function main() {
         await bar.getByRole("button", { name: "Terminer le tournoi" }).click();
       }
       await bar.getByRole("button", { name: "Lancer le tournoi" }).waitFor({ timeout: 5000 });
-      return "salon rouvert";
+      await remote.getByText("Rejoins le tournoi").waitFor({ timeout: 5000 });
+      return "salon rouvert, sur l'autre écran aussi";
     });
 
     await check("aucune erreur dans les consoles", async () => {

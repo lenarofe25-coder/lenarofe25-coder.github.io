@@ -17,7 +17,7 @@ export const RECOMMENDED_MIN_PLAYERS = 4;
 export const RECONNECT_GRACE_SECONDS = 60;
 
 /** Rôle d'un client dans la salle. */
-export type ClientRole = "host" | "display" | "player";
+export type ClientRole = "host" | "display" | "viewer" | "player";
 
 /** Options envoyées par l'écran principal ou le panneau hôte. */
 export interface StaffJoinOptions {
@@ -34,7 +34,12 @@ export interface PlayerJoinOptions {
   nickname?: string;
 }
 
-export type JoinOptions = StaffJoinOptions | PlayerJoinOptions;
+/** Options d'un écran spectateur : un autre écran, ailleurs, qui affiche la même partie sans la piloter. */
+export interface ViewerJoinOptions {
+  role: "viewer";
+}
+
+export type JoinOptions = StaffJoinOptions | ViewerJoinOptions | PlayerJoinOptions;
 
 /** Réponse de `POST /api/rooms`. */
 export interface CreateRoomResponse {
