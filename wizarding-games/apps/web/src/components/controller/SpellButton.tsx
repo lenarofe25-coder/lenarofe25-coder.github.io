@@ -1,8 +1,9 @@
 "use client";
 
-import { LOBBY_SPELLS, type LobbySpell } from "@wg/shared";
+import { DUEL_SPELLS, LOBBY_SPELLS, isDuelSpell, type DuelSpell, type LobbySpell } from "@wg/shared";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { DuelSpellIcon } from "@/components/duel/DuelSpellIcon";
 
 /** Icônes des sorts, dessinées à la main. */
 function SpellIcon({ spell, color }: { spell: LobbySpell; color: string }) {
@@ -50,6 +51,7 @@ function SpellIcon({ spell, color }: { spell: LobbySpell; color: string }) {
  */
 export function SpellButton({
   spell,
+  label,
   color,
   confirmedSeq,
   confirmedSpell,
@@ -58,16 +60,18 @@ export function SpellButton({
   onCast,
   size = "md",
 }: {
-  spell: LobbySpell;
+  spell: LobbySpell | DuelSpell;
+  /** Texte sous l'icône (par défaut l'incantation). */
+  label?: string;
   color: string;
   confirmedSeq: number;
   confirmedSpell: string;
   active?: boolean;
   disabled?: boolean;
   onCast: () => void;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 }) {
-  const info = LOBBY_SPELLS[spell];
+  const info = isDuelSpell(spell) ? DUEL_SPELLS[spell] : LOBBY_SPELLS[spell];
   const [cooling, setCooling] = useState(0);
   const lastSeq = useRef(confirmedSeq);
   useEffect(() => {
@@ -76,7 +80,7 @@ export function SpellButton({
     if (confirmedSpell === spell) setCooling((n) => n + 1);
   }, [confirmedSeq, confirmedSpell, spell]);
 
-  const dim = size === "lg" ? "size-32" : "size-[6.5rem]";
+  const dim = size === "xl" ? "size-36 short:size-24 tight:size-28 tiny:size-24" : size === "lg" ? "size-32 short:size-28 tight:size-24 tiny:size-20" : "size-[6.5rem] short:size-[4.25rem] tight:size-[5.25rem] tiny:size-[4.5rem]";
   return (
     <motion.button
       type="button"
@@ -90,6 +94,8 @@ export function SpellButton({
       }}
       disabled={disabled}
       aria-label={`${info.incantation} : ${info.effect}`}
+      data-spell={spell}
+      data-confirmed={cooling}
       aria-pressed={spell === "lumos" ? active : undefined}
       className={`brass relative flex ${dim} shrink-0 touch-none items-center justify-center rounded-full p-[7px] select-none disabled:opacity-40`}
     >
@@ -103,8 +109,12 @@ export function SpellButton({
           boxShadow: "inset 0 3px 6px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 220 160 / 0.2)",
         }}
       >
-        <SpellIcon spell={spell} color={active ? "#fff3d0" : color} />
-        <span className="mt-0.5 px-2 text-center text-[0.72rem] leading-tight font-semibold text-ivory-50 italic">{info.incantation}</span>
+        {isDuelSpell(spell) ? (
+          <DuelSpellIcon spell={spell} color={active ? "#fff3d0" : color} className={size === "xl" ? "size-14 tight:size-11 short:size-10" : "size-10 tight:size-8 short:size-7"} />
+        ) : (
+          <SpellIcon spell={spell} color={active ? "#fff3d0" : color} />
+        )}
+        <span className="mt-0.5 px-2 text-center text-[0.72rem] leading-tight font-semibold text-ivory-50 italic">{label ?? info.incantation}</span>
       </span>
       {cooling > 0 && (
         <svg key={cooling} viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 -rotate-90" aria-hidden>

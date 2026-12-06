@@ -18,7 +18,8 @@
     "test": "npm run test --workspaces --if-present",
     "simulate": "npm run simulate --workspace @wg/game-server --",
     "start:all": "node scripts/run-all.mjs start",
-    "e2e": "node e2e/lobby.e2e.cjs"
+    "e2e": "node e2e/lobby.e2e.cjs",
+    "e2e:duel": "node e2e/duel.e2e.cjs"
   },
   "devDependencies": {
     "jsqr": "1.4.0",

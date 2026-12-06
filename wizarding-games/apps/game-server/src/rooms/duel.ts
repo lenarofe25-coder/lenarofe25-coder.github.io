@@ -60,9 +60,16 @@ export class DuelGame {
   tick(now: number): boolean {
     if (this.timer.paused) return false;
     if (this.stage === "fight" && this.sim) {
-      const events = this.sim.step(now);
-      this.syncFromSim(events);
-      if (this.sim.decided && !this.decidedAt) this.decidedAt = now;
+      if (!this.decidedAt) {
+        this.syncFromSim(this.sim.step(now));
+        if (this.sim.decided) {
+          // Le duel est joué : le combat se fige (les sorts encore en vol s'évanouissent) le temps de voir tomber
+          // le dernier adversaire. Personne ne peut plus être touché, en particulier le vainqueur.
+          this.decidedAt = now;
+          this.sim.projectiles.clear();
+          this.state.projectiles.clear();
+        }
+      }
       if ((this.decidedAt && now - this.decidedAt >= FINISH_DELAY_MS) || this.timer.expired(now)) this.finishFight(now);
       return false;
     }
@@ -79,6 +86,7 @@ export class DuelGame {
   cast(player: PlayerState, spell: DuelSpell, now: number): string | null {
     if (this.timer.paused) return "Le tournoi est en pause.";
     if (this.stage !== "fight" || !this.sim) return this.stage === "countdown" ? "Attends le signal du duel !" : "Le duel n'a pas encore commencé.";
+    if (this.decidedAt) return "Le duel est terminé !";
     const result = this.sim.cast(player.id, spell, now);
     if (!result.ok) return result.reason;
     const d = this.sim.duelists.get(player.id)!;
@@ -137,6 +145,7 @@ export class DuelGame {
     };
     if (stage === "done") this.timer.stop();
     else this.timer.start(Math.round(ms[stage]), now);
+    this.state.stageMs = stage === "done" ? 0 : Math.round(ms[stage]);
     this.state.phaseEndsAt = this.timer.deadline;
   }
 
@@ -166,7 +175,7 @@ export class DuelGame {
   /** Fin du combat : classement, points individuels et points de maison. */
   private finishFight(now: number): void {
     if (!this.sim) return;
-    this.syncFromSim(this.sim.step(now));
+    if (!this.decidedAt) this.syncFromSim(this.sim.step(now));
     this.state.projectiles.clear();
     const ranking = this.sim.ranking();
     const n = ranking.length;

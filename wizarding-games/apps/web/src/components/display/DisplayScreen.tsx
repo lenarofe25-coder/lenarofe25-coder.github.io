@@ -1,7 +1,11 @@
 "use client";
 
-import { isHouseId, stageHouse, startBlocker, type HouseId } from "@wg/shared";
-import { useEffect, useMemo, useState } from "react";
+import { HOUSE_IDS, HOUSES, isHouseId, stageHouse, startBlocker, type HouseId } from "@wg/shared";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { HouseCrest } from "@/components/art/HouseCrest";
+import { houseAccent } from "@/components/art/color";
+import { DuelScreen } from "@/components/duel/DuelScreen";
+import { sfx } from "@/lib/audio/sfx";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
 import { getHostKey } from "@/lib/net/credentials";
 import { useJoinUrl } from "@/lib/net/useJoinUrl";
@@ -46,13 +50,22 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
     return c;
   }, [players]);
   const inLobby = !snapshot || snapshot.phase === "lobby";
+  const inHall = snapshot?.phase === "hall";
+  const playing = snapshot?.phase === "playing";
   const ready = players.filter((p) => p.ready).length;
   const blocker = startBlocker(players);
 
   return (
     <Stage>
-      <GreatHall counts={counts} highlight={snapshot ? stageHouse(snapshot.stage) : null} />
-      <HallWizards players={players} connection={connection} dimmed={!inLobby} />
+      {playing && snapshot ? (
+        <DuelScreen snapshot={snapshot} connection={connection} />
+      ) : (
+        <>
+          <GreatHall counts={counts} highlight={snapshot ? stageHouse(snapshot.stage) : null} />
+          <HallWizards players={players} connection={connection} dimmed={!inLobby && !inHall} />
+        </>
+      )}
+      {inHall && snapshot && <HouseCupBoard housePoints={snapshot.housePoints} players={players} />}
 
       {inLobby && (
         <>
@@ -74,11 +87,14 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
           <InvitationPanel roomCode={roomCode} joinUrl={joinUrl} players={players.length} maxPlayers={snapshot?.maxPlayers ?? 12} />
         </>
       )}
-      {snapshot && !inLobby && <CeremonyOverlay snapshot={snapshot} connection={connection} />}
+      {snapshot && snapshot.phase === "intro" && <CeremonyOverlay snapshot={snapshot} connection={connection} />}
       {inLobby && <EventFeed players={players} />}
 
-      <div className="absolute bottom-[16px] left-[20px] opacity-80" style={{ zIndex: 5000 }}>
-        <ConnectionBadge status={view.status} />
+      <div className="absolute bottom-[16px] left-[20px] flex items-center gap-4" style={{ zIndex: 5000 }}>
+        <span className="opacity-80">
+          <ConnectionBadge status={view.status} />
+        </span>
+        <SoundToggle />
       </div>
       {view.status !== "connected" && view.message && (
         <div className="parchment absolute inset-x-0 bottom-0 p-4 text-center text-[26px] text-burgundy-700" style={{ zIndex: 5000 }}>
@@ -91,5 +107,54 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
         </div>
       )}
     </Stage>
+  );
+}
+
+/** Le son ne peut démarrer qu'après un geste sur cet écran (règle des navigateurs). */
+function SoundToggle() {
+  const state = useSyncExternalStore(
+    sfx.subscribe,
+    () => (sfx.running ? (sfx.muted ? "muted" : "on") : "off"),
+    () => "off",
+  );
+  const label = state === "off" ? "Activer le son" : state === "on" ? "Couper le son" : "Remettre le son";
+  return (
+    <button
+      type="button"
+      onClick={() => (state === "off" ? void sfx.unlock() : sfx.setMuted(state === "on"))}
+      className={`smallcaps rounded-[2px] border px-3 py-1 text-[17px] ${state === "off" ? "border-gold-400 bg-black/70 text-gold-300" : "border-gold-600/40 bg-black/40 text-ivory-200/80"}`}
+      data-sound={state}
+    >
+      {state === "off" ? "♪ " : ""}
+      {label}
+    </button>
+  );
+}
+
+/** Grande Salle entre deux épreuves : la Coupe des Quatre Maisons et le meilleur sorcier. */
+function HouseCupBoard({ housePoints, players }: { housePoints: Record<string, number>; players: { nickname: string; score: number; house: string }[] }) {
+  const houses = HOUSE_IDS.filter((h) => players.some((p) => p.house === h)).sort((a, b) => (housePoints[b] ?? 0) - (housePoints[a] ?? 0));
+  const best = [...players].sort((a, b) => b.score - a.score).slice(0, 3);
+  return (
+    <div className="absolute top-[24px] left-[30px] w-[470px]" style={{ zIndex: 3000 }} data-house-cup>
+      <p className="smallcaps text-[20px] text-gold-400 drop-shadow-[0_2px_3px_#000]">Entre deux épreuves</p>
+      <h1 className="title text-gilded text-[50px] leading-[1.02] drop-shadow-[0_4px_8px_rgb(0_0_0/0.9)]">Coupe des Quatre Maisons</h1>
+      <div className="mt-3 flex flex-col gap-2">
+        {houses.map((h, i) => (
+          <div key={h} className="dark-wood flex items-center gap-3 rounded-[2px] border border-gold-600/50 px-3 py-1.5 shadow-[0_4px_10px_rgb(0_0_0/0.7)]">
+            <span className="w-6 font-serif text-[24px] font-semibold text-gold-300">{i + 1}</span>
+            <HouseCrest house={h} showName={false} className="w-[38px]" />
+            <span className="title flex-1 text-[28px]" style={{ color: houseAccent(h) }}>
+              {HOUSES[h].name}
+            </span>
+            <span className="font-serif text-[32px] font-semibold text-ivory-50">{housePoints[h] ?? 0}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 border-y border-gold-600/60 bg-black/55 px-3 py-1.5 text-[21px] text-ivory-50 italic">
+        Meilleurs sorciers : {best.map((p) => `${p.nickname} (${p.score})`).join(" · ")}
+      </p>
+      <p className="mt-2 text-[20px] text-ivory-200 italic drop-shadow-[0_2px_2px_#000]">L&apos;hôte lance la prochaine épreuve.</p>
+    </div>
   );
 }

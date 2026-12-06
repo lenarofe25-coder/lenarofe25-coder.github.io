@@ -3,6 +3,10 @@
 
 /* Téléphone tenu à l'horizontale (peu de hauteur) : la manette passe en disposition console. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+/* Téléphone tenu à la verticale mais de petite taille (iPhone SE, iPhone 13 avec la barre du navigateur) : tout se resserre. */
+@custom-variant tight (@media (orientation: portrait) and (max-height: 760px));
+/* Très petits écrans (iPhone SE de première génération) : boutons et joystick au plus juste. */
+@custom-variant tiny (@media (orientation: portrait) and (max-height: 620px));
 
 @theme {
   --color-night-950: #0e0b08;
@@ -76,6 +80,60 @@
 @keyframes hat-wobble {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(6deg) translateY(-4px); }
+}
+
+/* Duel de sorciers */
+@keyframes shield-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes stun-orbit {
+  from { transform: rotate(0deg) translateX(34px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(34px) rotate(-360deg); }
+}
+@keyframes hit-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes hit-flash {
+  0% { filter: brightness(2.4) sepia(1) saturate(6) hue-rotate(-30deg); }
+  100% { filter: none; }
+}
+@keyframes ko-fall {
+  0% { transform: rotate(0deg) translateY(0); opacity: 1; filter: none; }
+  35% { transform: rotate(-8deg) translateY(-30px); opacity: 1; }
+  100% { transform: rotate(-84deg) translate(-40px, 30px); opacity: 0.55; filter: grayscale(1) brightness(0.6); }
+}
+@keyframes ghost-rise {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  20% { opacity: 0.7; }
+  100% { transform: translateY(-190px) scale(1.05); opacity: 0; }
+}
+@keyframes light-shaft {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+@keyframes dust {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.8; }
+  100% { transform: translate(var(--dx), -220px); opacity: 0; }
+}
+@keyframes rune-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+@keyframes count-pop {
+  0% { transform: scale(2.4); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(0.92); opacity: 1; }
+  100% { transform: scale(0.7); opacity: 0; }
+}
+@keyframes feed-in {
+  from { transform: translateX(60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 :root {

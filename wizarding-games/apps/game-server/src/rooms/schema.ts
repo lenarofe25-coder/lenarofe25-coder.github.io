@@ -59,6 +59,8 @@ export class TournamentState extends Schema {
   @type("string") phase: Phase = "lobby";
   @type("string") stage = "";
   @type("float64") phaseEndsAt = 0;
+  /** Durée totale de l'étape en cours (ms), pour que tous les écrans découpent le temps de la même façon. */
+  @type("uint32") stageMs = 0;
   @type("boolean") paused = false;
   @type("uint32") pausedRemainingMs = 0;
   @type("boolean") hostConnected = false;

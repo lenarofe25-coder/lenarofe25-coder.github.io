@@ -126,6 +126,9 @@ describe("Duel de sorciers : déroulé", () => {
   it("Expelliarmus touche, Protego bloque réellement, dégâts calculés par le serveur", async () => {
     const t = await duelTable(2);
     const [a, b] = t.players as [TestPlayer, TestPlayer];
+    // Un sort accepté est confirmé (spellSeq) et jamais refusé à la manette.
+    const refusals: string[] = [];
+    for (const p of [a, b]) p.room.onMessage(ServerMessage.REJECTED, (r: { reason: string }) => refusals.push(r.reason));
     // Face à face sur la même ligne (départs à 2 joueurs) : a tire, b se protège.
     b.room.send(ClientMessage.SPELL, { aid: aid(), spell: "protego" });
     await waitFor(() => view(t.host, b).shieldUntil > 0);
@@ -138,6 +141,10 @@ describe("Duel de sorciers : déroulé", () => {
     await waitFor(() => view(t.host, b).hp < DUEL_HP, 3000, "touché");
     expect(view(t.host, b).hp).toBe(DUEL_HP - DUEL_SPELLS.expelliarmus.damage);
     expect(view(t.host, b).hitSeq).toBe(1);
+    expect(refusals).toEqual([]);
+    expect(view(t.host, a).spellSeq).toBe(2);
+    expect(view(t.host, a).spell).toBe("expelliarmus");
+    expect(view(t.host, b).spellSeq).toBe(1);
     const hit = t.fx.find((f) => f.k === "hit");
     expect(hit).toMatchObject({ target: b.playerId, by: a.playerId, spell: "expelliarmus" });
     // Le projectile était visible dans l'état pendant son vol, puis a disparu.

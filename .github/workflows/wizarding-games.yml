@@ -32,6 +32,8 @@ jobs:
           (cd apps/game-server && PORT=2567 npx tsx src/index.ts > server.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:2567/api/health && break; sleep 1; done
           npm run simulate -- --url http://127.0.0.1:2567 --players 12 --churn
+      - name: Duel de sorciers joué par 12 bots
+        run: npm run simulate -- --url http://127.0.0.1:2567 --players 12 --duel
       - name: Build du site
         run: npm run build --workspace @wg/web
         env:

@@ -67,31 +67,45 @@ export function PadToolbar({ connection, children }: { connection: TournamentCon
  * Le joystick et les boutons fonctionnent en même temps (multi-touch). Les déplacements et les sorts
  * sont calculés par le serveur ; la manette n'envoie que des intentions.
  */
-function GamepadView({ me, connection, magic }: { me: PlayerView; connection: TournamentConnection | null; magic: string }) {
+function GamepadView({ me, connection, magic, betweenGames = false }: { me: PlayerView; connection: TournamentConnection | null; magic: string; betweenGames?: boolean }) {
   useSpellConfirmation(me);
   const house = isHouseId(me.house) ? HOUSES[me.house] : null;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2" onContextMenu={(e) => e.preventDefault()}>
-      <div className="parchment rounded-[2px] px-4 py-2 text-center short:hidden">
-        <p className="title text-2xl">Tu es dans la Grande Salle !</p>
-        <p className="text-base leading-snug text-ink-soft italic">Regarde le grand écran et promène-toi en attendant le début du tournoi.</p>
+      <div className={`parchment rounded-[2px] px-4 py-2 text-center ${betweenGames ? "short:py-1" : "short:hidden"}`}>
+        {betweenGames ? (
+          <>
+            <p className="title text-2xl short:hidden">Retour dans la Grande Salle</p>
+            <p className="text-base leading-snug text-ink-soft italic short:text-sm" data-my-score={me.score}>
+              {me.place > 0 ? `${me.place === 1 ? "1re" : `${me.place}e`} place au duel · ` : ""}
+              {me.score} points au total. L&apos;hôte lance la prochaine épreuve.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="title text-2xl">Tu es dans la Grande Salle !</p>
+            <p className="text-base leading-snug text-ink-soft italic">Regarde le grand écran et promène-toi en attendant le début du tournoi.</p>
+          </>
+        )}
       </div>
 
       <PadToolbar connection={connection}>
-        <button
-          type="button"
-          onClick={() => setReady(connection, false)}
-          className="smallcaps min-h-10 px-1 text-sm text-gold-300 underline decoration-gold-500/50 underline-offset-4"
-        >
-          Modifier mon sorcier
-        </button>
+        {!betweenGames && (
+          <button
+            type="button"
+            onClick={() => setReady(connection, false)}
+            className="smallcaps min-h-10 px-1 text-sm text-gold-300 underline decoration-gold-500/50 underline-offset-4"
+          >
+            Modifier mon sorcier
+          </button>
+        )}
       </PadToolbar>
 
       <div className="flex min-h-0 flex-1 flex-col-reverse gap-3 landscape:flex-row">
         <Joystick
           color={house ? houseAccent(house.id) : magic}
           onMove={(x, y) => connection?.sendMove(x, y)}
-          className="min-h-[13rem] flex-1 rounded-[3px] border border-gold-600/25 bg-black/25 shadow-[inset_0_4px_18px_rgb(0_0_0/0.6)]"
+          className="min-h-[13rem] flex-1 rounded-[3px] tight:min-h-[10rem] tiny:min-h-[8rem] border border-gold-600/25 bg-black/25 shadow-[inset_0_4px_18px_rgb(0_0_0/0.6)]"
         />
         <div className="grid shrink-0 grid-cols-2 place-content-center place-items-center gap-3 landscape:w-[min(46%,17rem)]">
           {LOBBY_PAD.map((s) => (
@@ -112,4 +126,4 @@ function GamepadView({ me, connection, magic }: { me: PlayerView; connection: To
 }
 
 /** La manette ne se redessine pas quand le sorcier (ou un autre) se déplace : seulement quand son profil ou ses sorts changent. */
-export const Gamepad = memo(GamepadView, (a, b) => a.connection === b.connection && a.magic === b.magic && sameExceptMotion(a.me, b.me));
+export const Gamepad = memo(GamepadView, (a, b) => a.connection === b.connection && a.magic === b.magic && a.betweenGames === b.betweenGames && sameExceptMotion(a.me, b.me));

@@ -87,6 +87,8 @@ export interface TournamentView {
   stage: string;
   /** Fin de l'étape en cours, en millisecondes epoch côté serveur (0 = pas de chrono ou en pause). */
   phaseEndsAt: number;
+  /** Durée totale de l'étape en cours (ms). */
+  stageMs: number;
   paused: boolean;
   /** Temps restant figé pendant une pause. */
   pausedRemainingMs: number;

@@ -10,6 +10,7 @@ import { discardConnection } from "@/lib/net/connection";
 import { forgetPlayerKey, getPlayerKey } from "@/lib/net/credentials";
 import { useTournament } from "@/lib/net/useTournament";
 import { CeremonyPad } from "./CeremonyPad";
+import { DuelPad } from "./DuelPad";
 import { Gamepad } from "./Gamepad";
 import { RejectionToast } from "./RejectionToast";
 import { WizardBuilder } from "./WizardBuilder";
@@ -67,6 +68,10 @@ export function Controller({ roomCode }: { roomCode: string }) {
     ) : (
       <WizardBuilder me={me} players={snapshot.players} connection={connection} rejection={view.lastRejection} />
     );
+  } else if (snapshot.phase === "playing") {
+    body = <DuelPad me={me} snapshot={snapshot} connection={connection} magic={magic} />;
+  } else if (snapshot.phase === "hall") {
+    body = <Gamepad me={me} connection={connection} magic={magic} betweenGames />;
   } else {
     body = <CeremonyPad me={me} snapshot={snapshot} connection={connection} magic={magic} />;
   }
@@ -76,9 +81,9 @@ export function Controller({ roomCode }: { roomCode: string }) {
       className={`castle-sky controller-surface flex ${padMode ? "h-dvh overflow-hidden" : "min-h-dvh"} flex-col px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-2`}
       style={house ? { boxShadow: `inset 0 4px 0 ${house.primary}, inset 0 5px 0 #c9a45c` } : undefined}
     >
-      <header className="mb-3 flex items-center gap-3 short:mb-1">
+      <header className="mb-3 flex items-center gap-3 short:mb-1 tight:mb-1.5">
         {me && (
-          <div className="brass size-14 shrink-0 rounded-full p-[3px] short:size-10">
+          <div className="brass size-14 shrink-0 rounded-full p-[3px] short:size-10 tight:size-12">
             <div className="size-full overflow-hidden rounded-full" style={{ background: house ? house.primary : "#2a2018" }}>
               <ControllerMedallion me={me} />
             </div>
@@ -87,7 +92,7 @@ export function Controller({ roomCode }: { roomCode: string }) {
         <div className="min-w-0 flex-1">
           <p className="smallcaps text-xs text-gold-400">Salle {roomCode}</p>
           <p className="title truncate text-2xl text-ivory-50">{me?.nickname ?? "…"}</p>
-          <p className="truncate text-sm text-ivory-200/70 italic short:hidden">
+          <p className="truncate text-sm text-ivory-200/70 italic short:hidden tight:text-xs">
             {house ? house.name : "Maison à choisir"}
             {snapshot && ` · ${snapshot.players.length} sorcier${snapshot.players.length > 1 ? "s" : ""}`}
             {snapshot && !snapshot.hostConnected && " · écran principal hors ligne"}

@@ -16,8 +16,8 @@ Poudlard, cinq épreuves.
 | --- | --- | --- |
 | 1 | Monorepo, serveur Colyseus, types partagés, création de salle, entrée des joueurs, reconnexion | ✅ terminé |
 | 2 | Salon complet, QR code, personnages, maisons, baguettes, manette mobile, cérémonie d'ouverture | ✅ terminé |
-| 3 | Écran de jeu Phaser, état de jeu autoritaire, déplacements synchronisés | à faire |
-| 4 | Les cinq épreuves | à faire |
+| 3 | État de jeu autoritaire, projectiles et collisions calculés par le serveur, effets synchronisés | ✅ terminé (avec le duel) |
+| 4 | Les cinq épreuves : **1. Duel de sorciers** ✅ ; les quatre autres | en cours |
 | 5 | Enchaînement du tournoi, scores des maisons, classement, cérémonie, PostgreSQL | à faire |
 | 6 | Finitions, sons, performances, essais sur vrais téléphones, déploiement | à faire |
 
@@ -65,7 +65,8 @@ et `apps/web/.env.example`.
 | `HOST` | serveur | Interface d'écoute | `0.0.0.0` |
 | `ALLOWED_ORIGINS` | serveur | Origines autorisées pour l'API, séparées par des virgules | toutes |
 | `ROOM_CREATIONS_PER_10_MIN` | serveur | Salles créables par adresse IP sur 10 min | `30` |
-| `TIME_SCALE` | serveur | Accélère (< 1) ou ralentit les durées du déroulé, pour les tests | `1` |
+| `TIME_SCALE` | serveur | Accélère (< 1) ou ralentit les durées du déroulé, pour les tests (sauf le combat) | `1` |
+| `DUEL_FIGHT_SECONDS` | serveur | Durée maximale d'un combat du duel (5 à 600 s) ; à l'échéance, classement aux PV restants | `150` |
 | `NEXT_PUBLIC_GAME_SERVER_URL` | site | Adresse du serveur vue par les navigateurs | même machine, port 2567 |
 | `NEXT_PUBLIC_PUBLIC_WEB_URL` | site | Adresse publique du site pour le lien d'invitation | adresse locale détectée |
 
@@ -122,7 +123,49 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 5. **Cérémonie d'ouverture**, synchronisée par des échéances serveur : ouverture, présentation de chaque
    maison représentée (ses membres et un compteur d'acclamations alimenté depuis les téléphones), réunion des
    maisons. L'hôte peut mettre en pause, reprendre ou arrêter (retour au salon, profils conservés).
-   Les cinq épreuves arriveront en Phase 4 : à la fin de la cérémonie, l'écran l'annonce.
+   À la fin de la cérémonie, le Duel de sorciers commence.
+
+### Épreuve 1 : le Duel de sorciers
+
+Tous les joueurs s'affrontent en même temps dans une salle de duel inspirée de Poudlard (voûtes, vitraux,
+rayons de lune, torches, bannières des quatre maisons, sol en perspective, braseros qui servent d'abri).
+Chaque sorcier apparaît avec le personnage choisi au salon et les couleurs de sa maison.
+
+**Déroulé** (cadencé par le serveur, identique sur tous les écrans) : présentation de l'arène et des sorts →
+présentation des duellistes → compte à rebours 3, 2, 1 → « Duel ! » → combat (PV de chacun en haut de l'écran,
+fil des éliminations) → annonce du vainqueur → points individuels et points de maison → **retour dans la
+Grande Salle** (Coupe des Quatre Maisons), d'où l'hôte relance un duel ou termine le tournoi. L'hôte peut
+écourter les présentations (« Passer »), mettre en pause (les sorts restent figés en l'air) ou arrêter.
+
+**Manette** : joystick (déplacement et visée ; le sort part vers l'adversaire le plus proche dans un cône de
+32° autour de la direction visée) et quatre sorts utilisables pendant la marche (multi-touch) :
+
+| Sort | Effet | Recharge |
+| --- | --- | --- |
+| *Expelliarmus* | rayon rouge rapide : 15 dégâts et recul | 0,7 s |
+| *Stupefix* | éclair bleu : 6 dégâts, la cible ne peut plus bouger ni lancer de sort pendant 1,6 s | 3,8 s |
+| *Protego* | bouclier transparent de 1,3 s qui arrête **tous** les sorts (on avance plus lentement) | 3,2 s |
+| *Confringo* (spécial) | boule de feu lente qui explose : 26 dégâts au centre, la moitié au bord | 11 s |
+
+Tout le monde commence à 100 PV. La baguette s'illumine avant le départ du sort (140 à 420 ms), ce qui
+laisse le temps d'esquiver ou de se protéger ; les sorts qui se croisent s'annulent dans une gerbe
+d'étincelles, les braseros les arrêtent. Un sorcier à 0 PV tombe, devient un fantôme et ne peut plus agir ;
+son téléphone le lui dit et passe en mode spectateur. Le dernier debout gagne ; si le temps est écoulé, le
+classement se fait aux PV restants (puis dégâts infligés, puis éliminations).
+
+**Points** : 100 pour le vainqueur, 10 pour le dernier, répartis entre les deux selon la place, plus
+15 points par sorcier éliminé. **Points de maison** : moyenne des points de ses membres (une maison de deux
+sorciers lutte à armes égales avec une maison de cinq) ; ils s'ajoutent à la Coupe des Quatre Maisons.
+
+**Ce que le serveur calcule** (`packages/game-logic/src/duel.ts`, sans dépendance réseau, testé seul) :
+déplacements, visée, temps de recharge, trajectoires (sous-pas de 16 ms et collisions balayées, aucun sort ne
+traverse une cible), boucliers, étourdissements, explosions, dégâts, éliminations et classement. Chaque sort
+en vol est publié une seule fois (départ, vitesse, heure serveur) : la télé le dessine à chaque image avec
+l'horloge synchronisée, sans inventer sa position. Impacts, blocages, explosions et chutes arrivent à la
+télé sous forme d'événements, avec étincelles, ondes de choc et tremblement de l'écran.
+
+**Son** : ambiance et bruitages synthétisés en direct (Web Audio), aucun enregistrement. Le navigateur
+exige un geste : bouton « Activer le son » en bas de la télé (puis « Couper le son »).
 
 ### Ce que le serveur décide (jamais le téléphone)
 
@@ -187,11 +230,15 @@ Tout l'état Colyseus est visible par tous les clients de la salle : il ne conti
 ```bash
 npm test                                   # tous les tests
 npm run simulate -- --players 12 --churn   # simulation sur un serveur lancé (npm run dev:server)
+npm run simulate -- --players 12 --duel    # 12 bots jouent un Duel de sorciers complet
+npm run simulate -- --players 8 --duel --watch --room CODE --host-key CLÉ   # bots dans une salle ouverte sur la télé
 ```
 
 - `packages/shared/test` : codes de salle, pseudos, maisons, synchronisation d'horloge, personnages,
   apparences, baguettes, étapes du profil, conditions de lancement.
-- `packages/game-logic/test` : anti-doublon d'actions, chrono avec pause, Choixpeau, déplacements.
+- `packages/game-logic/test` : anti-doublon d'actions, chrono avec pause, Choixpeau, déplacements ; duel :
+  trajectoires, recharge, Protego, esquive, Stupefix, explosion, braseros, sorts qui s'annulent, visée,
+  pause, éliminations, classement et égalités, abandon, points, positions de départ.
 - `apps/game-server/test/identity.test.ts` : jetons et liaison session ↔ joueur.
 - `apps/game-server/test/room.integration.test.ts` : un vrai serveur et de vrais clients WebSocket.
   Création de salle, clé d'hôte, 12 joueurs et refus du 13e, pseudos en double, départ dans le salon,
@@ -204,6 +251,10 @@ npm run simulate -- --players 12 --churn   # simulation sur un serveur lancé (n
 - `apps/game-server/scripts/simulate.ts` : N manettes de test sur un serveur réel, avec mesure de la
   synchronisation et de la latence ; création des 12 sorciers, « prêt », déplacements et sorts simultanés,
   rechargement de la moitié des téléphones (`--churn`), lancement, acclamations et retour au salon.
+- `apps/game-server/test/duel.integration.test.ts` et `duelGame.test.ts` : déroulé du duel, sorts refusés
+  avant le signal, Expelliarmus et Protego, projectiles publiés, Stupefix, pause, rechargement en plein duel,
+  « Passer », duels complets de bots à 2, 4, 8 et 12 (un seul vainqueur, places, points, maisons), fin figée
+  dès que le duel est décidé, relance depuis la Grande Salle et fin du tournoi.
 
 ### Parcours navigateur de bout en bout
 
@@ -223,10 +274,25 @@ comptes à rebours identiques sur tous les téléphones, le rechargement pendant
 l'exclusion. Il mesure aussi le délai entre l'appui sur un téléphone et l'affichage sur la télé.
 Options : `E2E_BASE` (adresse du site), `E2E_SHOTS` (dossier de captures), `E2E_REPORT` (rapport JSON).
 
+```bash
+TIME_SCALE=0.4 DUEL_FIGHT_SECONDS=90 npm run dev:server & npm run dev:web &
+npm run e2e:duel -- 2 4 8 12
+```
+
+`e2e/duel.e2e.cjs` joue des duels entiers dans de vrais navigateurs, avec des téléphones de tailles variées
+(iPhone 13, Pixel 7, iPhone SE, Galaxy S9+, iPhone 14 Pro Max, iPhone 13 tenu à l'horizontale) : bouton du
+son, lancement, cérémonie écourtée, arène, duellistes, compte à rebours identique sur la télé et les
+téléphones, disposition de la manette (rien ne déborde ni ne se chevauche), sorts bloqués avant le signal,
+Expelliarmus visible en vol puis bloqué par Protego, dégâts identiques sur la télé et le téléphone touché,
+sort confirmé sans refus pour le lanceur, Stupefix, pause, manette rechargée en plein duel, puis un combat
+entier joué **au toucher** (un doigt tient le joystick, un autre touche les sorts), téléphones éliminés
+vérifiés en direct, vainqueur, places et points identiques partout, retour dans la Grande Salle et entrée
+refusée à un retardataire. Captures dans `docs/captures-duel/`.
+
 Le serveur envoie l'état aux écrans toutes les 33 ms (30 fois par seconde) ; la télé et les téléphones
 ne redessinent que ce qui a changé.
 
-La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes et le
-build du site.
+La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes, un
+duel complet de 12 bots et le build du site.
 
 Les tests automatiques ne remplacent pas un essai avec de vrais téléphones : ce sera fait en Phase 6.

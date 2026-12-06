@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientMessage, HOUSES, isRoomCode, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
+import { ClientMessage, HOUSE_IDS, HOUSES, isRoomCode, isSkippableStage, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { HogwartsCrest } from "@/components/art/HouseCrest";
@@ -127,9 +127,19 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
               Salon ouvert · {ready} sur {players.length} prêt{ready > 1 ? "s" : ""}
               <span className="block text-base text-ivory-200/75 italic">{blocker ?? "Tout le monde est prêt."}</span>
             </p>
+          ) : phase === "hall" ? (
+            <p className="text-xl text-ivory-50" data-host-phase="hall">
+              Grande Salle, entre deux épreuves
+              <span className="block text-base text-ivory-200/75 italic">
+                {snapshot?.round ?? 0} épreuve{(snapshot?.round ?? 0) > 1 ? "s" : ""} jouée{(snapshot?.round ?? 0) > 1 ? "s" : ""} · les entrées restent fermées
+              </span>
+            </p>
           ) : (
-            <p className="text-xl text-ivory-50">
-              Cérémonie d&apos;ouverture · {stageLabel}
+            <p className="text-xl text-ivory-50" data-host-phase={phase} data-host-stage={snapshot?.stage}>
+              {phase === "playing" ? "Duel de sorciers" : "Cérémonie d'ouverture"} · {stageLabel}
+              {phase === "playing" && snapshot?.stage === "fight" && (
+                <span className="ml-2 text-base text-ivory-200/80 italic">({players.filter((p) => !p.out).length} en lice)</span>
+              )}
               {snapshot?.paused && <span className="smallcaps ml-3 text-base text-gold-300">— en pause</span>}
             </p>
           )}
@@ -139,10 +149,33 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
             <Button onClick={() => connection?.send(ClientMessage.START)} disabled={blocker !== null || view.status !== "connected"} title={blocker ?? undefined}>
               Lancer le tournoi
             </Button>
+          ) : phase === "hall" ? (
+            <>
+              <Button onClick={() => connection?.send(ClientMessage.PLAY, { game: "duel" })} disabled={view.status !== "connected"}>
+                Lancer le Duel de sorciers
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  if (window.confirm("Terminer le tournoi ? Tout le monde revient au salon, les inscriptions rouvrent.")) connection?.send(ClientMessage.END);
+                }}
+                disabled={view.status !== "connected"}
+              >
+                Terminer le tournoi
+              </Button>
+            </>
           ) : (
             <>
               <Button variant="ghost" onClick={() => connection?.send(ClientMessage.PAUSE, { paused: !snapshot?.paused })} disabled={view.status !== "connected"}>
                 {snapshot?.paused ? "Reprendre" : "Pause"}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => connection?.send(ClientMessage.SKIP)}
+                disabled={view.status !== "connected" || !!snapshot?.paused || !isSkippableStage(snapshot?.stage ?? "")}
+                title="Écourter cette présentation"
+              >
+                Passer
               </Button>
               <Button
                 variant="danger"
@@ -160,6 +193,20 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
       </section>
 
       <div className="mx-auto mt-6 grid max-w-6xl gap-6 lg:grid-cols-[1fr_20rem]">
+        {phase !== "lobby" && snapshot && (
+          <Frame title="Coupe des Quatre Maisons" material="parchment" className="lg:col-span-2">
+            <div className="flex flex-wrap justify-center gap-6" data-host-house-points>
+              {HOUSE_IDS.filter((h) => players.some((p) => p.house === h)).map((h) => (
+                <p key={h} className="text-xl">
+                  <span className="font-semibold" style={{ color: HOUSES[h].primary }}>
+                    {HOUSES[h].name}
+                  </span>{" "}
+                  <span className="font-serif text-2xl font-semibold">{snapshot.housePoints[h] ?? 0}</span>
+                </p>
+              ))}
+            </div>
+          </Frame>
+        )}
         <Frame title="Registre des sorciers" material="parchment">
           <p className="smallcaps -mt-3 mb-3 text-center text-ink-soft">
             {players.length} sur {snapshot?.maxPlayers ?? 12} places
@@ -206,7 +253,17 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
   );
 }
 
+const DUEL_STAGE_LABELS: Record<string, string> = {
+  arena: "présentation de l'arène",
+  roster: "présentation des duellistes",
+  countdown: "compte à rebours",
+  fight: "combat en cours",
+  victory: "annonce du vainqueur",
+  scores: "attribution des points",
+};
+
 function describeStage(stage: string): string {
+  if (DUEL_STAGE_LABELS[stage]) return DUEL_STAGE_LABELS[stage];
   const house = stageHouse(stage);
   if (house) return `présentation de ${HOUSES[house].name}`;
   if (stage === "opening") return "ouverture";

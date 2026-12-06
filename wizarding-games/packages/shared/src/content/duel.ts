@@ -103,6 +103,12 @@ export const DUEL_TIMING = {
   scoresMs: 12000,
 } as const;
 
+/** Chiffre du compte à rebours (3, 2, 1) : même calcul sur la télé et les téléphones. */
+export function countdownDigit(remainingMs: number, stageMs: number): number {
+  if (stageMs <= 0) return 3;
+  return Math.min(3, Math.max(1, Math.ceil((remainingMs / stageMs) * 3)));
+}
+
 /** Étapes que l'hôte peut écourter (jamais le compte à rebours ni le combat). */
 export function isSkippableStage(stage: string): boolean {
   return stage === "arena" || stage === "roster" || stage === "victory" || stage === "scores" || stage === "opening" || stage === "finale" || stage.startsWith("house:");

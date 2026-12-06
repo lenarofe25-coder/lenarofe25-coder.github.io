@@ -314,10 +314,11 @@ async function run(n, browser, report) {
     for (let k = 1; k <= 5; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...j, x: j.x + k * 14 }] });
     // Deuxième doigt sur Wingardium Leviosa, pendant que le premier tient le joystick.
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...j, x: j.x + 70 }, b] });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ ...j, x: j.x + 70 }] });
+    // touchEnd liste le doigt qui se lève : celui du sort ; le pouce reste sur le joystick.
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [b] });
     await sleep(900);
     const xDuring = await wizard(p.nickname).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ ...j, x: j.x + 70 }] });
     await display.getByText("Wingardium Leviosa !").first().waitFor({ timeout: 2000 }).catch(async () => {
       throw new Error("le sort lancé avec le second doigt n'est pas arrivé");
     });

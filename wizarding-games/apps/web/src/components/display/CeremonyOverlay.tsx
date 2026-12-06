@@ -129,7 +129,7 @@ function Finale({ snapshot, done }: { snapshot: TournamentSnapshot; done: boolea
   const houses = HOUSE_IDS.filter((h) => snapshot.players.some((p) => p.house === h));
   return (
     <>
-      <h2 className="title text-gilded text-[100px] leading-none">{done ? "Les épreuves approchent" : "Que le tournoi commence !"}</h2>
+      <h2 className="title text-gilded text-[100px] leading-none">Que le tournoi commence !</h2>
       <div className="mt-[40px] flex gap-[50px]">
         {houses.map((h, i) => (
           <motion.div key={h} initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.2 }} className="flex flex-col items-center">
@@ -141,11 +141,7 @@ function Finale({ snapshot, done }: { snapshot: TournamentSnapshot; done: boolea
           </motion.div>
         ))}
       </div>
-      {done && (
-        <p className="mt-[40px] max-w-[1100px] text-center text-[32px] text-ivory-200 italic">
-          Les cinq épreuves du tournoi arriveront dans la prochaine phase de développement. L&apos;hôte peut ramener tout le monde dans la Grande Salle.
-        </p>
-      )}
+      <p className="mt-[40px] max-w-[1100px] text-center text-[32px] text-ivory-200 italic">Première épreuve : le Duel de sorciers. Préparez vos baguettes !</p>
     </>
   );
 }

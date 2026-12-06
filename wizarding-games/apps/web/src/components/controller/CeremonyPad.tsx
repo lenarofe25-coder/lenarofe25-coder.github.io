@@ -31,8 +31,8 @@ export function CeremonyPad({ me, snapshot, connection, magic }: { me: PlayerVie
     title = "Que le tournoi commence !";
     detail = "Toutes les maisons sont réunies dans la Grande Salle.";
   } else {
-    title = "Les épreuves approchent";
-    detail = "Les cinq épreuves du Tournoi arriveront dans une prochaine version. L'hôte peut revenir au salon.";
+    title = "Le duel approche";
+    detail = "Première épreuve : le Duel de sorciers. Prépare ta baguette !";
   }
 
   return (

@@ -24,6 +24,7 @@ export interface TournamentSnapshot {
   phase: Phase;
   stage: string;
   phaseEndsAt: number;
+  stageMs: number;
   paused: boolean;
   pausedRemainingMs: number;
   houseCheers: Record<string, number>;
@@ -56,6 +57,7 @@ interface RawState {
   phase: Phase;
   stage: string;
   phaseEndsAt: number;
+  stageMs: number;
   paused: boolean;
   pausedRemainingMs: number;
   houseCheers: Map<string, number>;
@@ -120,6 +122,7 @@ function toSnapshot(state: RawState): TournamentSnapshot {
     phase: state.phase,
     stage: state.stage,
     phaseEndsAt: state.phaseEndsAt,
+    stageMs: state.stageMs ?? 0,
     paused: state.paused,
     pausedRemainingMs: state.pausedRemainingMs,
     houseCheers,

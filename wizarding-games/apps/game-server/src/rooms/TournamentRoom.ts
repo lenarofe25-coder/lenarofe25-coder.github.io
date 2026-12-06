@@ -447,6 +447,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.state.phase = "hall";
     this.state.stage = "";
     this.state.phaseEndsAt = 0;
+    this.state.stageMs = 0;
     clearDuelState(this.state);
     this.placeInHall(false);
   }
@@ -496,7 +497,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   private castSpell(client: Client, player: PlayerState, message: SpellMessage): void {
     if (this.state.phase === "playing") {
       if (!isDuelSpell(message.spell)) return this.reject(client, message.aid, "Ce sort n'a pas sa place dans un duel.");
-      const refusal = this.duel?.cast(player, message.spell, Date.now()) ?? "Aucun duel en cours.";
+      const refusal = this.duel ? this.duel.cast(player, message.spell, Date.now()) : "Aucun duel en cours.";
       if (refusal) return this.reject(client, message.aid, refusal);
       player.spell = message.spell;
       player.spellSeq = (player.spellSeq + 1) % 65536;
@@ -586,6 +587,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.state.stage = "";
     this.state.game = "";
     this.state.phaseEndsAt = 0;
+    this.state.stageMs = 0;
     this.state.paused = false;
     this.state.pausedAt = 0;
     this.state.pausedRemainingMs = 0;
