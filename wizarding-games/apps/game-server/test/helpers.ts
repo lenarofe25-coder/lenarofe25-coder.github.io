@@ -3,8 +3,8 @@ import { Client, type Room } from "@colyseus/sdk";
 import { ServerMessage, type CreateRoomResponse, type PlayerView, type WelcomeMessage } from "@wg/shared";
 import { startGameServer, type RunningGameServer } from "../src/index.ts";
 
-export async function startTestServer(): Promise<RunningGameServer & { url: string }> {
-  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000, timeScale: 0.05 });
+export async function startTestServer(overrides: Partial<import("../src/config.ts").ServerConfig> = {}): Promise<RunningGameServer & { url: string }> {
+  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000, timeScale: 0.05, duelFightMs: 20_000, ...overrides });
   return { ...running, url: `http://127.0.0.1:${running.port}` };
 }
 

@@ -3,7 +3,9 @@ import {
   ClientMessage,
   ClockSync,
   ServerMessage,
+  type FxMessage,
   type JoinOptions,
+  type ProjectileView,
   type Phase,
   type PlayerView,
   type PongMessage,
@@ -29,6 +31,12 @@ export interface TournamentSnapshot {
   maxPlayers: number;
   /** Triés par ordre d'arrivée. */
   players: PlayerView[];
+  game: string;
+  round: number;
+  winnerId: string;
+  pausedAt: number;
+  housePoints: Record<string, number>;
+  projectiles: ProjectileView[];
 }
 
 export interface ConnectionView {
@@ -54,6 +62,12 @@ interface RawState {
   hostConnected: boolean;
   maxPlayers: number;
   players: Map<string, PlayerView>;
+  game: string;
+  round: number;
+  winnerId: string;
+  pausedAt: number;
+  housePoints: Map<string, number>;
+  projectiles: Map<string, ProjectileView>;
 }
 
 function toSnapshot(state: RawState): TournamentSnapshot {
@@ -79,8 +93,25 @@ function toSnapshot(state: RawState): TournamentSnapshot {
       levitateUntil: p.levitateUntil,
       spell: p.spell,
       spellSeq: p.spellSeq,
+      hp: p.hp,
+      out: p.out,
+      place: p.place,
+      gamePoints: p.gamePoints,
+      shieldUntil: p.shieldUntil,
+      stunUntil: p.stunUntil,
+      castUntil: p.castUntil,
+      cast: p.cast,
+      aim: p.aim,
+      hitSeq: p.hitSeq,
+      kos: p.kos,
+      damage: p.damage,
+      eliminatedBy: p.eliminatedBy,
     }),
   );
+  const housePoints: Record<string, number> = {};
+  state.housePoints?.forEach((v, k) => (housePoints[k] = v));
+  const projectiles: ProjectileView[] = [];
+  state.projectiles?.forEach((p) => projectiles.push({ id: p.id, spell: p.spell, owner: p.owner, x0: p.x0, y0: p.y0, vx: p.vx, vy: p.vy, t0: p.t0 }));
   const houseCheers: Record<string, number> = {};
   state.houseCheers?.forEach((v, k) => (houseCheers[k] = v));
   players.sort((a, b) => a.order - b.order);
@@ -95,6 +126,12 @@ function toSnapshot(state: RawState): TournamentSnapshot {
     hostConnected: state.hostConnected,
     maxPlayers: state.maxPlayers,
     players,
+    game: state.game ?? "",
+    round: state.round ?? 0,
+    winnerId: state.winnerId ?? "",
+    pausedAt: state.pausedAt ?? 0,
+    housePoints,
+    projectiles,
   };
 }
 
@@ -116,6 +153,13 @@ export class TournamentConnection {
     lastRejection: null,
   };
   private readonly listeners = new Set<() => void>();
+  private readonly fxListeners = new Set<(fx: FxMessage[]) => void>();
+
+  /** Effets ponctuels envoyés par le serveur aux écrans (impacts, boucliers, explosions…). */
+  onFx = (listener: (fx: FxMessage[]) => void): (() => void) => {
+    this.fxListeners.add(listener);
+    return () => this.fxListeners.delete(listener);
+  };
   private pingTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryCount = 0;
@@ -216,6 +260,9 @@ export class TournamentConnection {
 
     room.onMessage(ServerMessage.WELCOME, (m: WelcomeMessage) => this.update({ playerId: m.playerId }));
     room.onMessage(ServerMessage.REJECTED, (m: RejectedMessage) => this.update({ lastRejection: m }));
+    room.onMessage(ServerMessage.FX, (fx: FxMessage[]) => {
+      for (const l of this.fxListeners) l(fx);
+    });
     room.onMessage(ServerMessage.PONG, (m: PongMessage) => {
       this.clock.addSample(m.t, m.serverTime, Date.now());
     });

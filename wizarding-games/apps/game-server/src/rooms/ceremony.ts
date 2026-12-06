@@ -34,6 +34,13 @@ export class CeremonyDirector {
     return true;
   }
 
+  /** L'hôte écourte l'étape en cours. */
+  skip(now: number): boolean {
+    if (this.index < 0 || this.timer.paused) return false;
+    this.timer.start(0, now);
+    return true;
+  }
+
   reset(): void {
     this.stages = [];
     this.index = -1;

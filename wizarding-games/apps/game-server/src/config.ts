@@ -8,6 +8,8 @@ export interface ServerConfig {
   roomCreationsPer10Min: number;
   /** Multiplie les durées des séquences chronométrées (1 = normal). Utile pour les tests et les répétitions. */
   timeScale: number;
+  /** Durée maximale d'un combat du Duel, en millisecondes (non affectée par timeScale). */
+  duelFightMs: number;
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -22,5 +24,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       .filter(Boolean),
     roomCreationsPer10Min: Number(env.ROOM_CREATIONS_PER_10_MIN ?? 30) || 30,
     timeScale: Math.min(10, Math.max(0.01, Number(env.TIME_SCALE ?? 1) || 1)),
+    duelFightMs: Math.round(Math.min(600, Math.max(5, Number(env.DUEL_FIGHT_SECONDS ?? 150) || 150)) * 1000),
   };
 }

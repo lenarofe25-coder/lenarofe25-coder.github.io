@@ -109,6 +109,10 @@ export const ClientMessage = {
   PAUSE: "host:pause",
   /** Hôte : arrêter le tournoi et revenir au salon. `{ aid }` */
   END: "host:end",
+  /** Hôte : écourter une étape de présentation (cérémonie, présentation du duel, résultats). `{ aid }` */
+  SKIP: "host:skip",
+  /** Hôte, depuis la Grande Salle entre deux épreuves : lancer un mini-jeu. `{ aid, game }` */
+  PLAY: "host:play",
 } as const;
 
 /** Messages serveur → client. */
@@ -119,6 +123,8 @@ export const ServerMessage = {
   WELCOME: "welcome",
   /** Refus d'une action : `{ aid?, reason }`. */
   REJECTED: "rejected",
+  /** Effets visuels et sonores ponctuels, envoyés aux écrans : `FxMessage[]`. */
+  FX: "fx",
 } as const;
 
 /** Toute action de jeu porte un identifiant unique pour éviter les doublons (réseau instable, double tap). */
@@ -170,6 +176,22 @@ export interface SpellMessage extends ActionEnvelope {
 export interface PauseMessage extends ActionEnvelope {
   paused: boolean;
 }
+export interface PlayMessage extends ActionEnvelope {
+  game: string;
+}
+/** Mini-jeux disponibles. */
+export const GAMES = ["duel"] as const;
+export type GameId = (typeof GAMES)[number];
+
+/** Événement d'effet (impact, bouclier, étincelles, explosion, élimination) ; heure serveur `t`. */
+export type FxMessage =
+  | { k: "hit"; t: number; x: number; y: number; target: string; by: string; spell: string; damage: number }
+  | { k: "block"; t: number; x: number; y: number; target: string; by: string; spell: string }
+  | { k: "clash"; t: number; x: number; y: number; spells: string[] }
+  | { k: "wall"; t: number; x: number; y: number; spell: string }
+  | { k: "boom"; t: number; x: number; y: number; by: string }
+  | { k: "stun"; t: number; target: string }
+  | { k: "ko"; t: number; target: string; by: string };
 
 /** Raison pour laquelle l'hôte ne peut pas encore lancer (null = possible). */
 export function startBlocker(players: { ready: boolean; connected: boolean; house: string; character: string }[]): string | null {

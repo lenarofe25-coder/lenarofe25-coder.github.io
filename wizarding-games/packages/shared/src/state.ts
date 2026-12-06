@@ -9,7 +9,8 @@ import type { HouseId } from "./houses.ts";
  * Les informations privées (recette d'un joueur, etc.) passent par des messages individuels.
  */
 
-export const PHASES = ["lobby", "intro", "playing", "results", "ceremony", "ended"] as const;
+/** lobby : salon ouvert · intro : cérémonie d'ouverture · playing : un mini-jeu · hall : Grande Salle entre deux épreuves (entrées fermées). */
+export const PHASES = ["lobby", "intro", "playing", "hall"] as const;
 export type Phase = (typeof PHASES)[number];
 
 export interface PlayerView {
@@ -43,6 +44,40 @@ export interface PlayerView {
   /** Dernier sort lancé et compteur qui change à chaque lancer (pour déclencher l'animation). */
   spell: string;
   spellSeq: number;
+
+  // --- Duel (remis à zéro à chaque partie) ---
+  hp: number;
+  /** Éliminé du duel en cours. */
+  out: boolean;
+  /** Place obtenue au dernier duel (0 tant que non classé). */
+  place: number;
+  /** Points gagnés au dernier mini-jeu. */
+  gamePoints: number;
+  /** Échéances en heure serveur. */
+  shieldUntil: number;
+  stunUntil: number;
+  castUntil: number;
+  /** Sort en préparation (baguette illuminée). */
+  cast: string;
+  /** Direction de visée, radians. */
+  aim: number;
+  /** Change à chaque coup reçu. */
+  hitSeq: number;
+  kos: number;
+  damage: number;
+  eliminatedBy: string;
+}
+
+/** Sort en vol : trajectoire rectiligne, position = (x0, y0) + (vx, vy) · (t − t0). */
+export interface ProjectileView {
+  id: number;
+  spell: string;
+  owner: string;
+  x0: number;
+  y0: number;
+  vx: number;
+  vy: number;
+  t0: number;
 }
 
 export interface TournamentView {
@@ -60,4 +95,14 @@ export interface TournamentView {
   players: Map<string, PlayerView>;
   /** Acclamations reçues par maison pendant la cérémonie. */
   houseCheers: Map<string, number>;
+  /** Mini-jeu en cours ou dernier joué ("duel"). */
+  game: string;
+  /** Nombre de mini-jeux terminés depuis le lancement du tournoi. */
+  round: number;
+  winnerId: string;
+  /** Heure serveur de la mise en pause (0 hors pause) : les écrans y figent les sorts en vol. */
+  pausedAt: number;
+  /** Points cumulés des maisons sur le tournoi. */
+  housePoints: Map<string, number>;
+  projectiles: Map<string, ProjectileView>;
 }

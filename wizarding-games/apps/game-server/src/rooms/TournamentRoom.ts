@@ -5,6 +5,11 @@ import {
   CloseReason,
   LEVITATE_MS,
   LOBBY_SPELLS,
+  GAMES,
+  isDuelSpell,
+  isSkippableStage,
+  type FxMessage,
+  type PlayMessage,
   isHouseId,
   isLobbySpell,
   startBlocker,
@@ -33,6 +38,7 @@ import {
   type WelcomeMessage,
 } from "@wg/shared";
 import { CeremonyDirector } from "./ceremony.ts";
+import { DuelGame, clearDuelState, resetDuelFields } from "./duel.ts";
 import { PlayerRegistry, newPlayerId, secretMatches } from "./identity.ts";
 import { missingForReady, validateProfile } from "./profile.ts";
 import { PlayerState, TournamentState } from "./schema.ts";
@@ -42,6 +48,8 @@ export interface TournamentCreateOptions {
   roomCode: string;
   hostKeyHash: string;
   timeScale?: number;
+  /** Durée maximale d'un combat du Duel (ms). */
+  duelFightMs?: number;
 }
 
 interface ClientData {
@@ -102,6 +110,9 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   private readonly runtime = new Map<string, PlayerRuntime>();
   private readonly ceremony = new CeremonyDirector();
   private timeScale = 1;
+  private duelFightMs = 150_000;
+  /** Mini-jeu en cours (phase « playing »). */
+  private duel: DuelGame | null = null;
   private nextOrder = 0;
   private lastActivity = Date.now();
   private readonly createdAt = Date.now();
@@ -113,6 +124,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.roomId = options.roomCode;
     this.hostKeyHash = options.hostKeyHash;
     this.timeScale = options.timeScale ?? 1;
+    this.duelFightMs = options.duelFightMs ?? 150_000;
     // La salle survit à un écran rechargé ou à des téléphones en veille : on gère nous-mêmes sa fermeture.
     this.autoDispose = false;
 
@@ -176,7 +188,9 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     this.onMessage(ClientMessage.MOVE, (client, message: MoveMessage) => {
       if (!this.allow(client) || client.userData?.role !== "player") return;
       const player = this.playerFor(client);
-      if (!player || this.state.phase !== "lobby") return;
+      if (!player) return;
+      const phase = this.state.phase;
+      if (phase !== "lobby" && phase !== "hall" && phase !== "playing") return;
       const rt = this.runtimeOf(player.id);
       // Entrées continues : pas d'identifiant d'action, mais un numéro croissant ; une entrée en retard est ignorée.
       if (typeof message?.seq !== "number" || !Number.isInteger(message.seq) || message.seq <= rt.lastMoveSeq) return;
@@ -185,6 +199,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
       rt.lastMoveSeq = message.seq;
       rt.inputX = dir.x;
       rt.inputY = dir.y;
+      if (phase === "playing") this.duel?.setInput(player.id, dir.x, dir.y);
     });
 
     this.onMessage(ClientMessage.SPELL, (client, message: SpellMessage) => {
@@ -204,8 +219,28 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
 
     this.onMessage(ClientMessage.PAUSE, (client, message: PauseMessage) => {
       if (!this.accept(client, message, "host")) return;
-      if (this.state.phase === "lobby") return this.reject(client, message.aid, "Rien à mettre en pause dans le salon.");
+      if (this.state.phase !== "intro" && this.state.phase !== "playing") {
+        return this.reject(client, message.aid, "Rien à mettre en pause dans la Grande Salle.");
+      }
       this.setPaused(message.paused === true);
+    });
+
+    this.onMessage(ClientMessage.SKIP, (client, message: { aid?: string }) => {
+      if (!this.accept(client, message, "host")) return;
+      if (this.state.paused) return this.reject(client, message.aid, "Reprends d'abord le tournoi.");
+      if (!isSkippableStage(this.state.stage)) return this.reject(client, message.aid, "Cette étape ne peut pas être écourtée.");
+      const now = Date.now();
+      if (this.state.phase === "intro") this.ceremony.skip(now);
+      else if (this.state.phase === "playing") this.duel?.skip(now);
+      this.tick(0);
+    });
+
+    this.onMessage(ClientMessage.PLAY, (client, message: PlayMessage) => {
+      if (!this.accept(client, message, "host")) return;
+      if (this.state.phase !== "hall") return this.reject(client, message.aid, "Un mini-jeu se lance depuis la Grande Salle, entre deux épreuves.");
+      if (!(GAMES as readonly string[]).includes(message.game)) return this.reject(client, message.aid, "Mini-jeu inconnu.");
+      if (this.state.players.size < 2) return this.reject(client, message.aid, "Il faut au moins deux sorciers.");
+      this.startDuel(Date.now());
     });
 
     this.onMessage(ClientMessage.END, (client, message: { aid?: string }) => {
@@ -373,7 +408,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
 
   private tick(dtMs: number): void {
     const now = Date.now();
-    if (this.state.phase === "lobby") {
+    if (this.state.phase === "lobby" || this.state.phase === "hall") {
       for (const player of this.state.players.values()) {
         const rt = this.runtime.get(player.id);
         if (!rt || (rt.inputX === 0 && rt.inputY === 0)) continue;
@@ -384,8 +419,60 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
         player.facing = mover.facing;
       }
     } else if (this.state.phase === "intro" && this.ceremony.advanceIfDue(now)) {
-      this.state.stage = this.ceremony.current;
-      this.state.phaseEndsAt = this.ceremony.timer.deadline;
+      // Fin de la cérémonie : le premier mini-jeu commence aussitôt.
+      if (this.ceremony.current === "done") this.startDuel(now);
+      else {
+        this.state.stage = this.ceremony.current;
+        this.state.phaseEndsAt = this.ceremony.timer.deadline;
+      }
+    } else if (this.state.phase === "playing" && this.duel?.tick(now)) {
+      this.enterHall();
+    }
+  }
+
+  private startDuel(now: number): void {
+    this.ceremony.reset();
+    for (const p of this.state.players.values()) this.resetInput(p.id);
+    this.state.phase = "playing";
+    this.state.paused = false;
+    this.state.pausedAt = 0;
+    this.state.pausedRemainingMs = 0;
+    this.duel = new DuelGame(this.state, this.timeScale, this.duelFightMs, (fx) => this.sendFx(fx));
+    this.duel.start(now);
+  }
+
+  /** Retour dans la Grande Salle entre deux épreuves (entrées toujours fermées). */
+  private enterHall(): void {
+    this.duel = null;
+    this.state.phase = "hall";
+    this.state.stage = "";
+    this.state.phaseEndsAt = 0;
+    clearDuelState(this.state);
+    this.placeInHall(false);
+  }
+
+  /** Replace chaque sorcier à son point d'arrivée dans la Grande Salle. */
+  private placeInHall(resetResults: boolean): void {
+    for (const p of this.state.players.values()) {
+      const place = p.place;
+      const gamePoints = p.gamePoints;
+      resetDuelFields(p);
+      if (!resetResults) {
+        p.place = place;
+        p.gamePoints = gamePoints;
+      }
+      const spawn = spawnPoint(p.order);
+      p.x = spawn.x;
+      p.y = spawn.y;
+      p.facing = 1;
+      this.resetInput(p.id);
+    }
+  }
+
+  /** Effets ponctuels : seulement aux écrans (les manettes n'en ont pas besoin). */
+  private sendFx(fx: FxMessage[]): void {
+    for (const c of this.clients) {
+      if ((c.userData as ClientData | undefined)?.role === "display") c.send(ServerMessage.FX, fx);
     }
   }
 
@@ -407,10 +494,18 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   }
 
   private castSpell(client: Client, player: PlayerState, message: SpellMessage): void {
+    if (this.state.phase === "playing") {
+      if (!isDuelSpell(message.spell)) return this.reject(client, message.aid, "Ce sort n'a pas sa place dans un duel.");
+      const refusal = this.duel?.cast(player, message.spell, Date.now()) ?? "Aucun duel en cours.";
+      if (refusal) return this.reject(client, message.aid, refusal);
+      player.spell = message.spell;
+      player.spellSeq = (player.spellSeq + 1) % 65536;
+      return;
+    }
     if (!isLobbySpell(message.spell)) return this.reject(client, message.aid, "Sort inconnu.");
     const spell = LOBBY_SPELLS[message.spell];
     const phase = this.state.phase;
-    if (phase !== "lobby" && !(phase === "intro" && spell.inCeremony)) {
+    if (phase !== "lobby" && phase !== "hall" && !(phase === "intro" && spell.inCeremony)) {
       return this.reject(client, message.aid, `${spell.incantation} n'est pas utilisable maintenant.`);
     }
     if (this.state.paused) return this.reject(client, message.aid, "Le tournoi est en pause.");
@@ -447,6 +542,14 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
     }
     this.state.houseCheers.clear();
     for (const h of houses) this.state.houseCheers.set(h, 0);
+    // Nouveau tournoi : scores remis à zéro.
+    this.state.housePoints.clear();
+    for (const h of houses) this.state.housePoints.set(h, 0);
+    this.state.round = 0;
+    for (const p of this.state.players.values()) {
+      p.score = 0;
+      resetDuelFields(p);
+    }
     this.state.phase = "intro";
     this.state.paused = false;
     this.state.pausedRemainingMs = 0;
@@ -457,22 +560,37 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   private setPaused(paused: boolean): void {
     if (this.state.paused === paused) return;
     const now = Date.now();
-    if (paused) this.ceremony.timer.pause(now);
+    const duel = this.state.phase === "playing" ? this.duel : null;
+    if (duel) {
+      // Fige la simulation à l'instant exact de la pause avant de l'arrêter.
+      if (!paused) duel.resume(now);
+      else {
+        duel.tick(now);
+        duel.pause(now);
+      }
+    } else if (paused) this.ceremony.timer.pause(now);
     else this.ceremony.timer.resume(now);
+    const timer = duel ? duel.timer : this.ceremony.timer;
     this.state.paused = paused;
-    this.state.pausedRemainingMs = paused ? Math.round(this.ceremony.timer.remaining(now)) : 0;
-    this.state.phaseEndsAt = this.ceremony.timer.deadline;
+    this.state.pausedAt = paused ? now : 0;
+    this.state.pausedRemainingMs = paused ? Math.round(timer.remaining(now)) : 0;
+    this.state.phaseEndsAt = timer.deadline;
   }
 
   /** L'hôte arrête le tournoi : retour au salon, profils conservés, nouvelles arrivées de nouveau possibles. */
   private backToLobby(): void {
     this.ceremony.reset();
+    this.duel = null;
+    clearDuelState(this.state);
     this.state.phase = "lobby";
     this.state.stage = "";
+    this.state.game = "";
     this.state.phaseEndsAt = 0;
     this.state.paused = false;
+    this.state.pausedAt = 0;
     this.state.pausedRemainingMs = 0;
     this.state.houseCheers.clear();
+    this.placeInHall(true);
   }
 
   /** Vérifie qu'un nouveau joueur peut entrer ; lève une ServerError explicite sinon. */
@@ -509,6 +627,7 @@ export class TournamentRoom extends Room<{ state: TournamentState; client: Clien
   }
 
   private removePlayer(playerId: string): void {
+    this.duel?.forfeit(playerId);
     this.pendingReconnections.delete(playerId);
     this.registry.remove(playerId);
     this.ledger.forget(playerId);

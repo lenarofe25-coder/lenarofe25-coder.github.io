@@ -235,10 +235,10 @@ describe("lancement, cérémonie, pause, arrêt", () => {
     players[1]!.room.send(ClientMessage.SPELL, { aid: aid(), spell: "cheer" });
     await waitFor(() => host.state.houseCheers.get("gryffindor") === 2 && host.state.houseCheers.get("slytherin") === 1);
 
-    await waitFor(() => host.state.stage === "done", 5000, "fin de la cérémonie");
-    // Maisons sans joueur sautées, ordre traditionnel.
-    expect(seen.filter((s) => s !== "")).toEqual(["opening", "house:gryffindor", "house:slytherin", "finale", "done"]);
-    expect(host.state.phaseEndsAt).toBe(0);
+    await waitFor(() => host.state.phase === "playing", 5000, "fin de la cérémonie");
+    // Maisons sans joueur sautées, ordre traditionnel ; la cérémonie enchaîne sur le Duel.
+    expect(seen.filter((s) => s !== "").slice(0, 5)).toEqual(["opening", "house:gryffindor", "house:slytherin", "finale", "arena"]);
+    expect(host.state.game).toBe("duel");
     await close();
   });
 

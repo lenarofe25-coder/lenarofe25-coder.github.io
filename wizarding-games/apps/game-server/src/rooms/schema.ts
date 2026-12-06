@@ -25,6 +25,33 @@ export class PlayerState extends Schema {
   @type("float64") levitateUntil = 0;
   @type("string") spell = "";
   @type("uint16") spellSeq = 0;
+
+  // Duel
+  @type("uint8") hp = 100;
+  @type("boolean") out = false;
+  @type("uint8") place = 0;
+  @type("uint16") gamePoints = 0;
+  @type("float64") shieldUntil = 0;
+  @type("float64") stunUntil = 0;
+  @type("float64") castUntil = 0;
+  @type("string") cast = "";
+  @type("float32") aim = 0;
+  @type("uint16") hitSeq = 0;
+  @type("uint8") kos = 0;
+  @type("uint16") damage = 0;
+  @type("string") eliminatedBy = "";
+}
+
+/** Sort en vol (trajectoire rectiligne recalculée par les écrans). */
+export class ProjectileState extends Schema {
+  @type("uint32") id = 0;
+  @type("string") spell = "";
+  @type("string") owner = "";
+  @type("float32") x0 = 0;
+  @type("float32") y0 = 0;
+  @type("float32") vx = 0;
+  @type("float32") vy = 0;
+  @type("float64") t0 = 0;
 }
 
 export class TournamentState extends Schema {
@@ -38,4 +65,10 @@ export class TournamentState extends Schema {
   @type("uint8") maxPlayers = MAX_PLAYERS;
   @type({ map: PlayerState }) players = new MapSchema<PlayerState>();
   @type({ map: "uint32" }) houseCheers = new MapSchema<number>();
+  @type("string") game = "";
+  @type("uint8") round = 0;
+  @type("string") winnerId = "";
+  @type("float64") pausedAt = 0;
+  @type({ map: "uint32" }) housePoints = new MapSchema<number>();
+  @type({ map: ProjectileState }) projectiles = new MapSchema<ProjectileState>();
 }
