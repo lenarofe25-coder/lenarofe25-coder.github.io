@@ -1,3 +1,5 @@
+import { TOURNAMENT_GAMES, type TournamentGame } from "./content/tournament.ts";
+import type { PotionRecipe } from "./content/minigames.ts";
 /**
  * Contrat réseau entre le serveur Colyseus et les clients (écran, hôte, manettes).
  * Les manettes n'envoient que des intentions ; le serveur décide de tout.
@@ -111,8 +113,10 @@ export const ClientMessage = {
   END: "host:end",
   /** Hôte : écourter une étape de présentation (cérémonie, présentation du duel, résultats). `{ aid }` */
   SKIP: "host:skip",
-  /** Hôte, depuis la Grande Salle entre deux épreuves : lancer un mini-jeu. `{ aid, game }` */
+  /** Hôte, depuis la Grande Salle entre deux épreuves : lancer l'épreuve suivante sans attendre. `{ aid, game? }` */
   PLAY: "host:play",
+  /** Joueur : action d'épreuve (boost, ingrédient, Révélio, Stupéfix…). `{ aid, action }` */
+  ACTION: "game:action",
 } as const;
 
 /** Messages serveur → client. */
@@ -125,6 +129,8 @@ export const ServerMessage = {
   REJECTED: "rejected",
   /** Effets visuels et sonores ponctuels, envoyés aux écrans : `FxMessage[]`. */
   FX: "fx",
+  /** Information privée, au seul joueur concerné (recette de potion) : `SecretMessage`. */
+  SECRET: "secret",
 } as const;
 
 /** Toute action de jeu porte un identifiant unique pour éviter les doublons (réseau instable, double tap). */
@@ -177,11 +183,20 @@ export interface PauseMessage extends ActionEnvelope {
   paused: boolean;
 }
 export interface PlayMessage extends ActionEnvelope {
-  game: string;
+  game?: string;
 }
-/** Mini-jeux disponibles. */
-export const GAMES = ["duel"] as const;
-export type GameId = (typeof GAMES)[number];
+export interface ActionMessage extends ActionEnvelope {
+  action: string;
+}
+/** Recette secrète d'un joueur ; `seq` change à chaque nouvelle recette. */
+export interface SecretMessage {
+  game: "potions";
+  seq: number;
+  recipe: PotionRecipe;
+}
+/** Mini-jeux disponibles, dans l'ordre du tournoi. */
+export const GAMES = TOURNAMENT_GAMES;
+export type GameId = TournamentGame;
 
 /** Événement d'effet (impact, bouclier, étincelles, explosion, élimination) ; heure serveur `t`. */
 export type FxMessage =
@@ -191,7 +206,9 @@ export type FxMessage =
   | { k: "wall"; t: number; x: number; y: number; spell: string }
   | { k: "boom"; t: number; x: number; y: number; by: string }
   | { k: "stun"; t: number; target: string }
-  | { k: "ko"; t: number; target: string; by: string };
+  | { k: "ko"; t: number; target: string; by: string }
+  /** Effet d'une épreuve 2 à 5 (`e` : hoop, orb, bludger, brew, boom, relic, caught, stun, deposit…). */
+  | { k: "arena"; t: number; e: string; x?: number; y?: number; id?: string; by?: string; v?: number };
 
 /** Raison pour laquelle l'hôte ne peut pas encore lancer (null = possible). */
 export function startBlocker(players: { ready: boolean; connected: boolean; house: string; character: string }[]): string | null {

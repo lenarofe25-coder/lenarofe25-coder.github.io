@@ -17,8 +17,8 @@ Poudlard, cinq épreuves.
 | 1 | Monorepo, serveur Colyseus, types partagés, création de salle, entrée des joueurs, reconnexion | ✅ terminé |
 | 2 | Salon complet, QR code, personnages, maisons, baguettes, manette mobile, cérémonie d'ouverture | ✅ terminé |
 | 3 | État de jeu autoritaire, projectiles et collisions calculés par le serveur, effets synchronisés | ✅ terminé (avec le duel) |
-| 4 | Les cinq épreuves : **1. Duel de sorciers** ✅ ; les quatre autres | en cours |
-| 5 | Enchaînement du tournoi, scores des maisons, classement, cérémonie, PostgreSQL | à faire |
+| 4 | Les cinq épreuves : Duel, Course du Vif d'or, Cours de potions, Labyrinthe interdit, Bataille des maisons | ✅ terminé |
+| 5 | Enchaînement automatique du tournoi, scores des maisons, classement, cérémonie finale | ✅ terminé (sans PostgreSQL) |
 | 6 | Finitions, sons, performances, essais sur vrais téléphones, déploiement | à faire |
 
 ## Jouer en ligne (un seul lien, aucun ordinateur à laisser allumé)
@@ -90,6 +90,7 @@ et `apps/web/.env.example`.
 | `TIME_SCALE` | serveur | Accélère (< 1) ou ralentit les durées du déroulé, pour les tests (sauf le combat) | `1` |
 | `TRUST_PROXY` | serveur | Proxys de confiance (adresse IP réelle des joueurs) ; `true` derrière Render | `loopback` |
 | `DUEL_FIGHT_SECONDS` | serveur | Durée maximale d'un combat du duel (5 à 600 s) ; à l'échéance, classement aux PV restants | `150` |
+| `PLAY_TIME_SCALE` | serveur | Raccourcit (< 1) la durée de jeu des épreuves 2 à 5, pour les tests (0,02 à 4) | `1` |
 | `NEXT_PUBLIC_GAME_SERVER_URL` | site | Adresse du serveur vue par les navigateurs | même machine, port 2567 |
 | `NEXT_PUBLIC_PUBLIC_WEB_URL` | site | Adresse publique du site pour le lien d'invitation | adresse locale détectée |
 
@@ -146,7 +147,7 @@ le jeu tourne sur l'ordinateur de l'hôte (ou plus tard sur un hébergeur Node.j
 5. **Cérémonie d'ouverture**, synchronisée par des échéances serveur : ouverture, présentation de chaque
    maison représentée (ses membres et un compteur d'acclamations alimenté depuis les téléphones), réunion des
    maisons. L'hôte peut mettre en pause, reprendre ou arrêter (retour au salon, profils conservés).
-   À la fin de la cérémonie, le Duel de sorciers commence.
+   À la fin de la cérémonie, le Duel de sorciers commence, puis les épreuves s'enchaînent toutes seules.
 
 ### Épreuve 1 : le Duel de sorciers
 
@@ -157,7 +158,7 @@ Chaque sorcier apparaît avec le personnage choisi au salon et les couleurs de s
 **Déroulé** (cadencé par le serveur, identique sur tous les écrans) : présentation de l'arène et des sorts →
 présentation des duellistes → compte à rebours 3, 2, 1 → « Duel ! » → combat (PV de chacun en haut de l'écran,
 fil des éliminations) → annonce du vainqueur → points individuels et points de maison → **retour dans la
-Grande Salle** (Coupe des Quatre Maisons), d'où l'hôte relance un duel ou termine le tournoi. L'hôte peut
+Grande Salle** (Coupe des Quatre Maisons), puis l'épreuve suivante démarre seule. L'hôte peut
 écourter les présentations (« Passer »), mettre en pause (les sorts restent figés en l'air) ou arrêter.
 
 **Manette** : joystick (déplacement et visée ; le sort part vers l'adversaire le plus proche dans un cône de
@@ -189,6 +190,59 @@ télé sous forme d'événements, avec étincelles, ondes de choc et tremblement
 
 **Son** : ambiance et bruitages synthétisés en direct (Web Audio), aucun enregistrement. Le navigateur
 exige un geste : bouton « Activer le son » en bas de la télé (puis « Couper le son »).
+
+### Enchaînement du tournoi
+
+Duel → Course du Vif d'or → Cours de potions → Labyrinthe interdit → Bataille des quatre maisons →
+cérémonie finale. Après chaque épreuve, halte de 15 s dans la Grande Salle (scores des maisons, carte
+« Épreuve suivante » avec son compte à rebours), puis l'épreuve suivante démarre seule. Pendant la halte,
+l'hôte peut lancer l'épreuve tout de suite, mettre en pause ou terminer. Chaque épreuve suit le même
+déroulé, cadencé par le serveur : présentation (règles et commandes) → 3, 2, 1 → jeu → résultats (places et
+points, identiques sur la télé et les téléphones). Points de chaque épreuve : 100 pour le premier, 10 pour
+le dernier, plus les bonus de l'épreuve ; les maisons gagnent la **moyenne** des points de leurs membres.
+
+### Épreuve 2 : la Course du Vif d'or
+
+Terrain de Quidditch. Chacun pilote son balai au joystick (inertie, vitesse limitée) et franchit les sept
+anneaux dorés dans l'ordre, trois tours. Boutons : **Accélérer** (recharge 5 s), **Freiner**, **Tonneau**
+(esquive rapide, protège des Cognards). Les Cognards rebondissent sur le terrain et font caler le balai ;
+les fioles bleues donnent 5 points et une accélération. Après 15 s, le Vif d'or apparaît, file au hasard
+et fuit les balais trop proches : 30 points à qui l'attrape. Classement : anneaux franchis, puis ordre d'arrivée.
+
+### Épreuve 3 : le Cours de potions
+
+Cachots du château, un chaudron par joueur. **Chaque téléphone reçoit sa propre recette secrète** (2 à 4
+ingrédients, un ou deux « remuer n fois », une chauffe), envoyée à lui seul par un message individuel :
+elle n'apparaît ni dans l'état public ni sur la télé, qui ne montre que les chaudrons, la couleur, la
+progression et les explosions. Il faut ajouter les ingrédients dans l'ordre, remuer le bon nombre de fois,
+puis **Chauffer** et **Arrêter** quand la jauge est dans la zone verte. Une erreur fait exploser le
+chaudron et passe à la recette suivante. Toutes les 20 s, un événement touche toute la classe : feu ardent
+(la chaleur monte plus vite), Peeves (l'étagère change d'ordre sur les téléphones) ou inspection du
+professeur (potions réussies comptées double). Classement : potions réussies.
+
+### Épreuve 4 : le Labyrinthe interdit
+
+Forêt interdite, labyrinthe généré à chaque partie (23 × 13 cases). Flèches pour se déplacer (maintenir
+pour avancer), **Révélio** (recharge 9 s) pour dévoiler les passages secrets autour de soi. Reliques à
+ramasser : trois ouvrent la sortie au centre. Acromantules qui chassent les joueurs proches (une prise :
+retour au départ, une relique perdue), murs qui bougent toutes les 10 s, deux paires de portails, potions
+de vitesse. Classement : sortis d'abord (dans l'ordre), puis reliques, puis cases explorées.
+
+### Épreuve 5 : la Bataille des quatre maisons
+
+Grande arène, un camp par maison aux quatre coins. Joystick, **Stupéfix** (étourdit l'adversaire le plus
+proche, qui lâche sa relique), **Protego** (bloque Stupéfix), **Capturer** (rester 1,2 s dans un camp
+adverse pour lui voler une relique). Les reliques apparaissent au centre ; on les rapporte chez soi. Le
+classement des maisons se fait à la **moyenne par membre**, pour que les petites maisons aient leurs
+chances ; les points individuels ajoutent les dépôts, vols et étourdissements.
+
+### Cérémonie finale
+
+Les maisons sont révélées une à une, de la dernière à la première, avec leurs points ; la bannière de la
+maison gagnante s'illumine, le trophée monte sous une pluie de confettis ; puis le champion du tournoi et
+le podium (2e et 3e), la meilleure performance de chaque épreuve et le palmarès complet. Chaque téléphone
+affiche son rang, celui de sa maison et ses points par épreuve. L'hôte peut passer une étape, lancer un
+**Nouveau tournoi** (nouvelle cérémonie d'ouverture, mêmes sorciers) ou revenir au salon.
 
 ### Ce que le serveur décide (jamais le téléphone)
 
@@ -246,7 +300,8 @@ lumière de bougie, ornements fins, aucun dégradé « interface moderne » ni h
 
 Tout l'état Colyseus est visible par tous les clients de la salle : il ne contient que des données publiques
 (pseudo, maison, score, statut). Les informations propres à un joueur passent par des messages individuels
-(`client.send`), par exemple `welcome` aujourd'hui et la recette secrète de l'épreuve des potions plus tard.
+(`client.send`), par exemple `welcome` et la recette secrète de chaque joueur au Cours de potions (message `secret`, renvoyé
+à la reconnexion).
 
 ## Tests
 
@@ -278,6 +333,13 @@ npm run simulate -- --players 8 --duel --watch --room CODE --host-key CLÉ   # b
   avant le signal, Expelliarmus et Protego, projectiles publiés, Stupefix, pause, rechargement en plein duel,
   « Passer », duels complets de bots à 2, 4, 8 et 12 (un seul vainqueur, places, points, maisons), fin figée
   dès que le duel est décidé, relance depuis la Grande Salle et fin du tournoi.
+- `packages/game-logic/test/arenaGames.test.ts` : les quatre autres épreuves sans réseau (anneaux et tours,
+  Cognards, tonneau, Vif d'or ; recettes, erreurs, surchauffe, événements ; génération du labyrinthe,
+  reliques, sortie, acromantules, portails, Révélio, murs mobiles ; reliques, Stupéfix, Protego, capture,
+  moyenne par maison) et des bots qui les jouent.
+- `apps/game-server/test/tournament.integration.test.ts` : tournois **complets** joués par des bots à 2, 4,
+  8 et 12 (cinq épreuves enchaînées, points, historique, cérémonie finale, nouveau tournoi), recette
+  secrète envoyée au seul joueur concerné, commandes de l'hôte pendant les épreuves.
 
 ### Parcours navigateur de bout en bout
 
@@ -316,10 +378,22 @@ entier joué **au toucher** (un doigt tient le joystick, un autre touche les sor
 vérifiés en direct, vainqueur, places et points identiques partout, retour dans la Grande Salle et entrée
 refusée à un retardataire. Captures dans `docs/captures-duel/`.
 
+```bash
+TIME_SCALE=0.35 DUEL_FIGHT_SECONDS=12 PLAY_TIME_SCALE=0.25 npm run dev:server & npm run dev:web &
+npm run e2e:tournament -- 2 4 8 12
+```
+
+`e2e/tournament.e2e.cjs` joue le **tournoi entier** dans de vrais navigateurs, les téléphones pilotés au
+toucher : enchaînement automatique des cinq épreuves, balai dirigé vers les anneaux et Accélérer en
+recharge, recette secrète absente de la télé puis suivie pas à pas jusqu'à la potion réussie (et une erreur
+volontaire), déplacements et Révélio dans le labyrinthe, reliques rapportées et Stupéfix dans la bataille,
+disposition de chaque manette, résultats identiques sur la télé et les téléphones, cérémonie finale (rangs
+identiques sur les téléphones), nouveau tournoi puis retour au salon. Captures dans `docs/captures-tournoi/`.
+
 Le serveur envoie l'état aux écrans toutes les 33 ms (30 fois par seconde) ; la télé et les téléphones
 ne redessinent que ce qui a changé.
 
 La CI (`.github/workflows/wizarding-games.yml`) lance les types, les tests, la simulation à 12 manettes, un
-duel complet de 12 bots et le build du site.
+duel complet de 12 bots (les tournois complets sont dans `npm test`) et le build du site.
 
 Les tests automatiques ne remplacent pas un essai avec de vrais téléphones : ce sera fait en Phase 6.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientMessage, HOUSE_IDS, HOUSES, isRoomCode, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
+import { ClientMessage, GAME_INFO, HOUSE_IDS, HOUSES, isRoomCode, isTournamentGame, MIN_PLAYERS, RECOMMENDED_MIN_PLAYERS, stageHouse, startBlocker, type PlayerView } from "@wg/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { HogwartsCrest } from "@/components/art/HouseCrest";
@@ -132,12 +132,18 @@ function HostLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string })
             <p className="text-xl text-ivory-50" data-host-phase="hall">
               Grande Salle, entre deux épreuves
               <span className="block text-base text-ivory-200/75 italic">
-                {snapshot?.round ?? 0} épreuve{(snapshot?.round ?? 0) > 1 ? "s" : ""} jouée{(snapshot?.round ?? 0) > 1 ? "s" : ""} · les entrées restent fermées
+                {snapshot?.round ?? 0} épreuve{(snapshot?.round ?? 0) > 1 ? "s" : ""} jouée{(snapshot?.round ?? 0) > 1 ? "s" : ""}
+                {snapshot && isTournamentGame(snapshot.nextGame) ? ` · prochaine : ${GAME_INFO[snapshot.nextGame].title}, elle démarre toute seule` : ""}
               </span>
+            </p>
+          ) : phase === "final" ? (
+            <p className="text-xl text-ivory-50" data-host-phase="final" data-host-stage={snapshot?.stage}>
+              Cérémonie finale · {FINAL_LABELS[snapshot?.stage ?? ""] ?? "…"}
+              <span className="block text-base text-ivory-200/75 italic">Tu peux relancer un nouveau tournoi avec les mêmes sorciers.</span>
             </p>
           ) : (
             <p className="text-xl text-ivory-50" data-host-phase={phase} data-host-stage={snapshot?.stage}>
-              {phase === "playing" ? "Duel de sorciers" : "Cérémonie d'ouverture"} · {stageLabel}
+              {phase === "playing" ? (isTournamentGame(snapshot?.game) ? GAME_INFO[snapshot.game].title : "Épreuve") : "Cérémonie d'ouverture"} · {stageLabel}
               {phase === "playing" && snapshot?.stage === "fight" && (
                 <span className="ml-2 text-base text-ivory-200/80 italic">({players.filter((p) => !p.out).length} en lice)</span>
               )}
@@ -221,8 +227,12 @@ const DUEL_STAGE_LABELS: Record<string, string> = {
   scores: "attribution des points",
 };
 
+const FINAL_LABELS: Record<string, string> = { houses: "classement des maisons", trophy: "remise du trophée", champions: "champions", end: "palmarès" };
+const GAME_STAGE_LABELS: Record<string, string> = { intro: "présentation", countdown: "compte à rebours", play: "en cours", results: "résultats" };
+
 function describeStage(stage: string): string {
   if (DUEL_STAGE_LABELS[stage]) return DUEL_STAGE_LABELS[stage];
+  if (GAME_STAGE_LABELS[stage]) return GAME_STAGE_LABELS[stage];
   const house = stageHouse(stage);
   if (house) return `présentation de ${HOUSES[house].name}`;
   if (stage === "opening") return "ouverture";

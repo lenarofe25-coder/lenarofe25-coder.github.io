@@ -1,6 +1,7 @@
 import { DuelSim, PausableTimer, type DuelEvent } from "@wg/game-logic";
 import {
   DUEL_HP,
+  addHistory,
   DUEL_TIMING,
   duelPoints,
   duelSpawn,
@@ -186,6 +187,8 @@ export class DuelGame {
       p.place = r.place;
       p.gamePoints = duelPoints(r.place, n, r.kos);
       p.score += p.gamePoints;
+      p.history = addHistory(p.history, "duel", p.gamePoints);
+      p.summary = r.kos ? `${r.kos} sorcier${r.kos > 1 ? "s" : ""} mis hors combat` : r.place === 1 ? "Dernier debout" : "";
       p.cast = "";
       p.castUntil = 0;
       p.shieldUntil = 0;
@@ -196,6 +199,7 @@ export class DuelGame {
       this.state.housePoints.set(house, (this.state.housePoints.get(house) ?? 0) + housePointsFrom(points));
     }
     this.state.winnerId = ranking[0]?.id ?? "";
+    if (ranking[0]) this.state.gameWinners.set("duel", ranking[0].id);
     this.state.round = (this.state.round + 1) % 256;
     this.sim = null;
     this.enter("victory", now);

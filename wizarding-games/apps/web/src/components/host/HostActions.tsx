@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientMessage, isSkippableStage, startBlocker } from "@wg/shared";
+import { ClientMessage, GAME_INFO, isSkippableStage, isTournamentGame, startBlocker } from "@wg/shared";
 import { Button } from "@/components/ui/Button";
 import type { TournamentConnection, TournamentSnapshot } from "@/lib/net/connection";
 
@@ -34,8 +34,11 @@ export function HostActions({
   if (phase === "hall") {
     return (
       <>
-        <Button className={cls} onClick={() => connection?.send(ClientMessage.PLAY, { game: "duel" })} disabled={!connected}>
-          Lancer le Duel de sorciers
+        <Button className={cls} onClick={() => connection?.send(ClientMessage.PLAY)} disabled={!connected || !isTournamentGame(snapshot?.nextGame)}>
+          {isTournamentGame(snapshot?.nextGame) ? `Lancer ${GAME_INFO[snapshot.nextGame].title.replace(/^(Le|La) /, (m) => (m === "Le " ? "le " : "la "))} maintenant` : "Épreuve suivante"}
+        </Button>
+        <Button className={cls} variant="ghost" onClick={() => connection?.send(ClientMessage.PAUSE, { paused: !snapshot?.paused })} disabled={!connected}>
+          {snapshot?.paused ? "Reprendre" : "Pause"}
         </Button>
         <Button
           className={cls}
@@ -46,6 +49,23 @@ export function HostActions({
           disabled={!connected}
         >
           Terminer le tournoi
+        </Button>
+      </>
+    );
+  }
+  if (phase === "final") {
+    return (
+      <>
+        {snapshot?.stage !== "end" && (
+          <Button className={cls} variant="ghost" onClick={() => connection?.send(ClientMessage.SKIP)} disabled={!connected || !!snapshot?.paused} title="Passer à la suite de la cérémonie">
+            Passer
+          </Button>
+        )}
+        <Button className={cls} onClick={() => connection?.send(ClientMessage.START)} disabled={!connected}>
+          Nouveau tournoi
+        </Button>
+        <Button className={cls} variant="ghost" onClick={() => connection?.send(ClientMessage.END)} disabled={!connected}>
+          Retour au salon
         </Button>
       </>
     );

@@ -75,7 +75,7 @@ export function registerRoutes(app: Application, config: ServerConfig): void {
       code = await allocateRoomCode();
       reservingCodes.add(code);
       const hostKey = newSecret();
-      const options: TournamentCreateOptions = { roomCode: code, hostKeyHash: hashSecret(hostKey), timeScale: config.timeScale, duelFightMs: config.duelFightMs };
+      const options: TournamentCreateOptions = { roomCode: code, hostKeyHash: hashSecret(hostKey), timeScale: config.timeScale, duelFightMs: config.duelFightMs, playScale: config.playScale };
       await matchMaker.createRoom(ROOM_NAME, options);
       const body: CreateRoomResponse = { roomCode: code, hostKey };
       res.status(201).json(body);

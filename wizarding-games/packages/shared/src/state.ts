@@ -9,8 +9,11 @@ import type { HouseId } from "./houses.ts";
  * Les informations privées (recette d'un joueur, etc.) passent par des messages individuels.
  */
 
-/** lobby : salon ouvert · intro : cérémonie d'ouverture · playing : un mini-jeu · hall : Grande Salle entre deux épreuves (entrées fermées). */
-export const PHASES = ["lobby", "intro", "playing", "hall"] as const;
+/**
+ * lobby : salon ouvert · intro : cérémonie d'ouverture · playing : une épreuve · hall : Grande Salle entre
+ * deux épreuves (entrées fermées) · final : cérémonie finale du trophée.
+ */
+export const PHASES = ["lobby", "intro", "playing", "hall", "final"] as const;
 export type Phase = (typeof PHASES)[number];
 
 export interface PlayerView {
@@ -66,6 +69,47 @@ export interface PlayerView {
   kos: number;
   damage: number;
   eliminatedBy: string;
+
+  // --- Épreuves 2 à 5 (sens selon l'épreuve, voir docs dans schema.ts) ---
+  /** Direction de déplacement ou vitesse. */
+  vx: number;
+  vy: number;
+  /** Progression principale : anneaux, potions, reliques, reliques rapportées. */
+  progress: number;
+  stat: number;
+  stat2: number;
+  /** Étapes de la recette en cours (le contenu reste secret). */
+  goal: number;
+  /** Jauge (chaleur du chaudron). */
+  meter: number;
+  finishedAt: number;
+  boostUntil: number;
+  /** Fin de l'action en cours (capture). */
+  actionAt: number;
+  /** Recharges des trois boutons d'action (heure serveur). */
+  readyA: number;
+  readyB: number;
+  readyC: number;
+  status: string;
+  carry: boolean;
+  /** Résumé du dernier résultat (« 3 potions · 1 ratée »). */
+  summary: string;
+  /** Points par épreuve, « duel:130;snitch:85 ». */
+  history: string;
+}
+
+/** Objet de la scène d'une épreuve : Cognard, fiole, Vif d'or, relique, acromantule… */
+export interface EntityView {
+  id: string;
+  kind: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Heure serveur de la position (x, y). */
+  t0: number;
+  owner: string;
+  active: boolean;
 }
 
 /** Sort en vol : trajectoire rectiligne, position = (x0, y0) + (vx, vy) · (t − t0). */
@@ -107,4 +151,19 @@ export interface TournamentView {
   /** Points cumulés des maisons sur le tournoi. */
   housePoints: Map<string, number>;
   projectiles: Map<string, ProjectileView>;
+  /** Objets de l'épreuve en cours. */
+  entities: Map<string, EntityView>;
+  /** Plan du labyrinthe (JSON MazeLayout), vide ailleurs. */
+  layout: string;
+  /** Événement en cours (cours de potions) et sa fin. */
+  event: string;
+  eventUntil: number;
+  /** Graine de l'ordre des ingrédients (0 = ordre normal). */
+  shelf: number;
+  /** Reliques déposées dans chaque camp (Bataille des maisons). */
+  bank: Map<string, number>;
+  /** Épreuve qui suivra la halte dans la Grande Salle. */
+  nextGame: string;
+  /** Vainqueur de chaque épreuve terminée. */
+  gameWinners: Map<string, string>;
 }

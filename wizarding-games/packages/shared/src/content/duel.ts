@@ -109,9 +109,10 @@ export function countdownDigit(remainingMs: number, stageMs: number): number {
   return Math.min(3, Math.max(1, Math.ceil((remainingMs / stageMs) * 3)));
 }
 
-/** Étapes que l'hôte peut écourter (jamais le compte à rebours ni le combat). */
+/** Étapes que l'hôte peut écourter (jamais un compte à rebours ni une épreuve en cours). */
+const SKIPPABLE = new Set(["arena", "roster", "victory", "scores", "opening", "finale", "intro", "results", "interlude", "houses", "trophy", "champions"]);
 export function isSkippableStage(stage: string): boolean {
-  return stage === "arena" || stage === "roster" || stage === "victory" || stage === "scores" || stage === "opening" || stage === "finale" || stage.startsWith("house:");
+  return SKIPPABLE.has(stage) || stage.startsWith("house:");
 }
 
 /** Points individuels : selon la place (100 pour le vainqueur, 10 pour le dernier), plus un bonus par sorcier éliminé. */

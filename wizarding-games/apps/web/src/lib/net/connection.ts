@@ -3,8 +3,10 @@ import {
   ClientMessage,
   ClockSync,
   ServerMessage,
+  type EntityView,
   type FxMessage,
   type JoinOptions,
+  type SecretMessage,
   type ProjectileView,
   type Phase,
   type PlayerView,
@@ -38,6 +40,14 @@ export interface TournamentSnapshot {
   pausedAt: number;
   housePoints: Record<string, number>;
   projectiles: ProjectileView[];
+  entities: EntityView[];
+  layout: string;
+  event: string;
+  eventUntil: number;
+  shelf: number;
+  bank: Record<string, number>;
+  nextGame: string;
+  gameWinners: Record<string, string>;
 }
 
 export interface ConnectionView {
@@ -50,6 +60,8 @@ export interface ConnectionView {
   /** Joueur contrôlé par cette manette (rôle player). */
   playerId: string | null;
   lastRejection: RejectedMessage | null;
+  /** Dernière information privée reçue (recette de potion) : jamais visible des autres. */
+  secret: SecretMessage | null;
 }
 
 interface RawState {
@@ -70,7 +82,21 @@ interface RawState {
   pausedAt: number;
   housePoints: Map<string, number>;
   projectiles: Map<string, ProjectileView>;
+  entities: Map<string, EntityView>;
+  layout: string;
+  event: string;
+  eventUntil: number;
+  shelf: number;
+  bank: Map<string, number>;
+  nextGame: string;
+  gameWinners: Map<string, string>;
 }
+
+const mapToRecord = <T,>(m: Map<string, T> | undefined): Record<string, T> => {
+  const out: Record<string, T> = {};
+  m?.forEach((v, k) => (out[k] = v));
+  return out;
+};
 
 function toSnapshot(state: RawState): TournamentSnapshot {
   const players: PlayerView[] = [];
@@ -108,6 +134,23 @@ function toSnapshot(state: RawState): TournamentSnapshot {
       kos: p.kos,
       damage: p.damage,
       eliminatedBy: p.eliminatedBy,
+      vx: p.vx ?? 0,
+      vy: p.vy ?? 0,
+      progress: p.progress ?? 0,
+      stat: p.stat ?? 0,
+      stat2: p.stat2 ?? 0,
+      goal: p.goal ?? 0,
+      meter: p.meter ?? 0,
+      finishedAt: p.finishedAt ?? 0,
+      boostUntil: p.boostUntil ?? 0,
+      actionAt: p.actionAt ?? 0,
+      readyA: p.readyA ?? 0,
+      readyB: p.readyB ?? 0,
+      readyC: p.readyC ?? 0,
+      status: p.status ?? "",
+      carry: p.carry ?? false,
+      summary: p.summary ?? "",
+      history: p.history ?? "",
     }),
   );
   const housePoints: Record<string, number> = {};
@@ -117,6 +160,8 @@ function toSnapshot(state: RawState): TournamentSnapshot {
   const houseCheers: Record<string, number> = {};
   state.houseCheers?.forEach((v, k) => (houseCheers[k] = v));
   players.sort((a, b) => a.order - b.order);
+  const entities: EntityView[] = [];
+  state.entities?.forEach((e) => entities.push({ id: e.id, kind: e.kind, x: e.x, y: e.y, vx: e.vx, vy: e.vy, t0: e.t0, owner: e.owner, active: e.active }));
   return {
     roomCode: state.roomCode,
     phase: state.phase,
@@ -135,6 +180,14 @@ function toSnapshot(state: RawState): TournamentSnapshot {
     pausedAt: state.pausedAt ?? 0,
     housePoints,
     projectiles,
+    entities,
+    layout: state.layout ?? "",
+    event: state.event ?? "",
+    eventUntil: state.eventUntil ?? 0,
+    shelf: state.shelf ?? 0,
+    bank: mapToRecord(state.bank),
+    nextGame: state.nextGame ?? "",
+    gameWinners: mapToRecord(state.gameWinners),
   };
 }
 
@@ -154,6 +207,7 @@ export class TournamentConnection {
     snapshot: null,
     playerId: null,
     lastRejection: null,
+    secret: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly fxListeners = new Set<(fx: FxMessage[]) => void>();
@@ -263,6 +317,7 @@ export class TournamentConnection {
 
     room.onMessage(ServerMessage.WELCOME, (m: WelcomeMessage) => this.update({ playerId: m.playerId }));
     room.onMessage(ServerMessage.REJECTED, (m: RejectedMessage) => this.update({ lastRejection: m }));
+    room.onMessage(ServerMessage.SECRET, (m: SecretMessage) => this.update({ secret: m }));
     room.onMessage(ServerMessage.FX, (fx: FxMessage[]) => {
       for (const l of this.fxListeners) l(fx);
     });

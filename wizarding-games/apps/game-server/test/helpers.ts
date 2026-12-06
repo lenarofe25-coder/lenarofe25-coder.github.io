@@ -4,7 +4,7 @@ import { ServerMessage, type CreateRoomResponse, type PlayerView, type WelcomeMe
 import { startGameServer, type RunningGameServer } from "../src/index.ts";
 
 export async function startTestServer(overrides: Partial<import("../src/config.ts").ServerConfig> = {}): Promise<RunningGameServer & { url: string }> {
-  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000, timeScale: 0.05, duelFightMs: 20_000, trustProxy: "loopback", ...overrides });
+  const running = await startGameServer({ port: 0, host: "127.0.0.1", allowedOrigins: [], roomCreationsPer10Min: 10_000, timeScale: 0.05, duelFightMs: 20_000, playScale: 0.1, trustProxy: "loopback", ...overrides });
   return { ...running, url: `http://127.0.0.1:${running.port}` };
 }
 

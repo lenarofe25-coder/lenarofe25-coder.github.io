@@ -10,7 +10,9 @@ import { discardConnection } from "@/lib/net/connection";
 import { forgetPlayerKey, getPlayerKey } from "@/lib/net/credentials";
 import { useTournament } from "@/lib/net/useTournament";
 import { CeremonyPad } from "./CeremonyPad";
+import { ArenaPad } from "./ArenaPads";
 import { DuelPad } from "./DuelPad";
+import { FinalPad } from "./FinalPad";
 import { Gamepad } from "./Gamepad";
 import { RejectionToast } from "./RejectionToast";
 import { WizardBuilder } from "./WizardBuilder";
@@ -69,7 +71,14 @@ export function Controller({ roomCode }: { roomCode: string }) {
       <WizardBuilder me={me} players={snapshot.players} connection={connection} rejection={view.lastRejection} />
     );
   } else if (snapshot.phase === "playing") {
-    body = <DuelPad me={me} snapshot={snapshot} connection={connection} magic={magic} />;
+    body =
+      snapshot.game === "duel" ? (
+        <DuelPad me={me} snapshot={snapshot} connection={connection} magic={magic} />
+      ) : (
+        <ArenaPad me={me} snapshot={snapshot} connection={connection} magic={magic} secret={view.secret} />
+      );
+  } else if (snapshot.phase === "final") {
+    body = <FinalPad me={me} snapshot={snapshot} connection={connection} magic={magic} />;
   } else if (snapshot.phase === "hall") {
     body = <Gamepad me={me} connection={connection} magic={magic} betweenGames />;
   } else {

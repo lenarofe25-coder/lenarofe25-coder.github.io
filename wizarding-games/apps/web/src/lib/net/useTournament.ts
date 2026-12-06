@@ -10,7 +10,7 @@ const IDLE_VIEW: ConnectionView = {
   code: 0,
   snapshot: null,
   playerId: null,
-  lastRejection: null,
+  lastRejection: null, secret: null,
 };
 const noop = () => () => undefined;
 

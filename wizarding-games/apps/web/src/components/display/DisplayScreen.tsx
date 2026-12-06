@@ -1,10 +1,14 @@
 "use client";
 
-import { HOUSE_IDS, HOUSES, isHouseId, stageHouse, startBlocker, type HouseId } from "@wg/shared";
+import { GAME_INFO, HOUSE_IDS, HOUSES, isHouseId, isTournamentGame, stageHouse, startBlocker, type HouseId } from "@wg/shared";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { HouseCrest } from "@/components/art/HouseCrest";
 import { houseAccent } from "@/components/art/color";
 import { DuelScreen } from "@/components/duel/DuelScreen";
+import { GameScreen } from "@/components/games/GameScreen";
+import { NUMBER_WORDS, formatClock } from "@/components/games/common";
+import { useCountdown } from "@/lib/net/useCountdown";
+import { FinalCeremony } from "./FinalCeremony";
 import { sfx } from "@/lib/audio/sfx";
 import { HostActions } from "@/components/host/HostActions";
 import { ConnectionBadge } from "@/components/ui/ConnectionBadge";
@@ -65,7 +69,9 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
   return (
     <Stage>
       {playing && snapshot ? (
-        <DuelScreen snapshot={snapshot} connection={connection} />
+        snapshot.game === "duel" ? <DuelScreen snapshot={snapshot} connection={connection} /> : <GameScreen snapshot={snapshot} connection={connection} />
+      ) : snapshot?.phase === "final" ? (
+        <FinalCeremony snapshot={snapshot} connection={connection} />
       ) : (
         <>
           <GreatHall counts={counts} highlight={snapshot ? stageHouse(snapshot.stage) : null} />
@@ -73,6 +79,7 @@ function DisplayLobby({ roomCode, hostKey }: { roomCode: string; hostKey: string
         </>
       )}
       {inHall && snapshot && <HouseCupBoard housePoints={snapshot.housePoints} players={players} />}
+      {inHall && snapshot && <NextGameCard snapshot={snapshot} connection={connection} />}
 
       {inLobby && (
         <>
@@ -183,7 +190,24 @@ function HouseCupBoard({ housePoints, players }: { housePoints: Record<string, n
       <p className="mt-3 border-y border-gold-600/60 bg-black/55 px-3 py-1.5 text-[21px] text-ivory-50 italic">
         Meilleurs sorciers : {best.map((p) => `${p.nickname} (${p.score})`).join(" · ")}
       </p>
-      <p className="mt-2 text-[20px] text-ivory-200 italic drop-shadow-[0_2px_2px_#000]">L&apos;hôte lance la prochaine épreuve.</p>
+    </div>
+  );
+}
+
+/** Halte entre deux épreuves : la suivante démarre seule à la fin du compte à rebours. */
+function NextGameCard({ snapshot, connection }: { snapshot: TournamentSnapshot; connection: TournamentConnection | null }) {
+  const remaining = useCountdown(connection, snapshot.phaseEndsAt, snapshot.paused, snapshot.pausedRemainingMs, 250);
+  if (!isTournamentGame(snapshot.nextGame)) return null;
+  const info = GAME_INFO[snapshot.nextGame];
+  return (
+    <div className="dark-wood gilded absolute top-[24px] right-[30px] w-[440px] rounded-[3px] px-5 py-4 text-center shadow-[0_10px_24px_rgb(0_0_0/0.7)]" style={{ zIndex: 3000 }} data-next-game={snapshot.nextGame}>
+      <p className="smallcaps text-[20px] text-gold-400">{NUMBER_WORDS[info.number]} épreuve</p>
+      <p className="title text-gilded text-[40px] leading-tight">{info.title}</p>
+      <p className="text-[21px] text-ivory-200 italic">{info.place}</p>
+      <p className="mt-2 font-serif text-[46px] font-semibold text-ivory-50 tabular-nums" data-interlude-clock>
+        {snapshot.paused ? "En pause" : formatClock(remaining)}
+      </p>
+      <p className="text-[18px] text-ivory-200/80 italic">Promenez-vous dans la Grande Salle en attendant…</p>
     </div>
   );
 }

@@ -40,6 +40,41 @@ export class PlayerState extends Schema {
   @type("uint8") kos = 0;
   @type("uint16") damage = 0;
   @type("string") eliminatedBy = "";
+
+  // Épreuves 2 à 5. Vif d'or : progress = anneaux, stat = fioles, status "snitch" si attrapé.
+  // Potions : progress = potions, stat = ratées, stat2 = étape, goal = nb d'étapes, meter = chaleur, carry = chauffe.
+  // Labyrinthe : x, y en cases ; progress = reliques, stat = cases visitées, stunUntil = pétrifié.
+  // Bataille : progress = reliques rapportées, stat = vols, stat2 = Stupéfix, carry = porte une relique.
+  @type("float32") vx = 0;
+  @type("float32") vy = 0;
+  @type("float32") progress = 0;
+  @type("uint16") stat = 0;
+  @type("uint16") stat2 = 0;
+  @type("uint8") goal = 0;
+  @type("float32") meter = 0;
+  @type("float64") finishedAt = 0;
+  @type("float64") boostUntil = 0;
+  @type("float64") actionAt = 0;
+  @type("float64") readyA = 0;
+  @type("float64") readyB = 0;
+  @type("float64") readyC = 0;
+  @type("string") status = "";
+  @type("boolean") carry = false;
+  @type("string") summary = "";
+  @type("string") history = "";
+}
+
+/** Objet d'une épreuve (Cognard, fiole, relique, acromantule…). */
+export class EntityState extends Schema {
+  @type("string") id = "";
+  @type("string") kind = "";
+  @type("float32") x = 0;
+  @type("float32") y = 0;
+  @type("float32") vx = 0;
+  @type("float32") vy = 0;
+  @type("float64") t0 = 0;
+  @type("string") owner = "";
+  @type("boolean") active = true;
 }
 
 /** Sort en vol (trajectoire rectiligne recalculée par les écrans). */
@@ -73,4 +108,12 @@ export class TournamentState extends Schema {
   @type("float64") pausedAt = 0;
   @type({ map: "uint32" }) housePoints = new MapSchema<number>();
   @type({ map: ProjectileState }) projectiles = new MapSchema<ProjectileState>();
+  @type({ map: EntityState }) entities = new MapSchema<EntityState>();
+  @type("string") layout = "";
+  @type("string") event = "";
+  @type("float64") eventUntil = 0;
+  @type("uint32") shelf = 0;
+  @type({ map: "uint16" }) bank = new MapSchema<number>();
+  @type("string") nextGame = "";
+  @type({ map: "string" }) gameWinners = new MapSchema<string>();
 }

@@ -77,8 +77,8 @@ function GamepadView({ me, connection, magic, betweenGames = false }: { me: Play
           <>
             <p className="title text-2xl short:hidden">Retour dans la Grande Salle</p>
             <p className="text-base leading-snug text-ink-soft italic short:text-sm" data-my-score={me.score}>
-              {me.place > 0 ? `${me.place === 1 ? "1re" : `${me.place}e`} place au duel · ` : ""}
-              {me.score} points au total. L&apos;hôte lance la prochaine épreuve.
+              {me.place > 0 ? `${me.place === 1 ? "1re" : `${me.place}e`} place à l'épreuve · ` : ""}
+              {me.score} points au total. L&apos;épreuve suivante démarre dans quelques secondes.
             </p>
           </>
         ) : (

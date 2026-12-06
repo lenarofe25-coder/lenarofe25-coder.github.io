@@ -167,3 +167,28 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+@keyframes fx-burst {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+@keyframes wing-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.25); }
+}
+@keyframes bubble-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translateY(-70px) scale(1.1); opacity: 0; }
+}
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes trophy-rise {
+  from { transform: translateY(120px) scale(0.6); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes confetti-fall {
+  from { transform: translate(0, -60px) rotate(0deg); opacity: 1; }
+  to { transform: translate(var(--dx), 980px) rotate(var(--rot)); opacity: 0.85; }
+}
