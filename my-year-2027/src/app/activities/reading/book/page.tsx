@@ -126,7 +126,7 @@ function ReadingJournal({ book }: { book: Book }) {
     setQuote("");
   };
   return (
-    <Section eyebrow="Journal de lecture" title="Mes pensées" action={<span className="text-[12px] font-medium text-muted">{saved ? "Enregistré ✓" : "Enregistrement…"}</span>}>
+    <Section eyebrow="Mes notes sur ce livre" title="Ce que j’en pense" action={<span className="text-[12px] font-medium text-muted">{saved ? "Enregistré ✓" : "Enregistrement…"}</span>}>
       <div className="paper space-y-4 p-5">
         <Field label="Résumé personnel"><Textarea value={draft.summary} onChange={(e) => set("summary", e.target.value)} placeholder="L’histoire, avec mes mots…" /></Field>
         <Field label="Personnages préférés"><Textarea value={draft.favoriteCharacters} onChange={(e) => set("favoriteCharacters", e.target.value)} className="min-h-[70px]" /></Field>

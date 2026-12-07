@@ -16,7 +16,7 @@ export default function ActivitiesPage() {
   const read = readingStats(data, year), eng = englishStats(data, year), knit = knitStats(data, year), study = studyStats(data, year);
   const custom = data.activities.filter((a) => a.kind === "custom" && !a.archived);
   const cards = [
-    { href: "/activities/reading/", kind: "reading", title: "Reading Journal", sub: `${data.books.filter((b) => b.status === "reading").length} en cours · ${read.finished.length} terminé${read.finished.length > 1 ? "s" : ""}`, color: "#DCAEBB", stat: fmtHours(read.seconds) },
+    { href: "/activities/reading/", kind: "reading", title: "Mes lectures", sub: `${data.books.filter((b) => b.status === "reading").length} en cours · ${read.finished.length} terminé${read.finished.length > 1 ? "s" : ""}`, color: "#DCAEBB", stat: fmtHours(read.seconds) },
     { href: "/activities/english/", kind: "english", title: "My English Journey", sub: `${data.words.length} mot${data.words.length > 1 ? "s" : ""} · ${data.words.filter((w) => w.status === "mastered").length} maîtrisés`, color: "#C7B7D8", stat: fmtHours(eng.seconds) },
     { href: "/activities/knitting/", kind: "knitting", title: "My Knitting Studio", sub: `${knit.inProgress.length} en cours · ${data.knitProjects.filter((p) => p.status === "finished").length} terminés`, color: "#A9B9A1", stat: fmtHours(knit.seconds) },
     { href: "/activities/study/", kind: "study", title: "BTS SIO Study", sub: `${study.mastered}/${study.chapters} chapitres maîtrisés`, color: "#E2C9A4", stat: fmtHours(study.seconds) },

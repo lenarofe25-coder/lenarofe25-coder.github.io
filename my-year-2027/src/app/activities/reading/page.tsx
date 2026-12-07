@@ -37,7 +37,7 @@ function Reading() {
   const reading = data.books.filter((b) => b.status === "reading");
   return (
     <div>
-      <PageHeader back="/activities/" eyebrow="Activité 1" title={<>Reading <em className="text-powder-deep">Journal</em></>}
+      <PageHeader back="/activities/" eyebrow="Activité 1" title={<>Mes <em className="text-powder-deep">lectures</em></>} subtitle="Les livres que je lis, que j’ai lus et que je veux lire."
         action={<Button size="icon" variant="accent" aria-label="Ajouter un livre" onClick={() => setNewBook(true)}><BookPlus size={20} /></Button>} />
 
       {reading.length > 0 && (

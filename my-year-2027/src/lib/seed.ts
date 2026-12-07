@@ -10,7 +10,7 @@ export const ACTIVITY_IDS = {
 } as const;
 
 export const DEFAULT_ACTIVITIES: Omit<Activity, "createdAt" | "updatedAt">[] = [
-  { id: ACTIVITY_IDS.reading, name: "Reading Journal", kind: "reading", color: "#DCAEBB", icon: "reading", order: 0, archived: false },
+  { id: ACTIVITY_IDS.reading, name: "Lecture", kind: "reading", color: "#DCAEBB", icon: "reading", order: 0, archived: false },
   { id: ACTIVITY_IDS.english, name: "My English Journey", kind: "english", color: "#C7B7D8", icon: "english", order: 1, archived: false },
   { id: ACTIVITY_IDS.knitting, name: "My Knitting Studio", kind: "knitting", color: "#A9B9A1", icon: "knitting", order: 2, archived: false },
   { id: ACTIVITY_IDS.study, name: "BTS SIO Study", kind: "study", color: "#E2C9A4", icon: "study", order: 3, archived: false },
@@ -87,7 +87,11 @@ export function defaultSubjects(): { subjects: Subject[]; chapters: Chapter[] } 
 /** Initialise la base au tout premier lancement (une seule fois). */
 export async function ensureSeed(): Promise<void> {
   await db.transaction("rw", [db.profile, db.activities, db.schedule, db.habits, db.subjects, db.chapters], async () => {
-    if (await db.profile.get("me")) return;
+    if (await db.profile.get("me")) {
+      const r = await db.activities.get(ACTIVITY_IDS.reading);
+      if (r && r.name === "Reading Journal") await db.activities.put({ ...r, name: "Lecture", updatedAt: nowISO() });
+      return;
+    }
     const n = nowISO();
     await db.profile.put(defaultProfile());
     await db.activities.bulkPut(DEFAULT_ACTIVITIES.map((a) => ({ ...a, createdAt: n, updatedAt: n })));
