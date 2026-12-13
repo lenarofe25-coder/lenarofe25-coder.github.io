@@ -1,0 +1,236 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import React from 'react';
+import { View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+
+import { Button } from '@/components/Button';
+import { ConfirmButton } from '@/components/ConfirmButton';
+import { Icon } from '@/components/Icon';
+import { goBack } from '@/components/navigation';
+import { ProgressRing, StageBadge, StageBar, useStageColors } from '@/components/Progress';
+import { Pressable } from '@/components/Pressable';
+import { Screen, TopBar } from '@/components/Screen';
+import { Card, SectionTitle } from '@/components/Surfaces';
+import { Text } from '@/components/Text';
+import { diffDays, formatDay, formatLongDay, today } from '@/domain/dates';
+import { replanRemaining } from '@/domain/engine/programBuilder';
+import { isUnlocked, nextInProgram } from '@/domain/engine/recommender';
+import { masteryOf, stageOf } from '@/domain/engine/spacedRepetition';
+import { programProgress, scheduleDelta } from '@/domain/engine/stats';
+import { deleteProgram, getProgram, listNotions, setProgramArchived, updatePlannedDates } from '@/db/repository';
+import { useFocusData } from '@/db/useData';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, space } from '@/theme/tokens';
+
+export default function ProgramDetail() {
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
+  const programId = Number(id);
+  const { colors } = useTheme();
+  const stageColors = useStageColors();
+  const { data, reload, db } = useFocusData(
+    async (db) => {
+      const [program, notions] = await Promise.all([getProgram(db, programId), listNotions(db, programId)]);
+      return { program, notions };
+    },
+    [programId],
+  );
+
+  if (!data) return <Screen header={<TopBar />}>{null}</Screen>;
+  const { program, notions } = data;
+  if (!program) {
+    return (
+      <Screen header={<TopBar />}>
+        <Text variant="heading" style={{ marginTop: space.xl }}>
+          Ce programme n’existe plus.
+        </Text>
+      </Screen>
+    );
+  }
+
+  const day = today();
+  const progress = programProgress(notions, day);
+  const delta = scheduleDelta(notions, day);
+  const next = nextInProgram(notions, day);
+  const examIn = program.examDate ? diffDays(day, program.examDate) : null;
+
+  const replan = async () => {
+    await updatePlannedDates(db, replanRemaining(notions, program.dailyMinutes, program.daysPerWeek, day));
+    await reload();
+  };
+
+  return (
+    <Screen
+      header={<TopBar title={program.title} />}
+      footer={
+        program.archived ? (
+          <Button
+            label="Réactiver le programme"
+            icon="repeat"
+            onPress={async () => {
+              await setProgramArchived(db, program.id, false);
+              await reload();
+            }}
+          />
+        ) : next ? (
+          <Button
+            testID="program-continue"
+            label={next.state.dueDate ? `Réviser : ${next.title}` : `Commencer : ${next.title}`}
+            icon="play"
+            onPress={() => router.push(`/session?notion=${next.id}`)}
+          />
+        ) : undefined
+      }
+    >
+      {created ? (
+        <Animated.View entering={FadeInDown.duration(400)} style={{ marginTop: space.md }}>
+          <Card style={{ flexDirection: 'row', gap: space.md, backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
+            <Icon name="check" size={22} color={colors.accent} />
+            <Text tone="soft" style={{ flex: 1 }}>
+              Programme créé. Vos séances apparaissent chaque jour dans l’onglet Aujourd’hui.
+            </Text>
+          </Card>
+        </Animated.View>
+      ) : null}
+
+      <Animated.View entering={FadeInDown.delay(60).duration(400)} style={{ marginTop: space.lg, gap: space.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <ProgressRing value={progress.mastery} size={116} label="maîtrise" />
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text variant="overline" tone="muted">
+              {program.levelLabel}
+            </Text>
+            <Text variant="heading">
+              {progress.byStage.mastered} / {progress.total} notions maîtrisées
+            </Text>
+            <Text variant="small" tone="soft">
+              {delta < 0
+                ? `${-delta} jour${delta < -1 ? 's' : ''} de retard sur le planning`
+                : delta > 0
+                  ? `${delta} jour${delta > 1 ? 's' : ''} d’avance sur le planning`
+                  : 'Dans les temps'}
+            </Text>
+          </View>
+        </View>
+        <StageBar byStage={progress.byStage} legend />
+      </Animated.View>
+
+      {examIn !== null ? (
+        <Card style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Icon name="calendar" size={22} color={colors.ink} />
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">
+              {examIn > 0 ? `Examen dans ${examIn} jour${examIn > 1 ? 's' : ''}` : examIn === 0 ? 'Examen aujourd’hui' : 'Examen passé'}
+            </Text>
+            <Text variant="small" tone="muted">
+              {formatLongDay(program.examDate!)}
+            </Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {progress.behind > 0 && !program.archived ? (
+        <Card style={{ marginTop: space.md, gap: space.sm, backgroundColor: colors.surfaceAlt, borderColor: 'transparent' }}>
+          <Text variant="bodyStrong">
+            {progress.behind} notion{progress.behind > 1 ? 's' : ''} en retard
+          </Text>
+          <Text variant="small" tone="soft">
+            Replanifiez les notions non commencées à partir d’aujourd’hui, au même rythme ({program.dailyMinutes} min,{' '}
+            {program.daysPerWeek} j/sem.).
+          </Text>
+          <Button testID="program-replan" compact variant="secondary" icon="repeat" label="Replanifier" onPress={replan} style={{ alignSelf: 'flex-start' }} />
+        </Card>
+      ) : null}
+
+      <View style={{ marginTop: space.xxl }}>
+        <SectionTitle>Parcours</SectionTitle>
+        <View>
+          {notions.map((n, i) => {
+            const stage = stageOf(n.state);
+            const locked = !isUnlocked(n, notions) && n.state.lastReviewedAt === null;
+            const isNext = next?.id === n.id;
+            return (
+              <Pressable
+                key={n.id}
+                testID={`notion-row-${i}`}
+                onPress={() => router.push(`/notion/${n.id}`)}
+                scaleTo={0.99}
+                accessibilityLabel={`${n.title}, ${locked ? 'verrouillée' : stage}`}
+                style={{ flexDirection: 'row', gap: space.md }}
+              >
+                {/* fil du parcours */}
+                <View style={{ alignItems: 'center', width: 22 }}>
+                  <View style={{ width: 2, height: 16, backgroundColor: i === 0 ? 'transparent' : colors.line }} />
+                  <View
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: 7,
+                      backgroundColor: stage === 'new' ? colors.bg : stageColors[stage],
+                      borderWidth: 2,
+                      borderColor: isNext ? colors.accent : stage === 'new' ? colors.lineStrong : stageColors[stage],
+                    }}
+                  />
+                  <View style={{ width: 2, flex: 1, backgroundColor: i === notions.length - 1 ? 'transparent' : colors.line }} />
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    marginVertical: 6,
+                    padding: space.md,
+                    borderRadius: radius.md,
+                    backgroundColor: isNext ? colors.surface : 'transparent',
+                    borderWidth: isNext ? 1 : 0,
+                    borderColor: colors.line,
+                    gap: 4,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                    <Text variant="bodyStrong" style={{ flex: 1, opacity: locked ? 0.55 : 1 }} numberOfLines={2}>
+                      {n.title}
+                    </Text>
+                    {locked ? <Icon name="lock" size={16} color={colors.muted} /> : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                    <StageBadge stage={stage} />
+                    <Text variant="small" tone="muted">
+                      {n.state.dueDate
+                        ? `Révision ${formatDay(n.state.dueDate, day)}`
+                        : n.plannedDate
+                          ? `Prévue ${formatDay(n.plannedDate, day)}`
+                          : ''}
+                      {stage !== 'new' ? ` · ${Math.round(masteryOf(n.state, day) * 100)} %` : ''}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={{ marginTop: space.xxl, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {!program.archived ? (
+          <ConfirmButton
+            icon="archive"
+            label="Archiver"
+            confirmLabel="Confirmer l’archivage"
+            onConfirm={async () => {
+              await setProgramArchived(db, program.id, true);
+              goBack();
+            }}
+          />
+        ) : null}
+        <ConfirmButton
+          testID="program-delete"
+          icon="trash"
+          label="Supprimer"
+          confirmLabel="Supprimer définitivement"
+          onConfirm={async () => {
+            await deleteProgram(db, program.id);
+            goBack();
+          }}
+        />
+      </View>
+    </Screen>
+  );
+}

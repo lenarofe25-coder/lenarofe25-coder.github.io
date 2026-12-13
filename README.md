@@ -27,3 +27,9 @@ Détails : [revisions/README.md](revisions/README.md).
 Le dossier [`year2027/`](year2027/) contient MY YEAR 2027, mon journal, planner, habit tracker et tableau de bord
 de progression (PWA installable sur iPhone) : https://lenarofe25-coder.github.io/year2027/.
 Sources et instructions : [my-year-2027/README.md](my-year-2027/README.md).
+
+## REVYA
+
+Le dossier [`revya/`](revya/) contient REVYA, une application mobile (Expo / React Native) de révision
+personnalisée : programme ordonné par prérequis, répétition espacée, données uniquement sur l’appareil.
+Lancement et architecture : [revya/README.md](revya/README.md).
