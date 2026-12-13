@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- MEMYA : un « m » d'un seul trait dont les arches montent (chaque révision fixe la notion plus haut) ;
+       le point vermillon est le sommet suivant, la connaissance acquise. -->
+  <g transform="translate(-1.6 1.6)">
+    <path d="M7 39C7 31 9.5 26 13.5 26S20 31 20 39C20 26 23.5 17 28 17S36 26 36 39" fill="none" stroke="#16161C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="42.5" cy="8.5" r="4.3" fill="#F0532A"/>
+  </g>
+</svg>
