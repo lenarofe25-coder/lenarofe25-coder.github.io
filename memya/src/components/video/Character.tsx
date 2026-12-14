@@ -151,7 +151,11 @@ export function Character({
 }) {
   const look = LOOKS[who];
   const s = height / 160;
-  const u = (n: number) => n * s;
+  // Appelée aussi dans les styles animés (fil UI) : doit être un worklet, sinon l'app plante sur iOS/Android.
+  const u = (n: number) => {
+    'worklet';
+    return n * s;
+  };
 
   const breath = useSharedValue(0);
   const blink = useSharedValue(1);

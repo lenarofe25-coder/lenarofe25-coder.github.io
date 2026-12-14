@@ -52,7 +52,7 @@ suivant, la connaissance acquise. Nom en Instrument Serif, interface en Geist, p
 
 ```bash
 npm install
-npm test               # 55 tests (moteur, contenu du catalogue, import et génération)
+npm test               # 54 tests (moteur, contenu du catalogue, import et génération)
 npm run typecheck
 npx expo start         # QR code à scanner avec l'app Expo Go sur iPhone (même réseau Wi-Fi)
 ```
