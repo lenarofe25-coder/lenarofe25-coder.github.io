@@ -200,3 +200,111 @@ describe('quiz', () => {
     for (const v of breakdown.values()) expect(v.rating).toBe('easy');
   });
 });
+
+import { combineSources, commonPrefix } from '../src/domain/import/combine';
+
+describe('import de plusieurs documents', () => {
+  const docA = `# Chapitre 1 : La cellule\n\n## La membrane\n\n${'La membrane plasmique est la limite de la cellule qui contrôle les échanges avec le milieu. '.repeat(4)}\n\n## Le noyau\n\n${'Le noyau est l’organite qui contient l’ADN de la cellule eucaryote. '.repeat(4)}`;
+  const docB = `${'La mitose est une division cellulaire qui produit deux cellules filles identiques. '.repeat(5)}`;
+
+  it('garde l’ordre des documents et range chaque notion sous son document', () => {
+    const c = combineSources([
+      { name: 'bio-cellule-1.md', text: docA },
+      { name: 'bio-cellule-2.txt', text: docB },
+    ]);
+    expect(c.perSource.map((p) => p.sections)).toEqual([2, 1]);
+    expect(c.sections.map((s) => s.title).slice(0, 2)).toEqual(['La membrane', 'Le noyau']);
+    expect(c.sections[0].chapter).toBe('La cellule');
+    expect(c.sections[2].chapter).toBe('bio cellule 2');
+    expect(c.title).toBe('La cellule');
+    const d = combineSources([
+      { name: 'bio-cellule-1.txt', text: docB },
+      { name: 'bio-cellule-2.txt', text: docB },
+    ]);
+    expect(d.title).toBe('bio cellule');
+  });
+
+  it('numérote les titres en double entre documents', () => {
+    const c = combineSources([
+      { name: 'a.md', text: docA },
+      { name: 'b.md', text: docA },
+    ]);
+    expect(c.sections.map((s) => s.title)).toEqual(['La membrane', 'Le noyau', 'La membrane (2)', 'Le noyau (2)']);
+  });
+
+  it('un seul document : même résultat qu’avant', () => {
+    const c = combineSources([{ name: 'cours.md', text: docA }]);
+    expect(c.title).toBe('La cellule');
+    expect(c.sections.map((s) => s.chapter)).toEqual([null, null]);
+  });
+
+  it('préfixe commun coupé sur un mot entier', () => {
+    expect(commonPrefix(['Physique ondes', 'Physique optique'])).toBe('Physique');
+    expect(commonPrefix(['Cours 1', 'Cours 2'])).toBe('Cours');
+    expect(commonPrefix(['Maths', 'Histoire'])).toBe('');
+  });
+});
+
+import { orderKey, orderSources } from '../src/domain/import/combine';
+import { stripTableOfContents } from '../src/domain/import/structure';
+import { generateCourse as generate2 } from '../src/domain/import/generate';
+
+describe('ordre des documents et sommaires', () => {
+  const doc = (name: string, text: string) => ({ name, text });
+  it('lit le numéro dans le texte, puis dans le nom de fichier', () => {
+    expect(orderKey(doc('x.pdf', 'Lycée Victor Hugo\nChapitre 3 : Les ondes\nTexte'))).toBe(3);
+    expect(orderKey(doc('x.pdf', '# PARTIE IV - Optique\nTexte'))).toBe(4);
+    expect(orderKey(doc('bio_chap2.pdf', 'Texte sans titre'))).toBe(2);
+    expect(orderKey(doc('03 - Optique.docx', 'Texte'))).toBe(3);
+    expect(orderKey(doc('Physique 2024.pdf', 'Texte'))).toBeNull();
+    expect(orderKey(doc('notes.txt', 'Texte'))).toBeNull();
+  });
+  it('remet les fichiers dans l’ordre, les fichiers sans numéro à la fin', () => {
+    const r = orderSources([doc('annexe.pdf', 'a'), doc('c3.pdf', 'Chapitre 3\n'), doc('c1.pdf', 'Chapitre 1\n'), doc('c2.pdf', 'Chapitre 2\n')]);
+    expect(r.sources.map((s) => s.name)).toEqual(['c1.pdf', 'c2.pdf', 'c3.pdf', 'annexe.pdf']);
+    expect(r.reordered).toBe(true);
+    expect(orderSources([doc('a', 'x'), doc('b', 'y')]).reordered).toBe(false);
+  });
+  it('retire le sommaire sans perdre les vrais titres', () => {
+    const lines = ['Sommaire', 'Chapitre 1 : La cellule ...... 2', 'Chapitre 2 : Les organites', 'Chapitre 2 : Les organites', 'Le texte commence ici.'];
+    expect(stripTableOfContents(lines)).toEqual(['Chapitre 2 : Les organites', 'Le texte commence ici.']);
+  });
+
+  const COURS = `# Biologie cellulaire
+
+Sommaire
+Chapitre 1 : La cellule ........ 2
+Chapitre 2 : Les organites ........ 4
+Chapitre 3 : La division cellulaire ........ 6
+
+## Chapitre 1 : La cellule
+I. Définition de la cellule
+La cellule est l'unité de base de tout être vivant. Elle est délimitée par une membrane plasmique qui contrôle les échanges avec le milieu extérieur. Certains organismes sont formés d'une seule cellule.
+II. Les types de cellules
+Les cellules procaryotes n'ont pas de noyau. Les cellules eucaryotes possèdent un noyau qui contient l'ADN. Les cellules animales sont eucaryotes.
+## Chapitre 2 : Les organites
+I. Les mitochondries
+Les mitochondries sont les organites qui produisent l'énergie de la cellule grâce à la respiration cellulaire. Elles consomment du dioxygène.
+II. Les chloroplastes
+Les chloroplastes sont présents uniquement dans les cellules végétales. Ils réalisent la photosynthèse grâce à la chlorophylle.
+## Chapitre 3 : La division cellulaire
+La mitose est le mécanisme de division qui produit deux cellules filles identiques à la cellule mère. La méiose produit quatre cellules à n chromosomes. Attention à ne pas confondre la mitose et la méiose.`;
+
+  it('cours avec sommaire et sous-titres : bons chapitres, aucune question sur les titres', () => {
+    const c = combineSources([doc('bio.pdf', COURS)]);
+    expect(c.sections.map((s) => [s.chapter, s.title])).toEqual([
+      ['La cellule', 'Définition de la cellule'],
+      ['La cellule', 'Les types de cellules'],
+      ['Les organites', 'Les mitochondries'],
+      ['Les organites', 'Les chloroplastes'],
+      [null, 'La division cellulaire'],
+    ]);
+    const titles = c.sections.flatMap((s) => [s.title, s.chapter ?? '']).filter(Boolean).map((t) => t.toLowerCase());
+    for (const n of generate2(c.sections, 'x')) {
+      for (const q of n.content.quiz) {
+        expect(titles.some((t) => q.prompt.toLowerCase().includes(`${t} :`))).toBe(false);
+        if (q.kind === 'mcq') expect(q.choices.some((ch) => titles.includes(ch.toLowerCase()) && ch.includes(':'))).toBe(false);
+      }
+    }
+  });
+});

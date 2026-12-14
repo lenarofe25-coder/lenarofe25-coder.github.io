@@ -17,7 +17,7 @@ import { replanRemaining } from '@/domain/engine/programBuilder';
 import { isUnlocked, nextInProgram } from '@/domain/engine/recommender';
 import { masteryOf, stageOf } from '@/domain/engine/spacedRepetition';
 import { programProgress, scheduleDelta } from '@/domain/engine/stats';
-import { deleteProgram, getDocument, getProgram, listAssessments, listNotions, programContents, setProgramArchived, updatePlannedDates } from '@/db/repository';
+import { deleteProgram, getProgram, listDocuments, listAssessments, listNotions, programContents, setProgramArchived, updatePlannedDates } from '@/db/repository';
 import { toTwenty } from '@/domain/content/quizEngine';
 import { useFocusData } from '@/db/useData';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,22 +30,23 @@ export default function ProgramDetail() {
   const stageColors = useStageColors();
   const { data, reload, db } = useFocusData(
     async (db) => {
-      const [program, notions, document, exams] = await Promise.all([
+      const [program, notions, documents, exams] = await Promise.all([
         getProgram(db, programId),
         listNotions(db, programId),
-        getDocument(db, programId),
+        listDocuments(db, programId),
         listAssessments(db, { programId, kind: 'exam', limit: 3 }),
       ]);
       const contents = program ? await programContents(db, program) : [];
       const questions = contents.reduce((n, c) => n + c.content.quiz.length, 0);
       const cards = contents.reduce((n, c) => n + c.content.cards.length, 0);
-      return { program, notions, document, exams, questions, cards };
+      const withFiche = new Set(contents.filter((c) => c.content.fiche).map((c) => c.notion.id));
+      return { program, notions, documents, exams, questions, cards, withFiche };
     },
     [programId],
   );
 
   if (!data) return <Screen header={<TopBar />}>{null}</Screen>;
-  const { program, notions, document, exams, questions, cards } = data;
+  const { program, notions, documents, exams, questions, cards, withFiche } = data;
   if (!program) {
     return (
       <Screen header={<TopBar />}>
@@ -60,6 +61,8 @@ export default function ProgramDetail() {
   const progress = programProgress(notions, day);
   const delta = scheduleDelta(notions, day);
   const next = nextInProgram(notions, day);
+  // La vidéo proposée : la prochaine notion à travailler si elle a une fiche, sinon la première qui en a une.
+  const videoNotion = (next && withFiche.has(next.id) ? next : null) ?? notions.find((n) => withFiche.has(n.id)) ?? null;
   const examIn = program.examDate ? diffDays(day, program.examDate) : null;
 
   const replan = async () => {
@@ -176,12 +179,48 @@ export default function ProgramDetail() {
         </View>
       ) : null}
 
-      {document ? (
-        <View style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Icon name="doc" size={16} color={colors.muted} />
-          <Text variant="small" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-            Importé de « {document.file_name} » · {document.char_count.toLocaleString('fr-FR')} caractères
-          </Text>
+      {!program.archived && videoNotion ? (
+        <Pressable
+          testID="program-video"
+          onPress={() => router.push(`/video?notion=${videoNotion.id}`)}
+          scaleTo={0.98}
+          accessibilityLabel={`Vidéo animée : ${videoNotion.title}`}
+          style={{ marginTop: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}
+        >
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="film" size={20} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="bodyStrong">Vidéo animée</Text>
+            <Text variant="small" tone="muted" numberOfLines={1}>
+              {videoNotion.title} · une vidéo par notion
+            </Text>
+          </View>
+          <Icon name="chevron" size={18} color={colors.muted} />
+        </Pressable>
+      ) : null}
+
+      {documents.length || program.source === 'import' ? (
+        <View style={{ marginTop: space.lg, gap: space.xs }}>
+          {documents.map((d, i) => (
+            <View key={`${d.file_name}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Icon name="doc" size={16} color={colors.muted} />
+              <Text variant="small" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+                {d.file_name} · {d.char_count.toLocaleString('fr-FR')} caractères
+              </Text>
+            </View>
+          ))}
+          {!program.archived ? (
+            <Button
+              testID="program-add-document"
+              compact
+              variant="ghost"
+              icon="upload"
+              label="Ajouter un document à ce cours"
+              onPress={() => router.push(`/import?program=${program.id}`)}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          ) : null}
         </View>
       ) : null}
 

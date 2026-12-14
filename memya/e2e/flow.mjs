@@ -1,6 +1,6 @@
 // Parcours complet dans Chromium (iPhone émulé) contre l'export web servi par scripts/serve-web.mjs.
 // Usage : node e2e/flow.mjs <dossier-captures> [url] [échelle]
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 // Playwright préinstallé (ou installé dans le projet) : require le trouve dans les deux cas.
@@ -31,6 +31,20 @@ Chapitre 2 : La division cellulaire
 La mitose est le mécanisme de division qui produit deux cellules filles identiques à la cellule mère. Elle comprend quatre phases : la prophase, la métaphase, l'anaphase et la télophase.
 
 La méiose est une division qui produit quatre cellules à n chromosomes. Attention à ne pas confondre la mitose et la méiose : seule la méiose produit des gamètes.`;
+
+const PASTED_COURSE_2 = `Chapitre 3 : La photosynthèse
+
+La photosynthèse est la transformation de l'énergie lumineuse en énergie chimique par les végétaux chlorophylliens. Elle se déroule dans les chloroplastes des cellules des feuilles.
+
+Elle produit du glucose et du dioxygène à partir d'eau et de dioxyde de carbone. Par exemple, une plante aquatique éclairée dégage des bulles de dioxygène.`;
+
+const OPTIQUE_2 = `Chapitre 2 : La réfraction
+
+La réfraction est le changement de direction de la lumière quand elle traverse la surface entre deux milieux transparents. L'indice de réfraction d'un milieu est le rapport entre la vitesse de la lumière dans le vide et sa vitesse dans ce milieu. Par exemple, l'indice de l'eau vaut environ 1,33.`;
+
+const OPTIQUE_3 = `Chapitre 3 : Les lentilles
+
+Une lentille convergente est une lentille qui fait converger les rayons parallèles en un point appelé foyer image. La distance focale est la distance entre le centre optique et le foyer image. Attention à ne pas confondre le foyer objet et le foyer image.`;
 
 let n = 0;
 const shot = async (name) => {
@@ -290,16 +304,39 @@ try {
     await shot('import-notion-fiche');
   });
 
-  await step('import d’un PDF', async () => {
+  await step('import de plusieurs fichiers dans le désordre', async () => {
     await page.goto(`${url}/programs`);
     await tid('programs-import').click();
     const chooser = page.waitForEvent('filechooser');
     await tid('import-source-file').click();
-    await (await chooser).setFiles(new URL('./cours-ondes.pdf', import.meta.url).pathname);
+    const txt = (name, body) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(body, 'utf-8') });
+    await (await chooser).setFiles([
+      txt('optique-chap3.txt', OPTIQUE_3),
+      { name: 'cours-ondes.pdf', mimeType: 'application/pdf', buffer: readFileSync(new URL('./cours-ondes.pdf', import.meta.url)) },
+      txt('optique-chap2.txt', OPTIQUE_2),
+    ]);
     await tid('import-create').or(tid('import-error')).first().waitFor({ timeout: 60000 });
-    await shot('import-pdf-apercu');
     if (await tid('import-error').isVisible()) throw new Error(await tid('import-error').innerText());
+    await tid('import-auto-ordered').waitFor();
+    const names = await page.locator('[data-testid^="import-doc-"]').allInnerTexts();
+    if (!/chap2/.test(names[0]) || !/chap3/.test(names[1])) throw new Error(`ordre inattendu : ${names.join(' / ')}`);
     await page.getByText('Ondes mécaniques').first().waitFor();
+    await shot('import-plusieurs-fichiers');
+  });
+
+  await step('ajout d’un document à un cours existant', async () => {
+    await page.goto(`${url}/programs`);
+    await page.getByText('Biologie · la cellule').first().click();
+    await tid('program-add-document').filter({ visible: true }).first().click();
+    await tid('import-source-paste').click();
+    await tid('import-paste').fill(PASTED_COURSE_2);
+    await tid('import-paste-continue').click();
+    await tid('import-create').click();
+    await page.getByText('Texte collé · 369 caractères').filter({ visible: true }).first().waitFor();
+    await shot('cours-complete');
+    await tid('program-video').filter({ visible: true }).first().click();
+    await tid('video-stage').waitFor();
+    await page.goBack();
   });
 
   await step('persistance après rechargement', async () => {

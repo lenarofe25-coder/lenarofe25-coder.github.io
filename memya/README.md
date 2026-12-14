@@ -14,7 +14,9 @@ Architecture, contraintes, limites et feuille de route : [docs/ARCHITECTURE.md](
 - **Import de cours** sur l'appareil : PDF texte (pdf.js), Word (.docx), PowerPoint (.pptx), OpenDocument (.odt),
   texte/Markdown ou texte collé. Découpage en chapitres et notions d'après les titres, puis fiches, flashcards,
   QCM et exercices **générés par des règles** (définitions, mots-clés TF-IDF, phrases à trous) — pas par une IA.
-  Aperçu modifiable avant création.
+  Aperçu modifiable avant création. **Plusieurs fichiers par cours** : choisis ensemble ou ajoutés ensuite
+  (y compris à un programme existant), remis dans l'ordre d'après « Chapitre 3 », « Partie II »… ou le nom du
+  fichier, ordre corrigeable à la main. Les sommaires sont ignorés.
 - **Fiches** (essentiel, à retenir, exemple, piège à éviter) dans chaque notion et dans la séance.
 - **Flashcards** à retournement 3D, répétition espacée par carte, cartes du jour sur l'accueil, cartes
   personnelles (ajout, modification, masquage).
@@ -43,7 +45,7 @@ suivant, la connaissance acquise. Nom en Instrument Serif, interface en Geist, p
 
 ```bash
 npm install
-npm test               # 37 tests (moteur, contenu du catalogue, import et génération)
+npm test               # 45 tests (moteur, contenu du catalogue, import et génération)
 npm run typecheck
 npx expo start         # QR code à scanner avec l'app Expo Go sur iPhone (même réseau Wi-Fi)
 ```

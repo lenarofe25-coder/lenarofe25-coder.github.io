@@ -86,17 +86,21 @@ export function IconButton({
   onPress,
   label,
   tone = 'surface',
+  disabled = false,
 }: {
   icon: IconName;
   onPress: () => void;
   label: string;
   tone?: 'surface' | 'plain';
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
       hapticKind="select"
       hitSlop={8}
       style={{
@@ -108,6 +112,7 @@ export function IconButton({
         backgroundColor: tone === 'surface' ? colors.surface : 'transparent',
         borderWidth: tone === 'surface' ? 1 : 0,
         borderColor: colors.line,
+        opacity: disabled ? 0.35 : 1,
       }}
     >
       <Icon name={icon} size={20} color={colors.ink} />

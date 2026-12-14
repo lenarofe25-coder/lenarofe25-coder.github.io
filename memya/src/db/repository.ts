@@ -190,8 +190,23 @@ export type NewProgram = {
   source?: ProgramSource;
   /** Contenu propre à chaque notion (cours importé), indexé par clé de notion. */
   contents?: Record<string, NotionContent>;
-  document?: { fileName: string; kind: string; charCount: number };
+  documents?: NewDocument[];
 };
+
+export type NewDocument = { fileName: string; kind: string; charCount: number };
+
+async function insertDocuments(txn: SQLiteDatabase, programId: number, docs: NewDocument[]) {
+  for (const d of docs) {
+    await txn.runAsync(
+      'INSERT INTO document (program_id, file_name, kind, char_count, created_at) VALUES (?, ?, ?, ?, ?)',
+      programId,
+      d.fileName,
+      d.kind,
+      d.charCount,
+      new Date().toISOString(),
+    );
+  }
+}
 
 /** Enregistre un programme et ses notions planifiées en une seule transaction. */
 export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan: BuildResult): Promise<number> {
@@ -210,16 +225,7 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
       input.source ?? (input.subjectKey ? 'catalog' : 'custom'),
     );
     programId = res.lastInsertRowId;
-    if (input.document) {
-      await txn.runAsync(
-        'INSERT INTO document (program_id, file_name, kind, char_count, created_at) VALUES (?, ?, ?, ?, ?)',
-        programId,
-        input.document.fileName,
-        input.document.kind,
-        input.document.charCount,
-        new Date().toISOString(),
-      );
-    }
+    await insertDocuments(txn, programId, input.documents ?? []);
     for (const item of plan.items) {
       const n = item.notion;
       await txn.runAsync(
@@ -618,9 +624,61 @@ export async function programContents(db: SQLiteDatabase, program: Program): Pro
   return out;
 }
 
-export async function getDocument(db: SQLiteDatabase, programId: number) {
-  return db.getFirstAsync<{ file_name: string; kind: string; char_count: number; created_at: string }>(
-    'SELECT file_name, kind, char_count, created_at FROM document WHERE program_id = ?',
+export type ProgramDocument = { file_name: string; kind: string; char_count: number; created_at: string };
+
+export async function listDocuments(db: SQLiteDatabase, programId: number): Promise<ProgramDocument[]> {
+  return db.getAllAsync<ProgramDocument>(
+    'SELECT file_name, kind, char_count, created_at FROM document WHERE program_id = ? ORDER BY id',
     programId,
   );
+}
+
+export type AppendedNotion = { key: string; title: string; summary: string; minutes: number; content: NotionContent };
+
+/**
+ * Ajoute des notions importées à la fin d'un programme existant (nouveaux documents d'un même cours).
+ * Les clés sont renumérotées pour rester uniques ; dans un cours importé, la première nouvelle notion
+ * a la dernière notion existante pour prérequis, et chaque suivante la précédente.
+ * Les dates sont à recalculer ensuite (replanRemaining), comme pour une replanification.
+ */
+export async function appendImportedNotions(
+  db: SQLiteDatabase,
+  programId: number,
+  notions: AppendedNotion[],
+  documents: NewDocument[],
+): Promise<number> {
+  let added = 0;
+  await transaction(db, async (txn) => {
+    const program = await txn.getFirstAsync<{ source: string }>('SELECT source FROM program WHERE id = ?', programId);
+    if (!program) throw new Error('Programme introuvable.');
+    const existing = await txn.getAllAsync<{ notion_key: string; position: number }>(
+      'SELECT notion_key, position FROM program_notion WHERE program_id = ? ORDER BY position',
+      programId,
+    );
+    const used = new Set(existing.map((e) => e.notion_key));
+    let next = 1 + Math.max(0, ...existing.map((e) => Number(/^imp(\d+)$/.exec(e.notion_key)?.[1] ?? 0)));
+    let position = 1 + Math.max(-1, ...existing.map((e) => e.position));
+    let previous: string | null = program.source === 'import' ? (existing.at(-1)?.notion_key ?? null) : null;
+    for (const n of notions) {
+      while (used.has(`imp${next}`)) next++;
+      const key = `imp${next++}`;
+      used.add(key);
+      await txn.runAsync(
+        `INSERT INTO program_notion (program_id, notion_key, title, summary, difficulty, minutes, prereqs, position, planned_date, self_level, ease, content)
+         VALUES (?, ?, ?, ?, 2, ?, ?, ?, NULL, 'unknown', 2.5, ?)`,
+        programId,
+        key,
+        n.title,
+        n.summary,
+        n.minutes,
+        JSON.stringify(previous ? [previous] : []),
+        position++,
+        JSON.stringify(n.content),
+      );
+      previous = key;
+      added++;
+    }
+    await insertDocuments(txn, programId, documents);
+  });
+  return added;
 }

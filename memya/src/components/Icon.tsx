@@ -9,6 +9,8 @@ export type IconName =
   | 'user'
   | 'back'
   | 'chevron'
+  | 'up'
+  | 'down'
   | 'plus'
   | 'check'
   | 'clock'
@@ -70,6 +72,10 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: Icon
             );
           case 'back':
             return <Path {...p} d="M14.5 5.5 8 12l6.5 6.5" />;
+          case 'up':
+            return <Path {...p} d="m6 14.5 6-6 6 6" />;
+          case 'down':
+            return <Path {...p} d="m6 9.5 6 6 6-6" />;
           case 'chevron':
             return <Path {...p} d="m9.5 5.5 6.5 6.5-6.5 6.5" />;
           case 'plus':

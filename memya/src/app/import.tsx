@@ -1,13 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { Button } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
 import PdfTextReader from '@/components/import/PdfTextReader';
 import { haptic, Pressable } from '@/components/Pressable';
@@ -16,12 +16,20 @@ import { Card, Chip, Choice, SectionTitle, TextField } from '@/components/Surfac
 import { Text } from '@/components/Text';
 import { DAILY_MINUTES } from '@/domain/catalog/meta';
 import { addDays, today } from '@/domain/dates';
-import { buildProgram } from '@/domain/engine/programBuilder';
+import { buildProgram, replanRemaining } from '@/domain/engine/programBuilder';
+import { combineSources, MAX_IMPORT_SECTIONS, orderSources } from '@/domain/import/combine';
 import { generateCourse, type GeneratedNotion } from '@/domain/import/generate';
 import { extractDocx, extractOdt, extractPptx, kindFromName, KIND_LABEL, type ImportKind } from '@/domain/import/office';
-import { buildOutline } from '@/domain/import/structure';
-import type { NotionSpec } from '@/domain/types';
-import { countActivePrograms, createProgram, getProfile } from '@/db/repository';
+import type { NotionSpec, Program } from '@/domain/types';
+import {
+  appendImportedNotions,
+  countActivePrograms,
+  createProgram,
+  getProfile,
+  getProgram,
+  listNotions,
+  updatePlannedDates,
+} from '@/db/repository';
 import { entitlementsFor, FREE_LIMITS } from '@/features/entitlements';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -44,7 +52,8 @@ const PICK_TYPES = [
 ];
 
 type Step = 'source' | 'paste' | 'reading' | 'preview';
-type Source = { name: string; kind: ImportKind; text: string };
+type Source = { id: number; name: string; kind: ImportKind; text: string };
+type PdfJob = { id: number; name: string; base64: string; resolve: (text: string) => void; reject: (e: Error) => void };
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = '';
@@ -58,92 +67,170 @@ async function readAsset(asset: DocumentPicker.DocumentPickerAsset): Promise<Uin
   return new File(asset.uri).bytes();
 }
 
-const baseName = (name: string) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+const UNSUPPORTED = 'format non pris en charge (PDF, Word .docx, PowerPoint .pptx, OpenDocument .odt, texte)';
 
 export default function ImportCourse() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
   const day = today();
+  const { program: programParam } = useLocalSearchParams<{ program?: string }>();
+  const targetId = programParam ? Number(programParam) : null;
+  const [target, setTarget] = useState<Program | null>(null);
   const [step, setStep] = useState<Step>('source');
   const [error, setError] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [pasted, setPasted] = useState('');
-  const [pdf, setPdf] = useState<{ name: string; base64: string } | null>(null);
+  const [pdf, setPdf] = useState<PdfJob | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [readingLabel, setReadingLabel] = useState('');
-  const [source, setSource] = useState<Source | null>(null);
+  const [sources, setSources] = useState<Source[]>([]);
   const [title, setTitle] = useState('');
+  const [titleEdited, setTitleEdited] = useState(false);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [examDays, setExamDays] = useState<number | null>(null);
   const [dailyMinutes, setDailyMinutes] = useState(30);
   const [daysPerWeek, setDaysPerWeek] = useState(5);
   const [activeCount, setActiveCount] = useState(0);
   const [saving, setSaving] = useState(false);
+  /** Ordre choisi à la main : on ne retrie plus automatiquement. */
+  const [manualOrder, setManualOrder] = useState(false);
+  const [autoOrdered, setAutoOrdered] = useState(false);
+  const nextId = useRef(1);
 
   useEffect(() => {
-    Promise.all([getProfile(db), countActivePrograms(db)]).then(([p, c]) => {
+    Promise.all([getProfile(db), countActivePrograms(db), targetId ? getProgram(db, targetId) : null]).then(([p, c, t]) => {
       setActiveCount(c);
+      setTarget(t);
       if (p) {
         setDailyMinutes(p.dailyMinutes);
         setDaysPerWeek(p.daysPerWeek);
       }
     });
-  }, [db]);
+  }, [db, targetId]);
 
-  const canCreate = entitlementsFor('free').canCreateProgram(activeCount);
+  // Ajouter à un programme existant ne crée pas de programme : la limite ne s'applique pas.
+  const canCreate = target !== null || entitlementsFor('free').canCreateProgram(activeCount);
 
-  const outline = useMemo(() => (source ? buildOutline(source.text, baseName(source.name)) : null), [source]);
-  const notions = useMemo<GeneratedNotion[]>(() => (outline ? generateCourse(outline.sections, source?.name) : []), [outline, source?.name]);
+  const combined = useMemo(() => (sources.length ? combineSources(sources) : null), [sources]);
+  const notions = useMemo<GeneratedNotion[]>(
+    () => (combined ? generateCourse(combined.sections, sources.map((s) => s.name).join('|')) : []),
+    [combined, sources],
+  );
   const kept = notions.filter((n) => !excluded.has(n.key));
 
-  const finishReading = (name: string, kind: ImportKind, text: string) => {
-    setPdf(null);
-    setProgress(null);
-    if (text.replace(/\s+/g, ' ').trim().length < MIN_TEXT) {
-      setStep('source');
-      setError(
-        kind === 'pdf'
-          ? 'Presque aucun texte n’a été trouvé : ce PDF est sans doute une image (scan ou photo). Voir l’astuce ci-dessous pour en récupérer le texte.'
-          : 'Ce document contient trop peu de texte pour construire des fiches (au moins quelques paragraphes).',
-      );
-      return;
-    }
-    const o = buildOutline(text, baseName(name));
-    setSource({ name, kind, text });
-    setTitle(o.title === 'Cours importé' && name ? baseName(name) : o.title);
-    setExcluded(new Set());
-    setStep('preview');
-    haptic('success');
-  };
+  // Titre proposé tant que l'utilisateur ne l'a pas modifié lui-même.
+  useEffect(() => {
+    if (combined && !titleEdited) setTitle(combined.title);
+  }, [combined, titleEdited]);
 
-  const pickFile = async () => {
-    setError(null);
-    try {
-      const res = await DocumentPicker.getDocumentAsync({ type: Platform.OS === 'web' ? PICK_TYPES : '*/*', copyToCacheDirectory: true, multiple: false });
-      if (res.canceled || !res.assets?.length) return;
-      const asset = res.assets[0];
-      const kind = kindFromName(asset.name, asset.mimeType);
-      if (!kind) return setError(`« ${asset.name} » n’est pas pris en charge. Formats acceptés : PDF, Word (.docx), PowerPoint (.pptx), OpenDocument (.odt), texte (.txt, .md).`);
-      if (asset.size && asset.size > MAX_BYTES) return setError('Ce fichier dépasse 25 Mo. Découpez-le, ou exportez seulement les chapitres utiles.');
-      setStep('reading');
-      setReadingLabel(`Lecture de « ${asset.name} »`);
-      const bytes = await readAsset(asset);
-      if (kind === 'pdf') {
-        setPdf({ name: asset.name, base64: bytesToBase64(bytes) });
-        return; // la suite arrive par le composant PdfTextReader
-      }
-      const text =
-        kind === 'docx'
+  /** Lit un PDF avec le composant DOM (pdf.js) : un fichier à la fois. */
+  const readPdf = (name: string, base64: string) =>
+    new Promise<string>((resolve, reject) => setPdf({ id: nextId.current++, name, base64, resolve, reject }));
+
+  /** Extrait le texte d'un fichier ; renvoie null et une raison si le fichier est inutilisable. */
+  const extract = async (asset: DocumentPicker.DocumentPickerAsset): Promise<{ source: Source | null; problem?: string }> => {
+    const kind = kindFromName(asset.name, asset.mimeType);
+    if (!kind) return { source: null, problem: UNSUPPORTED };
+    if (asset.size && asset.size > MAX_BYTES) return { source: null, problem: 'plus de 25 Mo, découpez-le ou exportez les chapitres utiles' };
+    const bytes = await readAsset(asset);
+    const text =
+      kind === 'pdf'
+        ? await readPdf(asset.name, bytesToBase64(bytes))
+        : kind === 'docx'
           ? extractDocx(bytes)
           : kind === 'pptx'
             ? extractPptx(bytes)
             : kind === 'odt'
               ? extractOdt(bytes)
               : new TextDecoder('utf-8').decode(bytes);
-      finishReading(asset.name, kind, text);
+    if (text.replace(/\s+/g, ' ').trim().length < MIN_TEXT)
+      return {
+        source: null,
+        problem:
+          kind === 'pdf'
+            ? 'presque aucun texte : c’est sans doute un scan ou une photo (voir l’astuce plus bas)'
+            : 'trop peu de texte pour construire des fiches',
+      };
+    return { source: { id: nextId.current++, name: asset.name, kind, text } };
+  };
+
+  const addSources = (added: Source[]) => {
+    if (!added.length) return;
+    setSources((prev) => {
+      const all = [...prev, ...added];
+      if (manualOrder) return all;
+      // Fichiers choisis dans le désordre : remis dans l'ordre des chapitres (numéros dans le texte ou le nom).
+      const { sources: ordered, reordered } = orderSources(all);
+      setAutoOrdered(reordered);
+      return ordered;
+    });
+    setExcluded(new Set());
+    setStep('preview');
+    haptic('success');
+  };
+
+  const pickFiles = async () => {
+    setError(null);
+    setWarnings([]);
+    const back = sources.length ? 'preview' : 'source';
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: Platform.OS === 'web' ? PICK_TYPES : '*/*', copyToCacheDirectory: true, multiple: true });
+      if (res.canceled || !res.assets?.length) return;
+      setStep('reading');
+      const added: Source[] = [];
+      const problems: string[] = [];
+      for (const [i, asset] of res.assets.entries()) {
+        setProgress(null);
+        setReadingLabel(res.assets.length > 1 ? `Lecture de « ${asset.name} » (${i + 1}/${res.assets.length})` : `Lecture de « ${asset.name} »`);
+        try {
+          const { source, problem } = await extract(asset);
+          if (source) added.push(source);
+          else problems.push(`« ${asset.name} » ignoré : ${problem}.`);
+        } catch (e) {
+          problems.push(`« ${asset.name} » illisible : ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      setPdf(null);
+      setProgress(null);
+      setWarnings(problems);
+      if (added.length) addSources(added);
+      else {
+        setStep(back);
+        setError(problems.join('\n'));
+      }
     } catch (e) {
-      setStep('source');
+      setPdf(null);
+      setStep(back);
       setError(`Lecture impossible : ${e instanceof Error ? e.message : String(e)}`);
     }
+  };
+
+  const addPasted = () => {
+    const pastedCount = sources.filter((s) => s.kind === 'paste').length;
+    addSources([{ id: nextId.current++, name: pastedCount ? `Texte collé ${pastedCount + 1}` : 'Texte collé', kind: 'paste', text: pasted }]);
+    setPasted('');
+  };
+
+  const moveSource = (index: number, delta: number) => {
+    setSources((prev) => {
+      const j = index + delta;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[j]] = [next[j], next[index]];
+      return next;
+    });
+    setManualOrder(true);
+    setAutoOrdered(false);
+    setExcluded(new Set());
+  };
+
+  const removeSource = (id: number) => {
+    setSources((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      if (!next.length) setStep('source');
+      return next;
+    });
+    setExcluded(new Set());
   };
 
   const pasteFromClipboard = async () => {
@@ -157,10 +244,24 @@ export default function ImportCourse() {
   };
 
   const create = async () => {
-    if (!source || !kept.length || !canCreate) return;
+    if (!sources.length || !kept.length || !canCreate) return;
     setSaving(true);
     setError(null);
+    const documents = sources.map((s) => ({ fileName: s.name, kind: s.kind, charCount: s.text.length }));
     try {
+      if (target) {
+        await appendImportedNotions(
+          db,
+          target.id,
+          kept.map((n) => ({ key: n.key, title: n.title, summary: n.summary, minutes: n.minutes, content: n.content })),
+          documents,
+        );
+        const all = await listNotions(db, target.id);
+        await updatePlannedDates(db, replanRemaining(all, target.dailyMinutes, target.daysPerWeek, day));
+        haptic('success');
+        router.replace(`/program/${target.id}`);
+        return;
+      }
       // Les notions suivent l'ordre du cours : chacune a la précédente pour prérequis.
       const specs: NotionSpec[] = kept.map((n, i) => ({
         key: n.key,
@@ -172,18 +273,19 @@ export default function ImportCourse() {
       }));
       const examDate = examDays ? addDays(day, examDays) : null;
       const plan = buildProgram({ notions: specs, selfLevels: {}, dailyMinutes, daysPerWeek, startDate: day, examDate });
+      const kinds = [...new Set(sources.map((s) => KIND_LABEL[s.kind]))];
       const id = await createProgram(
         db,
         {
-          title: title.trim() || baseName(source.name) || 'Cours importé',
+          title: title.trim() || combined?.title || 'Cours importé',
           subjectKey: null,
-          levelLabel: `Cours importé · ${KIND_LABEL[source.kind]}`,
+          levelLabel: sources.length > 1 ? `Cours importé · ${sources.length} documents` : `Cours importé · ${kinds[0]}`,
           examDate,
           dailyMinutes,
           daysPerWeek,
           source: 'import',
           contents: Object.fromEntries(kept.map((n) => [n.key, n.content])),
-          document: { fileName: source.name, kind: source.kind, charCount: source.text.length },
+          documents,
         },
         plan,
       );
@@ -199,7 +301,7 @@ export default function ImportCourse() {
   /* ---------- Lecture en cours ---------- */
   if (step === 'reading') {
     return (
-      <Screen header={<TopBar title="Importer un cours" onBack={() => { setPdf(null); setStep('source'); }} />}>
+      <Screen header={<TopBar title="Importer un cours" />}>
         <View style={{ marginTop: space.xxxl, gap: space.lg, alignItems: 'flex-start' }}>
           <Icon name="doc" size={40} color={colors.accent} />
           <Text variant="heading">{readingLabel}</Text>
@@ -215,15 +317,12 @@ export default function ImportCourse() {
         </View>
         {pdf ? (
           <PdfTextReader
+            key={pdf.id}
             base64={pdf.base64}
             dom={{ style: { width: 1, height: 1, opacity: 0 }, matchContents: false }}
             onProgress={async (done, total) => setProgress({ done, total })}
-            onResult={async ({ text }) => finishReading(pdf.name, 'pdf', text)}
-            onFailure={async (message) => {
-              setPdf(null);
-              setStep('source');
-              setError(`Lecture du PDF impossible : ${message}`);
-            }}
+            onResult={async ({ text }) => pdf.resolve(text)}
+            onFailure={async (message) => pdf.reject(new Error(message))}
           />
         ) : null}
       </Screen>
@@ -234,13 +333,13 @@ export default function ImportCourse() {
   if (step === 'paste') {
     return (
       <Screen
-        header={<TopBar title="Coller du texte" onBack={() => setStep('source')} />}
+        header={<TopBar title="Coller du texte" onBack={() => setStep(sources.length ? 'preview' : 'source')} />}
         footer={
           <Button
             testID="import-paste-continue"
             label="Analyser le texte"
             disabled={pasted.trim().length < MIN_TEXT}
-            onPress={() => finishReading('Texte collé', 'paste', pasted)}
+            onPress={addPasted}
           />
         }
       >
@@ -273,13 +372,13 @@ export default function ImportCourse() {
   }
 
   /* ---------- Aperçu ---------- */
-  if (step === 'preview' && source && outline) {
+  if (step === 'preview' && combined) {
     const cards = kept.reduce((n, x) => n + x.content.cards.length, 0);
     const questions = kept.reduce((n, x) => n + x.content.quiz.length, 0);
     let lastChapter: string | null = null;
     return (
       <Screen
-        header={<TopBar title="Aperçu" onBack={() => setStep('source')} />}
+        header={<TopBar title="Aperçu" />}
         footer={
           <View style={{ gap: space.sm }}>
             {error ? (
@@ -289,7 +388,13 @@ export default function ImportCourse() {
             ) : null}
             <Button
               testID="import-create"
-              label={canCreate ? `Créer le programme · ${kept.length} notion${kept.length > 1 ? 's' : ''}` : 'Limite de programmes atteinte'}
+              label={
+                !canCreate
+                  ? 'Limite de programmes atteinte'
+                  : target
+                    ? `Ajouter ${kept.length} notion${kept.length > 1 ? 's' : ''} au programme`
+                    : `Créer le programme · ${kept.length} notion${kept.length > 1 ? 's' : ''}`
+              }
               icon="check"
               onPress={create}
               loading={saving}
@@ -299,7 +404,24 @@ export default function ImportCourse() {
         }
       >
         <Animated.View entering={FadeInDown.duration(400)} style={{ marginTop: space.lg, gap: space.md }}>
-          <TextField testID="import-title" label="Nom du programme" value={title} onChangeText={setTitle} />
+          {target ? (
+            <View style={{ gap: 2 }}>
+              <Text variant="overline" tone="muted">
+                Ajout au programme
+              </Text>
+              <Text variant="heading">{target.title}</Text>
+            </View>
+          ) : (
+            <TextField
+              testID="import-title"
+              label="Nom du programme"
+              value={title}
+              onChangeText={(t) => {
+                setTitle(t);
+                setTitleEdited(true);
+              }}
+            />
+          )}
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             {[
               { n: kept.length, l: 'notions' },
@@ -316,8 +438,10 @@ export default function ImportCourse() {
           </View>
           <View style={{ padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: 4 }}>
             <Text variant="small" tone="soft">
-              {outline.structured
-                ? 'Les notions suivent les titres de votre document.'
+              {combined.structured
+                ? sources.length > 1
+                  ? 'Les notions suivent les titres de vos documents, dans l’ordre de la liste.'
+                  : 'Les notions suivent les titres de votre document.'
                 : 'Aucun titre clair n’a été trouvé : le texte a été découpé en parties de taille régulière.'}{' '}
               Fiches, cartes et questions sont extraites de vos phrases par des règles (définitions, mots-clés, exemples) : ce n’est pas une IA
               qui réécrit le cours. Relisez-les et retirez ce qui ne sert pas.
@@ -332,6 +456,58 @@ export default function ImportCourse() {
             </Card>
           ) : null}
         </Animated.View>
+
+        <View style={{ marginTop: space.xl }}>
+          <SectionTitle>{sources.length > 1 ? `${sources.length} documents` : 'Document'}</SectionTitle>
+          <View style={{ gap: space.sm }}>
+            {sources.map((src, i) => {
+              const info = combined.perSource[i];
+              return (
+                <View
+                  key={src.id}
+                  testID={`import-doc-${i}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, paddingLeft: space.md, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}
+                >
+                  <Icon name="doc" size={20} color={colors.accent} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="bodyStrong" numberOfLines={1}>
+                      {src.name}
+                    </Text>
+                    <Text variant="small" tone="muted">
+                      {KIND_LABEL[src.kind]} · {info?.sections ?? 0} notion{(info?.sections ?? 0) > 1 ? 's' : ''}
+                    </Text>
+                  </View>
+                  {sources.length > 1 ? (
+                    <>
+                      <IconButton icon="up" label={`Monter ${src.name}`} onPress={() => moveSource(i, -1)} disabled={i === 0} />
+                      <IconButton icon="down" label={`Descendre ${src.name}`} onPress={() => moveSource(i, 1)} disabled={i === sources.length - 1} />
+                    </>
+                  ) : null}
+                  <IconButton icon="close" label={`Retirer ${src.name}`} onPress={() => removeSource(src.id)} />
+                </View>
+              );
+            })}
+            {autoOrdered ? (
+              <Text variant="small" tone="soft" testID="import-auto-ordered">
+                Fichiers remis dans l’ordre du cours d’après leurs numéros de chapitre ou leurs noms. Les flèches permettent de corriger.
+              </Text>
+            ) : null}
+            {warnings.map((w) => (
+              <Text key={w} variant="small" tone="danger">
+                {w}
+              </Text>
+            ))}
+            {combined.truncated ? (
+              <Text variant="small" tone="soft">
+                Au-delà de {MAX_IMPORT_SECTIONS} notions, la suite n’a pas été reprise : créez un second programme pour le reste.
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              <Button testID="import-add-file" label="Ajouter des fichiers" icon="upload" variant="secondary" compact onPress={pickFiles} />
+              <Button testID="import-add-paste" label="Ajouter du texte" icon="clipboard" variant="ghost" compact onPress={() => { setError(null); setStep('paste'); }} />
+            </View>
+          </View>
+        </View>
 
         <View style={{ marginTop: space.xl }}>
           <SectionTitle>Notions détectées</SectionTitle>
@@ -368,6 +544,8 @@ export default function ImportCourse() {
           </View>
         </View>
 
+        {target ? null : (
+        <>
         <View style={{ marginTop: space.xl }}>
           <SectionTitle>Date d’examen</SectionTitle>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -384,29 +562,32 @@ export default function ImportCourse() {
             ))}
           </View>
         </View>
+        </>
+        )}
       </Screen>
     );
   }
 
   /* ---------- Choix de la source ---------- */
-  const sources: { key: string; icon: IconName; title: string; detail: string; onPress: () => void }[] = [
-    { key: 'file', icon: 'upload', title: 'Choisir un fichier', detail: 'PDF, Word, PowerPoint, OpenDocument ou texte', onPress: pickFile },
+  const choices: { key: string; icon: IconName; title: string; detail: string; onPress: () => void }[] = [
+    { key: 'file', icon: 'upload', title: 'Choisir des fichiers', detail: 'Un ou plusieurs : PDF, Word, PowerPoint, OpenDocument, texte', onPress: pickFiles },
     { key: 'paste', icon: 'clipboard', title: 'Coller du texte', detail: 'Depuis un site, une note ou le presse-papiers', onPress: () => { setError(null); setStep('paste'); } },
   ];
   return (
-    <Screen header={<TopBar title="Importer un cours" />}>
+    <Screen header={<TopBar title={target ? 'Ajouter un document' : 'Importer un cours'} />}>
       <Animated.View entering={FadeIn.duration(300)} style={{ marginTop: space.lg, gap: space.xs }}>
         <Text variant="title" accessibilityRole="header">
-          Votre cours, en programme de révision
+          {target ? `Compléter « ${target.title} »` : 'Votre cours, en programme de révision'}
         </Text>
         <Text tone="soft">
-          Memya découpe votre document en notions, en tire des fiches, des flashcards et des quiz, puis planifie les révisions. Tout se fait sur votre
-          appareil.
+          {target
+            ? 'Les notions du nouveau document s’ajoutent à la suite du programme, avec leurs fiches, flashcards et quiz.'
+            : 'Memya découpe vos documents en notions, en tire des fiches, des flashcards et des quiz, puis planifie les révisions. Un cours en plusieurs fichiers ? Sélectionnez-les ensemble, ou ajoutez-les ensuite. Tout se fait sur votre appareil.'}
         </Text>
       </Animated.View>
 
       <View style={{ marginTop: space.xl, gap: space.sm }}>
-        {sources.map((s) => (
+        {choices.map((s) => (
           <Pressable
             key={s.key}
             testID={`import-source-${s.key}`}

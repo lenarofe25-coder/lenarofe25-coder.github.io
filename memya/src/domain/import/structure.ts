@@ -22,7 +22,7 @@ export type CourseOutline = {
   charCount: number;
 };
 
-const MIN_SECTION_CHARS = 160;
+const MIN_SECTION_CHARS = 120;
 const MAX_SECTION_CHARS = 5000;
 const TARGET_CHUNK_CHARS = 1600;
 export const MAX_SECTIONS = 40;
@@ -32,7 +32,8 @@ export const MAX_SECTIONS = 40;
  * (« I. », « ## »), 2 = « 1. », 3 = « 1.1 », « A) », « ### ». Les niveaux réels sont ensuite
  * déduits des rangs présents dans le document.
  */
-type Heading = { rank: number; text: string };
+/** style : forme du titre (« Chapitre », « I. », « 1. », « ## »…), pour reconnaître les titres de même niveau. */
+type Heading = { rank: number; text: string; style?: string };
 
 const KEYWORD_HEADING = /^(chapitre|chap\.|partie|leçon|lecon|séquence|sequence|thème|theme|module|unité|unite|section|séance|seance|cours|chapter|part|lesson|unit)\b\s*[\dIVXLC]*\s*[:.\-–—]?\s*(.*)$/i;
 const NUMBERED_HEADING = /^((?:\d{1,2}\.){1,3}\d{0,2}|\d{1,2}[)°]|[IVX]{1,5}[.)\-–]|[A-H][.)])\s+(.{2,})$/;
@@ -42,27 +43,31 @@ export function detectHeading(line: string): Heading | null {
   if (!l || l.length > 110) return null;
 
   const md = /^(#{1,4})\s+(.+)$/.exec(l);
-  if (md) return { rank: md[1].length === 1 ? 0 : md[1].length === 2 ? 1 : 3, text: md[2].trim() };
+  if (md) {
+    const inner = detectHeading(md[2]);
+    return { rank: md[1].length === 1 ? 0 : md[1].length === 2 ? 1 : 3, text: md[2].trim(), style: `md${md[1].length}-${inner?.style ?? 'plain'}` };
+  }
 
   if (/[.,;]$/.test(l) && !/^(chapitre|partie|chapter|part)\b/i.test(l)) return null;
 
   const kw = KEYWORD_HEADING.exec(l);
   if (kw && l.split(/\s+/).length <= 14) {
     const isChapter = /^(chapitre|chap\.|partie|séquence|sequence|module|unité|unite|chapter|part|unit|thème|theme)/i.test(l);
-    return { rank: isChapter ? 0 : 1, text: l };
+    return { rank: isChapter ? 0 : 1, text: l, style: isChapter ? 'kw-chapter' : 'kw-section' };
   }
 
   const num = NUMBERED_HEADING.exec(l);
   if (num && l.split(/\s+/).length <= 14 && /[A-Za-zÀ-ÿ]/.test(num[2]) && !/^\d/.test(num[2])) {
     const marker = num[1];
-    if (/^[IVX]+[.)\-–]$/.test(marker)) return { rank: 1, text: l };
-    if (/^[A-H][.)]$/.test(marker) || /^\d+\.\d/.test(marker)) return { rank: 3, text: l };
-    return { rank: 2, text: l };
+    if (/^[IVX]+[.)\-–]$/.test(marker)) return { rank: 1, text: l, style: 'roman' };
+    if (/^[A-H][.)]$/.test(marker)) return { rank: 3, text: l, style: 'letter' };
+    if (/^\d+\.\d/.test(marker)) return { rank: 3, text: l, style: 'num2' };
+    return { rank: 2, text: l, style: 'num' };
   }
 
   const letters = l.replace(/[^A-Za-zÀ-ÿ]/g, '');
   if (letters.length >= 4 && letters === letters.toUpperCase() && l.split(/\s+/).length <= 10) {
-    return { rank: 0, text: titleCase(l) };
+    return { rank: 0, text: titleCase(l), style: 'caps' };
   }
   return null;
 }
@@ -112,11 +117,48 @@ function chunk(paragraphs: string[]): string[][] {
   return out;
 }
 
+const TOC_TITLE = /^(sommaire|table des mati[eè]res|plan( du cours| du chapitre)?|contents|table of contents|au sommaire)\s*:?$/i;
+/** Ligne de sommaire : titre suivi de points de conduite et d'un numéro de page. */
+const TOC_LEADER = /(\.{3,}|…{2,}|(\s\.){3,}|_{3,})\s*\d{1,4}\s*$/;
+const ENDS_WITH_PAGE = /\S\s+\d{1,4}\s*$/;
+
+/**
+ * Retire les sommaires : un titre « Sommaire » ou « Table des matières » et les lignes courtes
+ * qui le suivent, ainsi que toute ligne à points de conduite (« Chapitre 2 ........ 14 »).
+ * Sinon leurs titres seraient pris pour de vrais chapitres et alimenteraient les questions.
+ */
+export function stripTableOfContents(lines: string[]): string[] {
+  const out: string[] = [];
+  let inToc = false;
+  const key = (l: string) => cleanTitle(l.replace(TOC_LEADER, '').replace(/\s+\d{1,4}\s*$/, '')).toLowerCase();
+  // Combien de fois chaque titre apparaît plus loin : une entrée de sommaire est répétée dans le corps.
+  const remaining = new Map<string, number>();
+  for (const line of lines) if (detectHeading(line.trim())) remaining.set(key(line.trim()), (remaining.get(key(line.trim())) ?? 0) + 1);
+  for (const line of lines) {
+    const l = line.trim();
+    const h = l ? detectHeading(l) : null;
+    if (h) remaining.set(key(l), (remaining.get(key(l)) ?? 1) - 1);
+    if (TOC_TITLE.test(l)) {
+      inToc = true;
+      continue;
+    }
+    if (inToc) {
+      const repeatedLater = h !== null && (remaining.get(key(l)) ?? 0) > 0;
+      const looksLikeEntry = l === '' || TOC_LEADER.test(l) || (ENDS_WITH_PAGE.test(l) && l.length <= 110) || repeatedLater;
+      if (looksLikeEntry) continue;
+      inToc = false;
+    }
+    if (TOC_LEADER.test(l)) continue;
+    out.push(line);
+  }
+  return out;
+}
+
 export function buildOutline(raw: string, fileTitle = 'Cours importé'): CourseOutline {
   const text = normalizeText(raw);
-  const lines = text.split('\n');
+  const lines = stripTableOfContents(text.split('\n'));
 
-  type Raw = { title: string; chapter: string | null; lines: string[] };
+  type Raw = { title: string; chapter: string | null; lines: string[]; style: string };
   const detected = lines.map((line) => detectHeading(line));
   const ranks = detected.filter((h): h is Heading => h !== null).map((h) => h.rank);
   const headingCount = ranks.length;
@@ -143,7 +185,9 @@ export function buildOutline(raw: string, fileTitle = 'Cours importé'): CourseO
 
   const raws: Raw[] = [];
   let chapter: string | null = null;
-  let current: Raw = { title: '', chapter: null, lines: [] };
+  let current: Raw = { title: '', chapter: null, lines: [], style: '' };
+  // Rang des titres reconnus comme chapitres parce qu'ils chapeautent directement un sous-titre.
+  let implicitChapterStyle: string | null = null;
 
   lines.forEach((line, i) => {
     const h = detected[i];
@@ -153,12 +197,20 @@ export function buildOutline(raw: string, fileTitle = 'Cours importé'): CourseO
     }
     const title = cleanTitle(h.text);
     if (!title) return;
+    // Un titre immédiatement suivi d'un autre titre, sans texte, chapeaute ce qui suit.
+    const emptyBefore = current.title !== '' && current.lines.every((x) => !x.trim());
+    if (emptyBefore && chapterRank === null) {
+      chapter = current.title;
+      implicitChapterStyle = current.style;
+    } else if (implicitChapterStyle !== null && (h.style ?? '') === implicitChapterStyle) {
+      chapter = null; // nouveau chapitre (avec du texte directement dessous) : il ne dépend pas du précédent
+    }
     raws.push(current);
     if (h.rank === chapterRank) {
       chapter = title;
-      current = { title, chapter: null, lines: [] };
+      current = { title, chapter: null, lines: [], style: h.style ?? '' };
     } else {
-      current = { title, chapter, lines: [] };
+      current = { title, chapter, lines: [], style: h.style ?? '' };
     }
   });
   raws.push(current);
@@ -179,8 +231,9 @@ export function buildOutline(raw: string, fileTitle = 'Cours importé'): CourseO
       const prev = merged[merged.length - 1];
       if (!s.title && prev) {
         prev.paragraphs.push(...s.paragraphs);
-      } else if (prev && charsOf(s.paragraphs) < MIN_SECTION_CHARS && charsOf(prev.paragraphs) < MAX_SECTION_CHARS) {
-        prev.paragraphs.push(`${s.title} : ${s.paragraphs.join(' ')}`);
+      } else if (prev && prev.chapter === s.chapter && charsOf(s.paragraphs) < MIN_SECTION_CHARS && charsOf(prev.paragraphs) < MAX_SECTION_CHARS) {
+        // Sans recopier le titre dans le texte : « Titre : … » serait pris pour une définition.
+        prev.paragraphs.push(...s.paragraphs);
       } else {
         merged.push({ ...s, title: s.title || 'Introduction' });
       }
