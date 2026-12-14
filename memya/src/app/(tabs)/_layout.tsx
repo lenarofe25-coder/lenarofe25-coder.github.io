@@ -8,7 +8,7 @@ import { fonts } from '@/theme/tokens';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Aujourd’hui', icon: 'home' },
-  { name: 'programs', title: 'Programmes', icon: 'route' },
+  { name: 'programs', title: 'Matières', icon: 'folder' },
   { name: 'progress', title: 'Progrès', icon: 'chart' },
   { name: 'profile', title: 'Profil', icon: 'user' },
 ];

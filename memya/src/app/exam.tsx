@@ -91,7 +91,7 @@ export default function Exam() {
     return (
       <Screen header={<TopBar />}>
         <Text variant="heading" style={{ marginTop: space.xl }}>
-          Ce programme n’existe plus.
+          Ce cours n’existe plus.
         </Text>
       </Screen>
     );
@@ -163,7 +163,7 @@ export default function Exam() {
           <Card style={{ marginTop: space.xl, gap: space.xs }}>
             <Text variant="bodyStrong">Pas encore de questions</Text>
             <Text variant="small" tone="soft">
-              Ce programme n’a pas de quiz. Les programmes du catalogue et les cours importés en ont : importez votre cours pour en obtenir.
+              Ce cours n’a pas de quiz. Les programmes du catalogue et les cours importés en ont : importez votre cours pour en obtenir.
             </Text>
           </Card>
         ) : (
@@ -178,7 +178,7 @@ export default function Exam() {
                   selected={scope === 'studied'}
                   onPress={() => setScope('studied')}
                 />
-                <Choice testID="exam-scope-all" title="Tout le programme" hint={`${pools.length} notion(s)`} selected={scope === 'all'} onPress={() => setScope('all')} />
+                <Choice testID="exam-scope-all" title="Tout le cours" hint={`${pools.length} notion(s)`} selected={scope === 'all'} onPress={() => setScope('all')} />
               </View>
             </View>
             <View style={{ marginTop: space.xl }}>

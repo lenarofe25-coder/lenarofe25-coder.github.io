@@ -66,9 +66,15 @@ export type ProgramNotion = NotionSpec & {
   state: ReviewState;
 };
 
+/** Matière : un dossier qui regroupe un ou plusieurs cours. */
+export type Subject = { id: number; name: string; createdAt: string };
+
+/** Cours (appelé « programme » dans le code) : des notions planifiées, avec leurs fiches et quiz. */
 export type Program = {
   id: number;
   title: string;
+  /** Matière (dossier) qui contient ce cours. */
+  subjectId: number | null;
   subjectKey: string | null; // null = matière personnelle
   levelLabel: string;
   examDate: string | null;

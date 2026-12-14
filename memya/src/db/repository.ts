@@ -6,7 +6,7 @@ import type { BuildResult } from '@/domain/engine/programBuilder';
 import { review } from '@/domain/engine/spacedRepetition';
 import { catalogContent } from '@/domain/catalog/content';
 import { EMPTY_CONTENT, type NotionContent } from '@/domain/content/types';
-import type { Profile, Program, ProgramNotion, ProgramSource, Rating, ReviewState, SelfLevel } from '@/domain/types';
+import type { Profile, Program, ProgramNotion, ProgramSource, Rating, ReviewState, SelfLevel, Subject } from '@/domain/types';
 
 /**
  * Transaction : exclusive sur iOS/Android (aucune autre requête ne s'intercale),
@@ -82,11 +82,13 @@ type ProgramRow = {
   created_at: string;
   archived: number;
   source: ProgramSource;
+  subject_id: number | null;
 };
 
 const toProgram = (r: ProgramRow): Program => ({
   id: r.id,
   title: r.title,
+  subjectId: r.subject_id ?? null,
   subjectKey: r.subject_key,
   levelLabel: r.level_label,
   examDate: r.exam_date,
@@ -182,6 +184,8 @@ export async function getNotion(db: SQLiteDatabase, id: number): Promise<Program
 
 export type NewProgram = {
   title: string;
+  /** Matière qui contiendra le cours. */
+  subjectId: number | null;
   subjectKey: string | null;
   levelLabel: string;
   examDate: string | null;
@@ -213,8 +217,8 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
   let programId = 0;
   await transaction(db, async (txn) => {
     const res = await txn.runAsync(
-      `INSERT INTO program (title, subject_key, level_label, exam_date, daily_minutes, days_per_week, created_at, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO program (title, subject_key, level_label, exam_date, daily_minutes, days_per_week, created_at, source, subject_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.title.trim(),
       input.subjectKey,
       input.levelLabel,
@@ -223,6 +227,7 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
       input.daysPerWeek,
       new Date().toISOString(),
       input.source ?? (input.subjectKey ? 'catalog' : 'custom'),
+      input.subjectId,
     );
     programId = res.lastInsertRowId;
     await insertDocuments(txn, programId, input.documents ?? []);
@@ -247,6 +252,61 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
     }
   });
   return programId;
+}
+
+export async function renameProgram(db: SQLiteDatabase, id: number, title: string): Promise<void> {
+  const t = title.trim();
+  if (t) await db.runAsync('UPDATE program SET title = ? WHERE id = ?', t, id);
+}
+
+export async function setProgramSubject(db: SQLiteDatabase, id: number, subjectId: number): Promise<void> {
+  await db.runAsync('UPDATE program SET subject_id = ? WHERE id = ?', subjectId, id);
+}
+
+/* ---------- Matières ---------- */
+
+type SubjectRow = { id: number; name: string; created_at: string };
+const toSubject = (r: SubjectRow): Subject => ({ id: r.id, name: r.name, createdAt: r.created_at });
+
+export async function listSubjects(db: SQLiteDatabase): Promise<Subject[]> {
+  const rows = await db.getAllAsync<SubjectRow>('SELECT * FROM subject ORDER BY name COLLATE NOCASE');
+  return rows.map(toSubject);
+}
+
+export async function getSubject(db: SQLiteDatabase, id: number): Promise<Subject | null> {
+  const r = await db.getFirstAsync<SubjectRow>('SELECT * FROM subject WHERE id = ?', id);
+  return r ? toSubject(r) : null;
+}
+
+export async function countSubjects(db: SQLiteDatabase): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM subject');
+  return r?.c ?? 0;
+}
+
+/** Choix d'une matière : une matière existante, ou une nouvelle à créer avec ce nom. */
+export type SubjectChoice = { id: number } | { name: string };
+
+/** Crée la matière si besoin (une matière de même nom, à la casse près, est réutilisée). */
+export async function resolveSubject(db: SQLiteDatabase, choice: SubjectChoice): Promise<number> {
+  if ('id' in choice) return choice.id;
+  const name = choice.name.trim();
+  if (!name) throw new Error('Donnez un nom à la matière.');
+  const same = await db.getFirstAsync<{ id: number }>('SELECT id FROM subject WHERE name = ? COLLATE NOCASE', name);
+  if (same) return same.id;
+  const res = await db.runAsync('INSERT INTO subject (name, created_at) VALUES (?, ?)', name, new Date().toISOString());
+  return res.lastInsertRowId;
+}
+
+export async function renameSubject(db: SQLiteDatabase, id: number, name: string): Promise<void> {
+  const n = name.trim();
+  if (n) await db.runAsync('UPDATE subject SET name = ? WHERE id = ?', n, id);
+}
+
+/** Supprime une matière vide. Une matière qui contient encore des cours est refusée. */
+export async function deleteSubject(db: SQLiteDatabase, id: number): Promise<void> {
+  const r = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM program WHERE subject_id = ?', id);
+  if ((r?.c ?? 0) > 0) throw new Error('Cette matière contient encore des cours.');
+  await db.runAsync('DELETE FROM subject WHERE id = ?', id);
 }
 
 export async function setProgramArchived(db: SQLiteDatabase, id: number, archived: boolean): Promise<void> {
@@ -351,7 +411,7 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
 export async function eraseAllData(db: SQLiteDatabase): Promise<void> {
   await transaction(db, async (txn) => {
     await txn.execAsync(
-      'DELETE FROM card_log; DELETE FROM card; DELETE FROM assessment; DELETE FROM document; DELETE FROM review_log; DELETE FROM program_notion; DELETE FROM program; DELETE FROM setting; DELETE FROM profile;',
+      'DELETE FROM card_log; DELETE FROM card; DELETE FROM assessment; DELETE FROM document; DELETE FROM review_log; DELETE FROM program_notion; DELETE FROM program; DELETE FROM subject; DELETE FROM setting; DELETE FROM profile;',
     );
   });
 }

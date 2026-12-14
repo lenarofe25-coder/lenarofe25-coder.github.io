@@ -89,11 +89,11 @@ export default function Today() {
         <Animated.View entering={FadeInDown.delay(120).duration(400)} style={{ marginTop: space.xl }}>
           <Card style={{ gap: space.md, alignItems: 'flex-start' }}>
             <LogoMark size={44} />
-            <Text variant="heading">Commencez par un programme</Text>
+            <Text variant="heading">Commencez par un cours</Text>
             <Text tone="soft">
               Choisissez une matière ou créez la vôtre : MEMYA ordonne les notions et planifie vos séances.
             </Text>
-            <Button testID="home-create" label="Créer un programme" icon="plus" onPress={() => router.push('/program/new')} />
+            <Button testID="home-create" label="Ajouter un cours" icon="plus" onPress={() => router.push('/program/new')} />
             <Button testID="home-import" label="Importer mon cours" icon="upload" variant="secondary" onPress={() => router.push('/import')} />
           </Card>
         </Animated.View>
@@ -207,7 +207,7 @@ export default function Today() {
             <SectionTitle
               action={<Button label="Tout voir" variant="ghost" compact onPress={() => router.push('/(tabs)/programs')} />}
             >
-              Mes programmes
+              Mes cours
             </SectionTitle>
             <View style={{ gap: space.sm }}>
               {groups.slice(0, 3).map(({ program, notions }, i) => {
@@ -236,7 +236,7 @@ export default function Today() {
                           {program.title}
                         </Text>
                         <Text variant="small" tone="muted" numberOfLines={1}>
-                          {next ? `Ensuite : ${next.title}` : 'Programme terminé, révisions en cours'}
+                          {next ? `Ensuite : ${next.title}` : 'Cours terminé, révisions en cours'}
                         </Text>
                       </View>
                       <Icon name="chevron" size={18} color={colors.muted} />

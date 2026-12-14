@@ -17,20 +17,23 @@ import { Text } from '@/components/Text';
 import { DAILY_MINUTES } from '@/domain/catalog/meta';
 import { addDays, today } from '@/domain/dates';
 import { buildProgram, replanRemaining } from '@/domain/engine/programBuilder';
-import { combineSources, MAX_IMPORT_SECTIONS, orderSources } from '@/domain/import/combine';
+import { combineSources, MAX_IMPORT_SECTIONS, orderSources, type CombinedCourse } from '@/domain/import/combine';
 import { generateCourse, type GeneratedNotion } from '@/domain/import/generate';
 import { extractDocx, extractOdt, extractPptx, kindFromName, KIND_LABEL, type ImportKind } from '@/domain/import/office';
-import type { NotionSpec, Program } from '@/domain/types';
+import type { NotionSpec, Program, Subject } from '@/domain/types';
+import { SubjectPicker, subjectChoiceValid } from '@/components/subjects/SubjectPicker';
 import {
   appendImportedNotions,
-  countActivePrograms,
   createProgram,
   getProfile,
   getProgram,
   listNotions,
+  listSubjects,
+  resolveSubject,
   updatePlannedDates,
+  type SubjectChoice,
 } from '@/db/repository';
-import { entitlementsFor, FREE_LIMITS } from '@/features/entitlements';
+import { entitlementsFor } from '@/features/entitlements';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -52,6 +55,9 @@ const PICK_TYPES = [
 ];
 
 type Step = 'source' | 'paste' | 'reading' | 'preview';
+/** Plusieurs fichiers : réunis en un seul cours, ou un cours par fichier. */
+type Mode = 'single' | 'perFile';
+type FileCourse = { source: Source; combined: CombinedCourse; notions: GeneratedNotion[] };
 type Source = { id: number; name: string; kind: ImportKind; text: string };
 type PdfJob = { id: number; name: string; base64: string; resolve: (text: string) => void; reject: (e: Error) => void };
 
@@ -73,8 +79,12 @@ export default function ImportCourse() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
   const day = today();
-  const { program: programParam } = useLocalSearchParams<{ program?: string }>();
+  const { program: programParam, subject: subjectParam } = useLocalSearchParams<{ program?: string; subject?: string }>();
   const targetId = programParam ? Number(programParam) : null;
+  const [folders, setFolders] = useState<Subject[]>([]);
+  const [folder, setFolder] = useState<SubjectChoice | null>(null);
+  const [mode, setMode] = useState<Mode>('single');
+  const [courseTitles, setCourseTitles] = useState<Record<number, string>>({});
   const [target, setTarget] = useState<Program | null>(null);
   const [step, setStep] = useState<Step>('source');
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +100,6 @@ export default function ImportCourse() {
   const [examDays, setExamDays] = useState<number | null>(null);
   const [dailyMinutes, setDailyMinutes] = useState(30);
   const [daysPerWeek, setDaysPerWeek] = useState(5);
-  const [activeCount, setActiveCount] = useState(0);
   const [saving, setSaving] = useState(false);
   /** Ordre choisi à la main : on ne retrie plus automatiquement. */
   const [manualOrder, setManualOrder] = useState(false);
@@ -98,18 +107,22 @@ export default function ImportCourse() {
   const nextId = useRef(1);
 
   useEffect(() => {
-    Promise.all([getProfile(db), countActivePrograms(db), targetId ? getProgram(db, targetId) : null]).then(([p, c, t]) => {
-      setActiveCount(c);
+    Promise.all([getProfile(db), listSubjects(db), targetId ? getProgram(db, targetId) : null]).then(([p, f, t]) => {
+      setFolders(f);
       setTarget(t);
+      const param = Number(subjectParam);
+      if (param && f.some((x) => x.id === param)) setFolder({ id: param });
+      else if (!f.length) setFolder({ name: '' });
       if (p) {
         setDailyMinutes(p.dailyMinutes);
         setDaysPerWeek(p.daysPerWeek);
       }
     });
-  }, [db, targetId]);
+  }, [db, targetId, subjectParam]);
 
-  // Ajouter à un programme existant ne crée pas de programme : la limite ne s'applique pas.
-  const canCreate = target !== null || entitlementsFor('free').canCreateProgram(activeCount);
+  // La limite gratuite porte sur le nombre de matières, pas sur les cours qu'elles contiennent.
+  const canCreateFolder = entitlementsFor('free').canCreateSubject(folders.length);
+  const perFile = mode === 'perFile' && sources.length > 1;
 
   const combined = useMemo(() => (sources.length ? combineSources(sources) : null), [sources]);
   const notions = useMemo<GeneratedNotion[]>(
@@ -117,6 +130,27 @@ export default function ImportCourse() {
     [combined, sources],
   );
   const kept = notions.filter((n) => !excluded.has(n.key));
+  // Un cours par fichier : chaque fichier est découpé à part, avec son propre titre.
+  const fileCourses = useMemo<FileCourse[]>(
+    () =>
+      perFile
+        ? sources.map((source) => {
+            const c = combineSources([source]);
+            return { source, combined: c, notions: generateCourse(c.sections, source.name) };
+          })
+        : [],
+    [perFile, sources],
+  );
+  const fileKey = (f: FileCourse, key: string) => `${f.source.id}:${key}`;
+  const keptOf = (f: FileCourse) => f.notions.filter((n) => !excluded.has(fileKey(f, n.key)));
+  const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const titleOf = (f: FileCourse) => courseTitles[f.source.id] ?? capitalize(f.combined.title);
+  const keptAll = perFile ? fileCourses.flatMap(keptOf) : kept;
+  const coursesToCreate = perFile ? fileCourses.filter((f) => keptOf(f).length > 0) : [];
+  const ready =
+    target !== null ||
+    (subjectChoiceValid(folder, canCreateFolder) &&
+      (perFile ? coursesToCreate.length > 0 && coursesToCreate.every((f) => titleOf(f).trim().length > 0) : kept.length > 0));
 
   // Titre proposé tant que l'utilisateur ne l'a pas modifié lui-même.
   useEffect(() => {
@@ -244,7 +278,7 @@ export default function ImportCourse() {
   };
 
   const create = async () => {
-    if (!sources.length || !kept.length || !canCreate) return;
+    if (!sources.length || !keptAll.length || !ready) return;
     setSaving(true);
     setError(null);
     const documents = sources.map((s) => ({ fileName: s.name, kind: s.kind, charCount: s.text.length }));
@@ -262,21 +296,56 @@ export default function ImportCourse() {
         router.replace(`/program/${target.id}`);
         return;
       }
-      // Les notions suivent l'ordre du cours : chacune a la précédente pour prérequis.
-      const specs: NotionSpec[] = kept.map((n, i) => ({
-        key: n.key,
-        title: n.title,
-        summary: n.summary,
-        difficulty: 2,
-        minutes: n.minutes,
-        prereqs: i > 0 ? [kept[i - 1].key] : [],
-      }));
+      const subjectId = await resolveSubject(db, folder!);
       const examDate = examDays ? addDays(day, examDays) : null;
-      const plan = buildProgram({ notions: specs, selfLevels: {}, dailyMinutes, daysPerWeek, startDate: day, examDate });
+      // Les notions suivent l'ordre du cours : chacune a la précédente pour prérequis.
+      const planFor = (list: GeneratedNotion[]) =>
+        buildProgram({
+          notions: list.map<NotionSpec>((n, i) => ({
+            key: n.key,
+            title: n.title,
+            summary: n.summary,
+            difficulty: 2,
+            minutes: n.minutes,
+            prereqs: i > 0 ? [list[i - 1].key] : [],
+          })),
+          selfLevels: {},
+          dailyMinutes,
+          daysPerWeek,
+          startDate: day,
+          examDate,
+        });
+      if (perFile) {
+        let lastId = 0;
+        for (const f of coursesToCreate) {
+          const list = keptOf(f);
+          lastId = await createProgram(
+            db,
+            {
+              subjectId,
+              title: titleOf(f).trim(),
+              subjectKey: null,
+              levelLabel: `Cours importé · ${KIND_LABEL[f.source.kind]}`,
+              examDate,
+              dailyMinutes,
+              daysPerWeek,
+              source: 'import',
+              contents: Object.fromEntries(list.map((n) => [n.key, { ...n.content, chapter: n.chapter }])),
+              documents: [{ fileName: f.source.name, kind: f.source.kind, charCount: f.source.text.length }],
+            },
+            planFor(list),
+          );
+        }
+        haptic('success');
+        router.replace(coursesToCreate.length > 1 ? `/subject/${subjectId}?created=${coursesToCreate.length}` : `/program/${lastId}?created=1`);
+        return;
+      }
+      const plan = planFor(kept);
       const kinds = [...new Set(sources.map((s) => KIND_LABEL[s.kind]))];
       const id = await createProgram(
         db,
         {
+          subjectId,
           title: title.trim() || combined?.title || 'Cours importé',
           subjectKey: null,
           levelLabel: sources.length > 1 ? `Cours importé · ${sources.length} documents` : `Cours importé · ${kinds[0]}`,
@@ -292,7 +361,7 @@ export default function ImportCourse() {
       haptic('success');
       router.replace(`/program/${id}?created=1`);
     } catch (e) {
-      setError(`Le programme n’a pas pu être enregistré. ${e instanceof Error ? e.message : ''}`);
+      setError(`Le cours n’a pas pu être enregistré. ${e instanceof Error ? e.message : ''}`);
     } finally {
       setSaving(false);
     }
@@ -373,9 +442,40 @@ export default function ImportCourse() {
 
   /* ---------- Aperçu ---------- */
   if (step === 'preview' && combined) {
-    const cards = kept.reduce((n, x) => n + x.content.cards.length, 0);
-    const questions = kept.reduce((n, x) => n + x.content.quiz.length, 0);
-    let lastChapter: string | null = null;
+    const cards = keptAll.reduce((n, x) => n + x.content.cards.length, 0);
+    const questions = keptAll.reduce((n, x) => n + x.content.quiz.length, 0);
+    const toggle = (key: string) =>
+      setExcluded((ex) => {
+        const next = new Set(ex);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+    /** Liste des notions détectées, avec les titres de chapitres. */
+    const notionList = (list: GeneratedNotion[], keyOf: (k: string) => string, testPrefix: string) => {
+      let lastChapter: string | null = null;
+      return list.map((n, i) => {
+        const chapterHeader = n.chapter && n.chapter !== lastChapter ? n.chapter : null;
+        lastChapter = n.chapter;
+        return (
+          <View key={keyOf(n.key)} style={{ gap: space.sm }}>
+            {chapterHeader ? (
+              <Text variant="overline" tone="accent" style={{ marginTop: i ? space.sm : 0 }}>
+                {chapterHeader}
+              </Text>
+            ) : null}
+            <Choice
+              testID={`${testPrefix}${i}`}
+              multi
+              selected={!excluded.has(keyOf(n.key))}
+              title={n.title}
+              hint={`${n.content.cards.length} cartes · ${n.content.quiz.length} questions · ${n.minutes} min`}
+              onPress={() => toggle(keyOf(n.key))}
+            />
+          </View>
+        );
+      });
+    };
     return (
       <Screen
         header={<TopBar title="Aperçu" />}
@@ -386,19 +486,24 @@ export default function ImportCourse() {
                 {error}
               </Text>
             ) : null}
+            {!target && !subjectChoiceValid(folder, canCreateFolder) ? (
+              <Text variant="small" tone="muted">
+                Choisissez la matière où ranger {perFile ? 'ces cours' : 'ce cours'}.
+              </Text>
+            ) : null}
             <Button
               testID="import-create"
               label={
-                !canCreate
-                  ? 'Limite de programmes atteinte'
-                  : target
-                    ? `Ajouter ${kept.length} notion${kept.length > 1 ? 's' : ''} au programme`
-                    : `Créer le programme · ${kept.length} notion${kept.length > 1 ? 's' : ''}`
+                target
+                  ? `Ajouter ${kept.length} notion${kept.length > 1 ? 's' : ''} au cours`
+                  : perFile
+                    ? `Créer ${coursesToCreate.length} cours · ${keptAll.length} notions`
+                    : `Créer le cours · ${kept.length} notion${kept.length > 1 ? 's' : ''}`
               }
               icon="check"
               onPress={create}
               loading={saving}
-              disabled={!kept.length || !canCreate}
+              disabled={!keptAll.length || !ready}
             />
           </View>
         }
@@ -407,24 +512,61 @@ export default function ImportCourse() {
           {target ? (
             <View style={{ gap: 2 }}>
               <Text variant="overline" tone="muted">
-                Ajout au programme
+                Ajout au cours
               </Text>
               <Text variant="heading">{target.title}</Text>
             </View>
           ) : (
-            <TextField
-              testID="import-title"
-              label="Nom du programme"
-              value={title}
-              onChangeText={(t) => {
-                setTitle(t);
-                setTitleEdited(true);
-              }}
-            />
+            <>
+              <View style={{ gap: space.sm }} testID="import-folder">
+                <Text variant="label" tone="soft">
+                  Matière
+                </Text>
+                <SubjectPicker subjects={folders} value={folder} onChange={setFolder} canCreateNew={canCreateFolder} />
+              </View>
+              {sources.length > 1 ? (
+                <View style={{ gap: space.sm }}>
+                  <Text variant="label" tone="soft">
+                    {sources.length} fichiers : comment les ranger ?
+                  </Text>
+                  <Choice
+                    testID="import-mode-single"
+                    title="Un seul cours avec tous les fichiers"
+                    hint="Les fichiers sont réunis et remis dans l’ordre des chapitres"
+                    selected={!perFile}
+                    onPress={() => {
+                      setMode('single');
+                      setExcluded(new Set());
+                    }}
+                  />
+                  <Choice
+                    testID="import-mode-perfile"
+                    title="Un cours par fichier"
+                    hint="Chaque fichier devient un cours séparé de la matière, que vous nommez"
+                    selected={perFile}
+                    onPress={() => {
+                      setMode('perFile');
+                      setExcluded(new Set());
+                    }}
+                  />
+                </View>
+              ) : null}
+              {perFile ? null : (
+                <TextField
+                  testID="import-title"
+                  label="Nom du cours"
+                  value={title}
+                  onChangeText={(t) => {
+                    setTitle(t);
+                    setTitleEdited(true);
+                  }}
+                />
+              )}
+            </>
           )}
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             {[
-              { n: kept.length, l: 'notions' },
+              { n: keptAll.length, l: 'notions' },
               { n: cards, l: 'flashcards' },
               { n: questions, l: 'questions' },
             ].map((s) => (
@@ -447,14 +589,6 @@ export default function ImportCourse() {
               qui réécrit le cours. Relisez-les et retirez ce qui ne sert pas.
             </Text>
           </View>
-          {!canCreate ? (
-            <Card style={{ gap: 4 }}>
-              <Text variant="bodyStrong">Limite de l’offre gratuite</Text>
-              <Text variant="small" tone="soft">
-                L’offre gratuite garde {FREE_LIMITS.activePrograms} programmes actifs. Archivez-en un depuis l’onglet Programmes, puis revenez.
-              </Text>
-            </Card>
-          ) : null}
         </Animated.View>
 
         <View style={{ marginTop: space.xl }}>
@@ -499,7 +633,7 @@ export default function ImportCourse() {
             ))}
             {combined.truncated ? (
               <Text variant="small" tone="soft">
-                Au-delà de {MAX_IMPORT_SECTIONS} notions, la suite n’a pas été reprise : créez un second programme pour le reste.
+                Au-delà de {MAX_IMPORT_SECTIONS} notions, la suite n’a pas été reprise : créez un second cours pour le reste.
               </Text>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -509,40 +643,28 @@ export default function ImportCourse() {
           </View>
         </View>
 
-        <View style={{ marginTop: space.xl }}>
-          <SectionTitle>Notions détectées</SectionTitle>
-          <View style={{ gap: space.sm }}>
-            {notions.map((n, i) => {
-              const chapterHeader = n.chapter && n.chapter !== lastChapter ? n.chapter : null;
-              lastChapter = n.chapter;
-              const on = !excluded.has(n.key);
-              return (
-                <View key={n.key} style={{ gap: space.sm }}>
-                  {chapterHeader ? (
-                    <Text variant="overline" tone="accent" style={{ marginTop: i ? space.sm : 0 }}>
-                      {chapterHeader}
-                    </Text>
-                  ) : null}
-                  <Choice
-                    testID={`import-notion-${i}`}
-                    multi
-                    selected={on}
-                    title={n.title}
-                    hint={`${n.content.cards.length} cartes · ${n.content.quiz.length} questions · ${n.minutes} min`}
-                    onPress={() =>
-                      setExcluded((ex) => {
-                        const next = new Set(ex);
-                        if (next.has(n.key)) next.delete(n.key);
-                        else next.add(n.key);
-                        return next;
-                      })
-                    }
-                  />
-                </View>
-              );
-            })}
+        {perFile ? (
+          fileCourses.map((f, fi) => (
+            <View key={f.source.id} style={{ marginTop: space.xl, gap: space.sm }}>
+              <Text variant="overline" tone="muted">
+                Cours {fi + 1} · {f.source.name}
+              </Text>
+              <TextField
+                testID={`import-course-title-${fi}`}
+                label="Nom du cours"
+                value={titleOf(f)}
+                onChangeText={(t) => setCourseTitles((c) => ({ ...c, [f.source.id]: t }))}
+                maxLength={80}
+              />
+              {notionList(f.notions, (k) => fileKey(f, k), `import-notion-${fi}-`)}
+            </View>
+          ))
+        ) : (
+          <View style={{ marginTop: space.xl }}>
+            <SectionTitle>Notions détectées</SectionTitle>
+            <View style={{ gap: space.sm }}>{notionList(notions, (k) => k, 'import-notion-')}</View>
           </View>
-        </View>
+        )}
 
         {target ? null : (
         <>
@@ -574,15 +696,15 @@ export default function ImportCourse() {
     { key: 'paste', icon: 'clipboard', title: 'Coller du texte', detail: 'Depuis un site, une note ou le presse-papiers', onPress: () => { setError(null); setStep('paste'); } },
   ];
   return (
-    <Screen header={<TopBar title={target ? 'Ajouter un document' : 'Importer un cours'} />}>
+    <Screen header={<TopBar title={target ? 'Ajouter un document' : 'Importer des cours'} />}>
       <Animated.View entering={FadeIn.duration(300)} style={{ marginTop: space.lg, gap: space.xs }}>
         <Text variant="title" accessibilityRole="header">
-          {target ? `Compléter « ${target.title} »` : 'Votre cours, en programme de révision'}
+          {target ? `Compléter « ${target.title} »` : 'Vos cours, prêts à réviser'}
         </Text>
         <Text tone="soft">
           {target
-            ? 'Les notions du nouveau document s’ajoutent à la suite du programme, avec leurs fiches, flashcards et quiz.'
-            : 'Memya découpe vos documents en notions, en tire des fiches, des flashcards et des quiz, puis planifie les révisions. Un cours en plusieurs fichiers ? Sélectionnez-les ensemble, ou ajoutez-les ensuite. Tout se fait sur votre appareil.'}
+            ? 'Les notions du nouveau document s’ajoutent à la suite du cours, avec leurs fiches, flashcards et quiz.'
+            : 'Choisissez un ou plusieurs fichiers. Vous les rangerez ensuite dans une matière : tous réunis dans un seul cours, ou un cours par fichier. Memya en tire des fiches, des flashcards et des quiz, puis planifie les révisions. Tout se fait sur votre appareil.'}
         </Text>
       </Animated.View>
 

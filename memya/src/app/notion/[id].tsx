@@ -110,7 +110,7 @@ export default function NotionDetail() {
         <Card style={{ marginTop: space.lg, flexDirection: 'row', gap: space.md, backgroundColor: colors.surfaceAlt, borderColor: 'transparent' }}>
           <Icon name="lock" size={20} color={colors.inkSoft} />
           <Text variant="small" tone="soft" style={{ flex: 1 }}>
-            Le programme conseille de travailler d’abord ses prérequis. Vous pouvez quand même l’étudier maintenant.
+            Memya conseille de travailler d’abord ses prérequis. Vous pouvez quand même l’étudier maintenant.
           </Text>
         </Card>
       ) : null}

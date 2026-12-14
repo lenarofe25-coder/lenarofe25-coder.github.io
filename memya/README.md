@@ -9,13 +9,16 @@ Architecture, contraintes, limites et feuille de route : [docs/ARCHITECTURE.md](
 ## Ce qui fonctionne (v0.2)
 
 - Onboarding en 7 étapes (prénom, niveau, formation, objectifs, difficultés, rythme, récapitulatif modifiable).
-- Création de programme : 7 matières du catalogue (84 notions avec prérequis **et contenu rédigé** : fiche,
+- **Matières et cours** : chaque matière est un dossier (« Physique », « Droit »…) qui contient autant de cours
+  que voulu. À l'import de plusieurs fichiers : **un seul cours** avec tous les fichiers, ou **un cours par
+  fichier**, chacun nommé. Un cours se renomme et se déplace d'une matière à l'autre.
+- Création d'un cours : 7 programmes du catalogue (84 notions avec prérequis **et contenu rédigé** : fiche,
   flashcards, QCM, vrai/faux, exercice corrigé), matière personnelle, ou **import d'un cours**.
 - **Import de cours** sur l'appareil : PDF texte (pdf.js), Word (.docx), PowerPoint (.pptx), OpenDocument (.odt),
   texte/Markdown ou texte collé. Découpage en chapitres et notions d'après les titres, puis fiches, flashcards,
   QCM et exercices **générés par des règles** (définitions, mots-clés TF-IDF, phrases à trous) — pas par une IA.
   Aperçu modifiable avant création. **Plusieurs fichiers par cours** : choisis ensemble ou ajoutés ensuite
-  (y compris à un programme existant), remis dans l'ordre d'après « Chapitre 3 », « Partie II »… ou le nom du
+  (y compris à un cours existant), remis dans l'ordre d'après « Chapitre 3 », « Partie II »… ou le nom du
   fichier, ordre corrigeable à la main. Les sommaires sont ignorés.
 - **Fiches** (essentiel, à retenir, exemple, piège à éviter) dans chaque notion et dans la séance.
 - **Flashcards** à retournement 3D, répétition espacée par carte, cartes du jour sur l'accueil, cartes
@@ -35,7 +38,7 @@ Architecture, contraintes, limites et feuille de route : [docs/ARCHITECTURE.md](
 - **Réécriture optionnelle du dialogue par Apple Intelligence** (Foundation Models, sur l'appareil, gratuit),
   uniquement dans un development build ou une version App Store sur un iPhone compatible. Sinon, dialogue
   par modèles. Chaque réplique réécrite est contrôlée (sens, termes, nombres) ; sinon l'originale est gardée.
-- Séance du jour, détail programme/notion, progrès, profil, thème clair/sombre, haptique, accessibilité.
+- Séance du jour, détail matière/cours/notion, progrès, profil, thème clair/sombre, haptique, accessibilité.
 
 ## Identité
 

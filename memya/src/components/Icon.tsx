@@ -38,7 +38,8 @@ export type IconName =
   | 'subtitles'
   | 'edit'
   | 'timer'
-  | 'clipboard';
+  | 'clipboard'
+  | 'folder';
 
 export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
   const p = { stroke: color, strokeWidth, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -161,6 +162,8 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: Icon
                 <Path {...p} d="m10.5 9.5 4 2.5-4 2.5z" />
               </>
             );
+          case 'folder':
+            return <Path {...p} d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v8.3A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z" />;
           case 'doc':
             return (
               <>

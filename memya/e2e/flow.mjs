@@ -134,8 +134,10 @@ try {
     await page.getByText(/^Passer à \d+ min par jour$/).click();
     await tid('exam-warning').waitFor({ state: 'detached' });
     await shot('apercu-corrige');
+    await tid('program-folder').waitFor();
     await tid('program-next').click();
-    await page.getByText('Programme créé.', { exact: false }).waitFor();
+    await page.getByText('Cours créé', { exact: false }).waitFor();
+    await tid('program-subject').waitFor();
     await shot('programme-cree');
   });
 
@@ -164,8 +166,11 @@ try {
     await tid('program-next').click();
     await tid('program-next').click();
     await tid('program-next').click();
+    // Une nouvelle matière doit être nommée avant de créer le cours.
+    if (await tid('program-next').isEnabled()) throw new Error('création possible sans matière');
+    await tid('subject-new-name').fill('Droit');
     await tid('program-next').click();
-    await page.getByText('Programme créé.', { exact: false }).waitFor();
+    await page.getByText('Cours créé dans « Droit »', { exact: false }).waitFor();
   });
 
   await step('séance du jour depuis l’accueil', async () => {
@@ -185,9 +190,10 @@ try {
     await tid('home-start-session').or(page.getByText('À jour')).first().waitFor();
   });
 
-  await step('onglets Programmes, Progrès, Profil', async () => {
+  await step('onglets Matières, Progrès, Profil', async () => {
     await page.goto(`${url}/programs`);
-    await tid('programs-new').waitFor();
+    await tid('subjects-new').waitFor();
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Droit' }).waitFor();
     await shot('programmes');
     await page.goto(`${url}/progress`);
     await page.getByText('Activité · 14 derniers jours').waitFor();
@@ -199,7 +205,10 @@ try {
 
   await step('détail d’une notion', async () => {
     await page.goto(`${url}/programs`);
-    await page.getByText('Réseaux informatiques').first().click();
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Réseaux' }).click();
+    await tid('subject-add-import').waitFor();
+    await shot('matiere');
+    await page.locator('[data-testid^="program-card-"]').filter({ visible: true }).first().click();
     await tid('notion-row-1').click();
     await tid('notion-review').waitFor();
     await shot('notion');
@@ -280,7 +289,8 @@ try {
 
   await step('film du cours', async () => {
     await page.goto(`${url}/programs`);
-    await page.getByText('Réseaux informatiques').first().click();
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Réseaux' }).click();
+    await page.locator('[data-testid^="program-card-"]').filter({ visible: true }).first().click();
     await tid('program-video').filter({ visible: true }).first().click();
     await tid('video-playlist-1').waitFor();
     await shot('film-du-cours');
@@ -290,7 +300,8 @@ try {
 
   await step('examen blanc', async () => {
     await page.goto(`${url}/programs`);
-    await page.getByText('Réseaux informatiques').first().click();
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Réseaux' }).click();
+    await page.locator('[data-testid^="program-card-"]').filter({ visible: true }).first().click();
     await tid('program-exam').click();
     await tid('exam-scope-all').click();
     await tid('exam-count-10').click();
@@ -311,8 +322,13 @@ try {
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="program-exam"]')].some((e) => /Dernier\s*:\s*\d/.test(e.textContent ?? '')));
   });
 
-  await step('import de cours collé', async () => {
-    await page.goto(`${url}/import`);
+  await step('nouvelle matière et import de cours collé', async () => {
+    await page.goto(`${url}/programs`);
+    await tid('subjects-new').click();
+    await tid('subject-name').fill('Biologie');
+    await tid('subject-create').click();
+    await tid('subject-created').waitFor();
+    await tid('subject-add-import').filter({ visible: true }).click();
     await tid('import-source-paste').click();
     await tid('import-paste').fill(PASTED_COURSE);
     await tid('import-paste-continue').click();
@@ -320,7 +336,7 @@ try {
     await shot('import-apercu');
     await tid('import-title').fill('Biologie · la cellule');
     await tid('import-create').click();
-    await page.getByText('Programme créé.', { exact: false }).waitFor({ timeout: 15000 });
+    await page.getByText('Cours créé dans « Biologie »', { exact: false }).waitFor({ timeout: 15000 });
     await shot('import-programme');
     await tid('notion-row-0').click();
     await tid('notion-review').waitFor();
@@ -346,11 +362,25 @@ try {
     if (!/chap2/.test(names[0]) || !/chap3/.test(names[1])) throw new Error(`ordre inattendu : ${names.join(' / ')}`);
     await page.getByText('Ondes mécaniques').first().waitFor();
     await shot('import-plusieurs-fichiers');
+    // Limite gratuite : 3 matières (Réseaux, Droit, Biologie) ; on range dans une matière existante.
+    await tid('subject-pick-new').click();
+    await page.getByText('L’offre gratuite contient 3 matières', { exact: false }).waitFor();
+    await page.locator('[data-testid^="subject-pick-"]').filter({ hasText: 'Biologie' }).click();
+    await tid('import-mode-perfile').click();
+    await tid('import-course-title-2').waitFor();
+    await tid('import-course-title-0').fill('Optique · chapitre 2');
+    await shot('import-un-cours-par-fichier');
+    await tid('import-create').click();
+    await tid('subject-created').waitFor({ timeout: 15000 });
+    await page.getByText('3 cours créés', { exact: false }).waitFor();
+    await page.getByText('Optique · chapitre 2').filter({ visible: true }).first().waitFor();
+    await shot('matiere-plusieurs-cours');
   });
 
   await step('ajout d’un document à un cours existant', async () => {
     await page.goto(`${url}/programs`);
-    await page.getByText('Biologie · la cellule').first().click();
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Biologie' }).click();
+    await page.locator('[data-testid^="program-card-"]').filter({ visible: true, hasText: 'la cellule' }).click();
     await tid('program-add-document').filter({ visible: true }).first().click();
     await tid('import-source-paste').click();
     await tid('import-paste').fill(PASTED_COURSE_2);
@@ -361,6 +391,17 @@ try {
     await tid('program-video').filter({ visible: true }).first().click();
     await tid('video-stage').waitFor();
     await page.goBack();
+  });
+
+  await step('renommer et déplacer un cours', async () => {
+    await tid('program-edit-open').filter({ visible: true }).first().click();
+    await tid('program-title').fill('Cellule et membrane');
+    await page.locator('[data-testid^="subject-pick-"]').filter({ visible: true, hasText: 'Droit' }).click();
+    await tid('program-edit-save').click();
+    await tid('program-subject').filter({ visible: true, hasText: 'Droit' }).waitFor();
+    await page.goto(`${url}/programs`);
+    await page.locator('[data-testid^="subject-card-"]').filter({ hasText: 'Droit' }).filter({ hasText: 'Cellule et membrane' }).waitFor();
+    await shot('matieres-apres-deplacement');
   });
 
   await step('persistance après rechargement', async () => {

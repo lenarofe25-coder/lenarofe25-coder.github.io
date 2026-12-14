@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -10,14 +10,30 @@ import { goBack } from '@/components/navigation';
 import { ProgressRing, StageBadge, StageBar, useStageColors } from '@/components/Progress';
 import { Pressable } from '@/components/Pressable';
 import { Screen, TopBar } from '@/components/Screen';
-import { Card, SectionTitle } from '@/components/Surfaces';
+import { SubjectPicker, subjectChoiceValid } from '@/components/subjects/SubjectPicker';
+import { Card, SectionTitle, TextField } from '@/components/Surfaces';
 import { Text } from '@/components/Text';
 import { diffDays, formatDay, formatLongDay, today } from '@/domain/dates';
 import { replanRemaining } from '@/domain/engine/programBuilder';
 import { isUnlocked, nextInProgram } from '@/domain/engine/recommender';
 import { masteryOf, stageOf } from '@/domain/engine/spacedRepetition';
 import { programProgress, scheduleDelta } from '@/domain/engine/stats';
-import { deleteProgram, getProgram, listDocuments, listAssessments, listNotions, programContents, setProgramArchived, updatePlannedDates } from '@/db/repository';
+import {
+  deleteProgram,
+  getProgram,
+  listAssessments,
+  listDocuments,
+  listNotions,
+  listSubjects,
+  programContents,
+  renameProgram,
+  resolveSubject,
+  setProgramArchived,
+  setProgramSubject,
+  updatePlannedDates,
+  type SubjectChoice,
+} from '@/db/repository';
+import { entitlementsFor } from '@/features/entitlements';
 import { toTwenty } from '@/domain/content/quizEngine';
 import { useFocusData } from '@/db/useData';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,28 +46,34 @@ export default function ProgramDetail() {
   const stageColors = useStageColors();
   const { data, reload, db } = useFocusData(
     async (db) => {
-      const [program, notions, documents, exams] = await Promise.all([
+      const [program, notions, documents, exams, subjects] = await Promise.all([
         getProgram(db, programId),
         listNotions(db, programId),
         listDocuments(db, programId),
         listAssessments(db, { programId, kind: 'exam', limit: 3 }),
+        listSubjects(db),
       ]);
       const contents = program ? await programContents(db, program) : [];
       const questions = contents.reduce((n, c) => n + c.content.quiz.length, 0);
       const cards = contents.reduce((n, c) => n + c.content.cards.length, 0);
       const withFiche = new Set(contents.filter((c) => c.content.fiche).map((c) => c.notion.id));
-      return { program, notions, documents, exams, questions, cards, withFiche };
+      return { program, notions, documents, exams, questions, cards, withFiche, subjects };
     },
     [programId],
   );
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState('');
+  const [move, setMove] = useState<SubjectChoice | null>(null);
+  const [saving, setSaving] = useState(false);
 
   if (!data) return <Screen header={<TopBar />}>{null}</Screen>;
-  const { program, notions, documents, exams, questions, cards, withFiche } = data;
+  const { program, notions, documents, exams, questions, cards, withFiche, subjects } = data;
+  const subject = subjects.find((s) => s.id === program?.subjectId) ?? null;
   if (!program) {
     return (
       <Screen header={<TopBar />}>
         <Text variant="heading" style={{ marginTop: space.xl }}>
-          Ce programme n’existe plus.
+          Ce cours n’existe plus.
         </Text>
       </Screen>
     );
@@ -65,6 +87,27 @@ export default function ProgramDetail() {
   const videoNotion = (next && withFiche.has(next.id) ? next : null) ?? notions.find((n) => withFiche.has(n.id)) ?? null;
   const examIn = program.examDate ? diffDays(day, program.examDate) : null;
 
+  const canCreateSubject = entitlementsFor('free').canCreateSubject(subjects.length);
+  const openEdit = () => {
+    setTitle(program.title);
+    setMove(program.subjectId ? { id: program.subjectId } : null);
+    setEditing(true);
+  };
+  const saveEdit = async () => {
+    setSaving(true);
+    try {
+      if (title.trim() && title.trim() !== program.title) await renameProgram(db, program.id, title);
+      if (move && subjectChoiceValid(move, canCreateSubject)) {
+        const target = await resolveSubject(db, move);
+        if (target !== program.subjectId) await setProgramSubject(db, program.id, target);
+      }
+      setEditing(false);
+      await reload();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const replan = async () => {
     await updatePlannedDates(db, replanRemaining(notions, program.dailyMinutes, program.daysPerWeek, day));
     await reload();
@@ -76,7 +119,7 @@ export default function ProgramDetail() {
       footer={
         program.archived ? (
           <Button
-            label="Réactiver le programme"
+            label="Réactiver le cours"
             icon="repeat"
             onPress={async () => {
               await setProgramArchived(db, program.id, false);
@@ -98,10 +141,24 @@ export default function ProgramDetail() {
           <Card style={{ flexDirection: 'row', gap: space.md, backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
             <Icon name="check" size={22} color={colors.accent} />
             <Text tone="soft" style={{ flex: 1 }}>
-              Programme créé. Vos séances apparaissent chaque jour dans l’onglet Aujourd’hui.
+              Cours créé{subject ? ` dans « ${subject.name} »` : ''}. Vos séances apparaissent chaque jour dans l’onglet Aujourd’hui.
             </Text>
           </Card>
         </Animated.View>
+      ) : null}
+
+      {subject ? (
+        <Pressable
+          testID="program-subject"
+          onPress={() => router.push(`/subject/${subject.id}`)}
+          accessibilityLabel={`Matière ${subject.name}`}
+          style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' }}
+        >
+          <Icon name="folder" size={16} color={colors.muted} />
+          <Text variant="label" tone="muted">
+            {subject.name}
+          </Text>
+        </Pressable>
       ) : null}
 
       <Animated.View entering={FadeInDown.delay(60).duration(400)} style={{ marginTop: space.lg, gap: space.lg }}>
@@ -164,7 +221,7 @@ export default function ProgramDetail() {
               testID="program-cards"
               onPress={() => router.push(`/flashcards?program=${program.id}`)}
               scaleTo={0.98}
-              accessibilityLabel="Flashcards du programme"
+              accessibilityLabel="Flashcards du cours"
               style={{ flex: 1, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, gap: space.sm }}
             >
               <Icon name="cards" size={22} color={colors.ink} />
@@ -304,7 +361,32 @@ export default function ProgramDetail() {
         </View>
       </View>
 
-      <View style={{ marginTop: space.xxl, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {editing ? (
+        <Card style={{ marginTop: space.xxl, gap: space.md }} testID="program-edit">
+          <TextField testID="program-title" label="Nom du cours" value={title} onChangeText={setTitle} maxLength={80} />
+          <View style={{ gap: space.xs }}>
+            <Text variant="label" tone="soft">
+              Matière
+            </Text>
+            <SubjectPicker subjects={subjects} value={move} onChange={setMove} canCreateNew={canCreateSubject} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button
+              testID="program-edit-save"
+              compact
+              icon="check"
+              label="Enregistrer"
+              onPress={saveEdit}
+              loading={saving}
+              disabled={!title.trim() || (move !== null && !subjectChoiceValid(move, canCreateSubject))}
+            />
+            <Button compact variant="ghost" label="Annuler" onPress={() => setEditing(false)} />
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={{ marginTop: editing ? space.lg : space.xxl, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {!editing ? <Button testID="program-edit-open" variant="secondary" icon="edit" label="Renommer ou déplacer" onPress={openEdit} /> : null}
         {!program.archived ? (
           <ConfirmButton
             icon="archive"

@@ -39,9 +39,10 @@ memya/
 │   ├── _layout.tsx          Polices, base SQLite, thème, pile de navigation
 │   ├── index.tsx            Aiguillage : onboarding ou accueil
 │   ├── onboarding/          Accueil de marque + configuration du profil
-│   ├── (tabs)/              Accueil · Programmes · Progrès · Profil
-│   ├── program/new.tsx      Assistant de création de programme
-│   ├── program/[id].tsx     Détail d'un programme (parcours ordonné)
+│   ├── (tabs)/              Accueil · Matières · Progrès · Profil
+│   ├── subject/[id].tsx     Une matière (dossier) : ses cours, ajout, renommage
+│   ├── program/new.tsx      Assistant de création d'un cours (catalogue ou chapitres)
+│   ├── program/[id].tsx     Détail d'un cours (parcours ordonné), renommer / déplacer
 │   ├── notion/[id].tsx      Détail d'une notion (fiche + outils)
 │   ├── session.tsx          Séance de révision (fiche, mini-quiz noté, ou auto-évaluation)
 │   ├── flashcards.tsx       Cartes du jour / d'une notion / d'un programme ; cards/[notion].tsx : gestion
@@ -95,7 +96,7 @@ Règle : `src/domain` ne dépend ni de React ni de SQLite. Le moteur est donc te
 | Import PDF | Fait : pdf.js (`pdfjs-dist`, Apache 2.0) dans un composant DOM Expo ; titres détectés par la taille de police, en-têtes/pieds répétés retirés | PDF texte uniquement. Testé dans le navigateur ; **pas encore testé sur iPhone**. 300 pages max. |
 | Import Word / PowerPoint / OpenDocument / texte | Fait : lecture du ZIP (fflate) et du XML sur l'appareil | Tableaux et images ignorés. Ancien format .doc/.ppt non pris en charge. |
 | Images / scans | Non : pas d'OCR | Astuce affichée : Texte en direct (iOS) puis « Coller ». Un OCR natif demanderait un development build. |
-| Découpage en notions | Fait : titres Markdown, numérotations, mots-clés, MAJUSCULES, styles Word, taille de police PDF ; découpage par taille à défaut | Heuristique : l'aperçu permet de retirer des notions et de renommer le programme. |
+| Découpage en notions | Fait : titres Markdown, numérotations, mots-clés, MAJUSCULES, styles Word, taille de police PDF ; découpage par taille à défaut | Heuristique : l'aperçu permet de retirer des notions et de renommer le cours. |
 | Fiches, cartes, quiz depuis un cours | Fait, **par règles** : définitions (« X est… », « on appelle… »), TF-IDF, phrases à trous, distracteurs du même cours et de même nombre, vrai/faux par substitution | Ce n'est pas une IA : les questions réutilisent les phrases du cours et peuvent être maladroites. |
 | Vidéos | Fait : scène SVG animée en direct, 3 décors, caméra, tableau écrit en direct, expressions, lip-sync par syllabes piloté par `onBoundary` d'expo-speech (repli sur un minutage estimé), sous-titres karaoké, question interactive, film du cours par chapitre | Pas d'export MP4. Lip-sync approximatif (pas d'analyse audio). Voix selon l'appareil (installer les voix françaises « améliorées »). |
 | IA générative optionnelle | Fait, optionnel : réécriture du dialogue par Apple Foundation Models via `@react-native-ai/apple` (`src/features/ai/`), contrôlée par `src/domain/video/rewrite.ts` | Development build + iPhone compatible Apple Intelligence requis ; indisponible dans Expo Go, sur Android et sur le web. Non testé sur un appareil réel depuis cet environnement. |
@@ -103,9 +104,9 @@ Règle : `src/domain` ne dépend ni de React ni de SQLite. Le moteur est donc te
 
 ## 6. Offres
 
-- **Gratuit** : jusqu'à 3 programmes actifs (imports compris) avec **toutes** les fonctions de révision :
+- **Gratuit** : jusqu'à 3 matières, **avec autant de cours que voulu dans chacune**, et **toutes** les fonctions de révision :
   import, fiches, flashcards, quiz, examens blancs, exercices, vidéos, répétition espacée.
-- **Premium** : programmes illimités, statistiques détaillées, personnalisation avancée.
+- **Premium** : matières illimitées, statistiques détaillées, personnalisation avancée.
 
 Les limites sont centralisées dans `src/features/entitlements.ts`. L'achat n'est pas encore branché :
 l'écran Premium l'indique clairement et ne propose aucun faux bouton d'achat.

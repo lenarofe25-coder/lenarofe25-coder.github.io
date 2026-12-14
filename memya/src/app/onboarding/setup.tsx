@@ -95,7 +95,7 @@ export default function Setup() {
   };
 
   const ctaLabel =
-    step === 'recap' ? (editing ? 'Enregistrer' : 'Créer mon premier programme') : step === 'difficulties' && draft.difficulties.length === 0 ? 'Passer' : 'Continuer';
+    step === 'recap' ? (editing ? 'Enregistrer' : 'Créer mon premier cours') : step === 'difficulties' && draft.difficulties.length === 0 ? 'Passer' : 'Continuer';
 
   return (
     <Screen
@@ -268,7 +268,7 @@ export default function Setup() {
           <>
             <Question
               title={`Enchanté, ${draft.firstName.trim()}.`}
-              subtitle={editing ? 'Vérifiez vos informations avant d’enregistrer.' : 'Voici votre profil. Prochaine étape : votre premier programme.'}
+              subtitle={editing ? 'Vérifiez vos informations avant d’enregistrer.' : 'Voici votre profil. Prochaine étape : votre premier cours.'}
             />
             <Card style={{ gap: space.md }}>
               <Row label="Niveau" value={`${stageTitle(draft.stage)} · ${draft.grade}`} onEdit={() => setIndex(1)} />

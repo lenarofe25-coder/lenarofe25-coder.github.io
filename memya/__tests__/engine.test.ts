@@ -33,6 +33,7 @@ function toProgramNotions(specs: NotionSpec[], levels: Record<string, SelfLevel>
 const PROGRAM: Program = {
   id: 1,
   title: 'Test',
+  subjectId: null,
   subjectKey: null,
   levelLabel: '',
   examDate: null,

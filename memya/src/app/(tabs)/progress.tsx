@@ -70,7 +70,7 @@ export default function ProgressScreen() {
 
       {data.perProgram.length ? (
         <View style={{ marginTop: space.xl }}>
-          <SectionTitle>Par programme</SectionTitle>
+          <SectionTitle>Par cours</SectionTitle>
           <Card padded={false}>
             {data.perProgram.map(({ program, progress }, i) => (
               <Pressable

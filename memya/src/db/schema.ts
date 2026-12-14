@@ -129,6 +129,18 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // v3 : matières (dossiers) qui regroupent les cours. Chaque cours existant est rangé
+  // dans une matière de même nom ; l'élève peut ensuite renommer et déplacer.
+  `
+  CREATE TABLE subject (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  ALTER TABLE program ADD COLUMN subject_id INTEGER REFERENCES subject(id) ON DELETE SET NULL;
+  INSERT INTO subject (name, created_at) SELECT title, MIN(created_at) FROM program GROUP BY title;
+  UPDATE program SET subject_id = (SELECT s.id FROM subject s WHERE s.name = program.title);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

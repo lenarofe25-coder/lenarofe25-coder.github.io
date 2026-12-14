@@ -16,9 +16,10 @@ import { getSubject, subjectsForStage } from '@/domain/catalog/subjects';
 import { addDays, formatDay, formatLongDay, isValidDay, today } from '@/domain/dates';
 import { buildProgram, EXAM_BUFFER_DAYS } from '@/domain/engine/programBuilder';
 import { parseCustomNotions } from '@/domain/engine/customSubject';
-import type { Profile, SelfLevel } from '@/domain/types';
-import { countActivePrograms, createProgram, getProfile } from '@/db/repository';
-import { entitlementsFor, FREE_LIMITS } from '@/features/entitlements';
+import type { Profile, SelfLevel, Subject as Folder } from '@/domain/types';
+import { SubjectPicker, subjectChoiceValid } from '@/components/subjects/SubjectPicker';
+import { createProgram, getProfile, listSubjects, resolveSubject, type SubjectChoice } from '@/db/repository';
+import { entitlementsFor } from '@/features/entitlements';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -41,11 +42,12 @@ function parseFrenchDate(value: string): string | null {
 export default function NewProgram() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
-  const { first } = useLocalSearchParams<{ first?: string }>();
+  const { first, subject: folderParam } = useLocalSearchParams<{ first?: string; subject?: string }>();
   const day = today();
 
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [activeCount, setActiveCount] = useState(0);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [folder, setFolder] = useState<SubjectChoice | null>(null);
   const [subjectKey, setSubjectKey] = useState<string | null>(null);
   const [customTitle, setCustomTitle] = useState('');
   const [customText, setCustomText] = useState('');
@@ -59,9 +61,9 @@ export default function NewProgram() {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([getProfile(db), countActivePrograms(db)]).then(([p, c]) => {
+    Promise.all([getProfile(db), listSubjects(db)]).then(([p, f]) => {
       setProfile(p);
-      setActiveCount(c);
+      setFolders(f);
       if (p) {
         setDailyMinutes(p.dailyMinutes);
         setDaysPerWeek(p.daysPerWeek);
@@ -74,7 +76,16 @@ export default function NewProgram() {
   const step = steps[stepIndex];
   const subject = subjectKey && !isCustom ? getSubject(subjectKey) : undefined;
   const notions = useMemo(() => (isCustom ? parseCustomNotions(customText) : (subject?.notions ?? [])), [isCustom, customText, subject]);
-  const canCreate = entitlementsFor('free').canCreateProgram(activeCount);
+  const canCreateFolder = entitlementsFor('free').canCreateSubject(folders.length);
+  // Matière proposée : celle d'où l'on vient, sinon une matière du même nom, sinon une nouvelle.
+  const defaultFolder = useMemo<SubjectChoice | null>(() => {
+    const param = Number(folderParam);
+    if (param && folders.some((f) => f.id === param)) return { id: param };
+    const name = isCustom ? '' : (subject?.title ?? '');
+    const same = name ? folders.find((f) => f.name.toLowerCase() === name.toLowerCase()) : undefined;
+    return same ? { id: same.id } : { name };
+  }, [folderParam, folders, isCustom, subject]);
+  const folderChoice = folder ?? defaultFolder;
 
   const examDate = useMemo(() => {
     if (examPreset === null) return null;
@@ -94,11 +105,13 @@ export default function NewProgram() {
   const valid = (() => {
     switch (step) {
       case 'subject':
-        return !!subjectKey && canCreate;
+        return !!subjectKey;
       case 'custom':
         return customTitle.trim().length > 0 && notions.length > 0;
       case 'calendar':
         return !examInvalid;
+      case 'preview':
+        return subjectChoiceValid(folderChoice, canCreateFolder);
       default:
         return true;
     }
@@ -117,13 +130,15 @@ export default function NewProgram() {
   const next = async () => {
     if (!valid) return;
     if (stepIndex < steps.length - 1) return setStepIndex(stepIndex + 1);
-    if (!plan) return;
+    if (!plan || !folderChoice) return;
     setSaving(true);
     setSaveError(null);
     try {
+      const subjectId = await resolveSubject(db, folderChoice);
       const id = await createProgram(
         db,
         {
+          subjectId,
           title: isCustom ? customTitle.trim() : subject!.title,
           subjectKey: isCustom ? null : subject!.key,
           levelLabel: isCustom ? 'Matière personnelle' : subject!.levelLabel,
@@ -136,14 +151,14 @@ export default function NewProgram() {
       haptic('success');
       router.replace(`/program/${id}?created=1`);
     } catch (e) {
-      setSaveError(`Le programme n’a pas pu être enregistré. ${(e as Error).message}`);
+      setSaveError(`Le cours n’a pas pu être enregistré. ${(e as Error).message}`);
     } finally {
       setSaving(false);
     }
   };
 
   const { recommended, others } = subjectsForStage(profile?.stage ?? 'lycee');
-  const ctaLabel = step === 'preview' ? 'Créer le programme' : 'Continuer';
+  const ctaLabel = step === 'preview' ? 'Créer le cours' : 'Continuer';
 
   return (
     <Screen
@@ -168,18 +183,9 @@ export default function NewProgram() {
         {step === 'subject' && (
           <>
             <Heading
-              title={first ? 'Votre premier programme' : 'Nouveau programme'}
-              subtitle="Choisissez une matière. Les notions, leur ordre et leurs prérequis sont déjà préparés."
+              title={first ? 'Votre premier cours' : 'Nouveau cours'}
+              subtitle="Choisissez un programme tout prêt (notions, ordre et prérequis déjà préparés), saisissez vos chapitres ou importez votre cours."
             />
-            {!canCreate ? (
-              <Card style={{ gap: space.xs, backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
-                <Text variant="bodyStrong">Limite de l’offre gratuite atteinte</Text>
-                <Text tone="soft">
-                  L’offre gratuite garde {FREE_LIMITS.activePrograms} programmes actifs. Archivez-en un depuis l’onglet
-                  Programmes pour en créer un nouveau.
-                </Text>
-              </Card>
-            ) : null}
             <View style={{ gap: space.sm }}>
               <SectionTitle>Pour votre niveau</SectionTitle>
               {recommended.map((s) => (
@@ -197,8 +203,8 @@ export default function NewProgram() {
               ))}
               <Choice
                 testID="subject-custom"
-                title="Ma propre matière"
-                hint="Saisissez vos chapitres, MEMYA s’occupe du planning"
+                title="Mes propres chapitres"
+                hint="Saisissez la liste de vos chapitres, MEMYA s’occupe du planning"
                 selected={isCustom}
                 onPress={() => {
                   setSubjectKey(CUSTOM);
@@ -210,7 +216,7 @@ export default function NewProgram() {
                 title="Importer mon cours"
                 hint="PDF, Word, PowerPoint ou texte : fiches, cartes et quiz tirés de votre document"
                 selected={false}
-                onPress={() => router.replace('/import')}
+                onPress={() => router.replace(folderParam ? `/import?subject=${folderParam}` : '/import')}
                 right={<Icon name="upload" size={20} color={colors.accent} />}
               />
             </View>
@@ -237,8 +243,8 @@ export default function NewProgram() {
 
         {step === 'custom' && (
           <>
-            <Heading title="Votre matière" subtitle="Indiquez vos chapitres ou notions dans l’ordre de votre cours, un par ligne." />
-            <TextField testID="custom-title" label="Nom de la matière" value={customTitle} onChangeText={setCustomTitle} placeholder="Ex. Droit des contrats" maxLength={60} />
+            <Heading title="Vos chapitres" subtitle="Indiquez vos chapitres ou notions dans l’ordre de votre cours, un par ligne." />
+            <TextField testID="custom-title" label="Nom du cours" value={customTitle} onChangeText={setCustomTitle} placeholder="Ex. Droit des contrats" maxLength={60} />
             <TextField
               testID="custom-notions"
               label="Chapitres ou notions"
@@ -288,7 +294,7 @@ export default function NewProgram() {
 
         {step === 'calendar' && (
           <>
-            <Heading title="Votre calendrier" subtitle="Une date d’examen permet de vérifier que le programme tient dans le temps." />
+            <Heading title="Votre calendrier" subtitle="Une date d’examen permet de vérifier que vos révisions tiennent dans le temps." />
             <View style={{ gap: space.sm }}>
               <Text variant="label" tone="soft">
                 Date d’examen
@@ -354,7 +360,13 @@ export default function NewProgram() {
 
         {step === 'preview' && plan && (
           <>
-            <Heading title="Votre programme" subtitle={`${notions.length} notions, dans un ordre qui respecte les prérequis.`} />
+            <Heading title="Votre cours" subtitle={`${notions.length} notions, dans un ordre qui respecte les prérequis.`} />
+            <View style={{ gap: space.sm }} testID="program-folder">
+              <Text variant="label" tone="soft">
+                Ranger dans la matière
+              </Text>
+              <SubjectPicker subjects={folders} value={folderChoice} onChange={setFolder} canCreateNew={canCreateFolder} suggestion={isCustom ? customTitle : subject?.title} />
+            </View>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <Stat label="Début" value={formatDay(plan.startDate, day)} />
               <Stat label="Fin prévue" value={formatDay(plan.endDate, day)} />
@@ -366,13 +378,13 @@ export default function NewProgram() {
                 <Card style={{ flexDirection: 'row', gap: space.md, backgroundColor: colors.surfaceAlt, borderColor: 'transparent' }}>
                   <Icon name="check" size={22} color={colors.stageMastered} />
                   <Text tone="soft" style={{ flex: 1 }}>
-                    Le programme se termine {plan.exam.marginDays} jours avant l’examen : il vous reste du temps pour une
+                    Les révisions se terminent {plan.exam.marginDays} jours avant l’examen : il vous reste du temps pour une
                     révision générale.
                   </Text>
                 </Card>
               ) : (
                 <Card testID="exam-warning" style={{ gap: space.sm, backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
-                  <Text variant="bodyStrong">Le programme ne tient pas avant l’examen</Text>
+                  <Text variant="bodyStrong">Les révisions ne tiennent pas avant l’examen</Text>
                   <Text tone="soft">
                     Il faut finir au moins {EXAM_BUFFER_DAYS} jours avant pour réviser l’ensemble.
                     {plan.exam.suggestedDailyMinutes
