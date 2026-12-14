@@ -31,6 +31,8 @@ export type NotionContent = {
   quiz: QuizQuestion[];
   exercises: Exercise[];
   source: 'catalog' | 'import' | 'none';
+  /** Chapitre du cours importé auquel appartient la notion (sert au découpage du film). */
+  chapter?: string | null;
 };
 
 export const EMPTY_CONTENT: NotionContent = { fiche: null, cards: [], quiz: [], exercises: [], source: 'none' };

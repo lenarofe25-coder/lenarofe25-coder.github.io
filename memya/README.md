@@ -25,9 +25,16 @@ Architecture, contraintes, limites et feuille de route : [docs/ARCHITECTURE.md](
 - **Examens blancs** chronométrés (10/20/30 questions, toutes notions ou notions étudiées), note sur 20,
   bilan par notion et corrections complètes.
 - **Exercices corrigés** pas à pas.
-- **Vidéos animées** : scène dessinée (tableau, décor) avec deux personnages originaux, Nora et Sami, animés
-  en direct (respiration, clignements, bouche, gestes), dialogue construit depuis la fiche, sous-titres,
-  voix de synthèse de l'appareil, navigation par plan.
+- **Vidéos animées** : deux personnages originaux, Nora et Sami, dans trois décors (salle de classe, bureau,
+  labo) avec caméra (plans larges, gros plans, zoom tableau) et transitions. Le tableau s'écrit en direct
+  (définition, points clés, étapes, comparaison, piège, récap). Expressions, regards, gestes, synchronisation
+  labiale approximative sur la voix (syllabes), sous-titres karaoké. Scénario pédagogique : accroche,
+  définition, reformulation par Sami, points clés, questions, exemple, piège, entraînement, question
+  interactive (l'élève répond, Nora réagit), récap. « Film du cours » : toutes les notions enchaînées,
+  par chapitre (l'ordre des fichiers importés est respecté).
+- **Réécriture optionnelle du dialogue par Apple Intelligence** (Foundation Models, sur l'appareil, gratuit),
+  uniquement dans un development build ou une version App Store sur un iPhone compatible. Sinon, dialogue
+  par modèles. Chaque réplique réécrite est contrôlée (sens, termes, nombres) ; sinon l'originale est gardée.
 - Séance du jour, détail programme/notion, progrès, profil, thème clair/sombre, haptique, accessibilité.
 
 ## Identité
@@ -45,7 +52,7 @@ suivant, la connaissance acquise. Nom en Instrument Serif, interface en Geist, p
 
 ```bash
 npm install
-npm test               # 45 tests (moteur, contenu du catalogue, import et génération)
+npm test               # 55 tests (moteur, contenu du catalogue, import et génération)
 npm run typecheck
 npx expo start         # QR code à scanner avec l'app Expo Go sur iPhone (même réseau Wi-Fi)
 ```

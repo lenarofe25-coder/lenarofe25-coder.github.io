@@ -253,7 +253,7 @@ export default function ImportCourse() {
         await appendImportedNotions(
           db,
           target.id,
-          kept.map((n) => ({ key: n.key, title: n.title, summary: n.summary, minutes: n.minutes, content: n.content })),
+          kept.map((n) => ({ key: n.key, title: n.title, summary: n.summary, minutes: n.minutes, content: { ...n.content, chapter: n.chapter } })),
           documents,
         );
         const all = await listNotions(db, target.id);
@@ -284,7 +284,7 @@ export default function ImportCourse() {
           dailyMinutes,
           daysPerWeek,
           source: 'import',
-          contents: Object.fromEntries(kept.map((n) => [n.key, n.content])),
+          contents: Object.fromEntries(kept.map((n) => [n.key, { ...n.content, chapter: n.chapter }])),
           documents,
         },
         plan,

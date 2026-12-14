@@ -1,116 +1,229 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInLeft,
+  FadeOut,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 
 import { Text } from '@/components/Text';
-import type { Scene } from '@/domain/video/script';
+import { SEGMENT_LABEL, type Camera, type Scene, type SetName, type Shot } from '@/domain/video/script';
 import { fonts } from '@/theme/tokens';
-import { Character } from './Character';
+import { Character, type Gaze, type LipSync } from './Character';
+import { GraphicView } from './Graphic';
+import { SET_BACKGROUND, SetBackdrop, SURFACE_PALETTE, WORLD_H, WORLD_W } from './Sets';
 
 /**
- * Plateau de la vidéo : salle de classe (mur, fenêtre, plante), tableau qui se remplit
- * au fil du dialogue, et les deux personnages. Palette fixe, indépendante du thème clair /
- * sombre, comme une illustration.
+ * Plateau de la vidéo : décor, surface qui se remplit (schémas), deux personnages et une caméra
+ * qui cadre le tableau, un personnage ou les deux. Le décor est rendu à la taille du zoom
+ * maximal puis réduit : les gros plans restent nets, sans pixels agrandis.
  */
 
-export const STAGE_RATIO = 0.62;
-const CHALK = '#F4F1EA';
-const BOARD = '#22302B';
+export const STAGE_RATIO = WORLD_H / WORLD_W;
+const MAX_ZOOM = 1.7;
+const CHAR_H = 165; // hauteur des personnages, en unités
+const SAMI_X = 256;
+const noraX = (atBoard: boolean) => (atBoard ? 142 : 176);
 
-/** État du tableau au plan `index` : dernier titre, dernières lignes, propositions éventuelles. */
-export function boardAt(scene: Scene, index: number) {
-  let title = scene.title;
-  const lines: { text: string; at: number }[] = [];
-  for (let i = 0; i <= index && i < scene.shots.length; i += 1) {
-    const s = scene.shots[i];
-    if (s.boardTitle) title = s.boardTitle;
-    if (s.boardLine) lines.push({ text: s.boardLine, at: i });
+function focus(camera: Camera, atBoard: boolean): { z: number; x: number; y: number } {
+  const nx = noraX(atBoard) + 52;
+  const sx = SAMI_X + 52;
+  switch (camera) {
+    case 'board':
+      return { z: 1.5, x: 96, y: 82 };
+    case 'nora':
+      return { z: 1.6, x: nx, y: 112 };
+    case 'sami':
+      return { z: 1.6, x: sx, y: 112 };
+    case 'duo':
+      return { z: 1.25, x: (nx + sx) / 2, y: 122 };
+    default:
+      return { z: 1, x: WORLD_W / 2, y: WORLD_H / 2 };
   }
-  const shot = scene.shots[index];
-  return { title, lines: lines.slice(-3), choices: shot?.boardChoices, answer: shot?.boardAnswer };
 }
 
-export function Stage({ scene, index, playing, width }: { scene: Scene; index: number; playing: boolean; width: number }) {
+function gazeFor(shot: Shot, who: 'nora' | 'sami'): Gaze {
+  if (shot.interactive) return 'viewer';
+  const speaking = shot.speaker === who;
+  if (who === 'nora' && speaking && shot.atBoard) return 'board';
+  if (!speaking && shot.camera === 'board' && shot.atBoard) return 'board';
+  if (speaking && shot.camera === 'wide' && shot.segment === 'intro') return 'viewer';
+  return 'other';
+}
+
+/** Bandeau de rubrique (« Définition », « Exemple »…), affiché quelques secondes à chaque changement. */
+function SegmentTag({ label, k }: { label: string; k: number }) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    setVisible(true);
+    const t = setTimeout(() => setVisible(false), 2200);
+    return () => clearTimeout(t);
+  }, [label]);
+  if (!visible) return null;
+  return (
+    <Animated.View
+      entering={FadeInLeft.duration(350)}
+      exiting={FadeOut.duration(300)}
+      style={{ position: 'absolute', left: 10 * k, bottom: 10 * k, flexDirection: 'row', alignItems: 'center', gap: 5 * k, backgroundColor: 'rgba(22,22,28,0.82)', paddingHorizontal: 8 * k, paddingVertical: 4 * k, borderRadius: 99 }}
+    >
+      <View style={{ width: 5 * k, height: 5 * k, borderRadius: 99, backgroundColor: '#F0532A' }} />
+      <Text style={{ fontFamily: fonts.semibold, color: '#FFFFFF', fontSize: Math.max(10, 8.5 * k), letterSpacing: 0.3 }}>{label}</Text>
+    </Animated.View>
+  );
+}
+
+export function Stage({
+  scene,
+  index,
+  playing,
+  width,
+  lips,
+  picked,
+  shotMs,
+}: {
+  scene: Pick<Scene, 'shots'>;
+  index: number;
+  playing: boolean;
+  width: number;
+  /** Bouche du personnage qui parle, pilotée par la voix. */
+  lips?: LipSync | null;
+  picked?: number | null;
+  /** Durée prévue du plan, pour caler l'écriture au tableau. */
+  shotMs: number;
+}) {
   const height = Math.round(width * STAGE_RATIO);
   const shot = scene.shots[Math.min(index, scene.shots.length - 1)];
-  const board = boardAt(scene, index);
-  const charHeight = height * 0.74;
-  const k = width / 360;
-  const fs = (n: number) => Math.max(9, n * k);
+  const W = width * MAX_ZOOM;
+  const H = W * STAGE_RATIO;
+  const k = W / WORLD_W; // pixels par unité dans le monde (avant réduction)
+  const screenK = width / WORLD_W;
+
+  // Changement de décor : un volet passe, le décor change à mi-course.
+  const [set, setSet] = useState<SetName>(shot.set);
+  const wipe = useSharedValue(1);
+  const previousSet = useRef(shot.set);
+  useEffect(() => {
+    if (shot.set === previousSet.current) return;
+    previousSet.current = shot.set;
+    wipe.value = 0;
+    wipe.value = withTiming(1, { duration: 760, easing: Easing.inOut(Easing.cubic) });
+    const t = setTimeout(() => setSet(shot.set), 330);
+    return () => clearTimeout(t);
+  }, [shot.set, wipe]);
+
+  // Caméra.
+  const target = focus(shot.camera, shot.atBoard);
+  const cz = useSharedValue(target.z);
+  const cx = useSharedValue(target.x);
+  const cy = useSharedValue(target.y);
+  useEffect(() => {
+    const cfg = { duration: 750, easing: Easing.inOut(Easing.cubic) };
+    cz.value = withTiming(target.z, cfg);
+    cx.value = withTiming(target.x, cfg);
+    cy.value = withTiming(target.y, cfg);
+  }, [target.z, target.x, target.y, cz, cx, cy]);
+  const worldStyle = useAnimatedStyle(() => {
+    const scale = cz.value / MAX_ZOOM;
+    const tx = Math.min(0, Math.max(width - scale * W, width / 2 - scale * cx.value * k));
+    const ty = Math.min(0, Math.max(height - scale * H, height / 2 - scale * cy.value * k));
+    return { transform: [{ translateX: tx }, { translateY: ty }, { scale }] };
+  });
+
+  // Nora se déplace jusqu'au tableau, avec un petit rebond de marche.
+  const nx = useSharedValue(noraX(shot.atBoard));
+  const hop = useSharedValue(0);
+  useEffect(() => {
+    const to = noraX(shot.atBoard);
+    if (Math.abs(nx.value - to) < 1) return;
+    nx.value = withTiming(to, { duration: 650, easing: Easing.inOut(Easing.quad) });
+    hop.value = withSequence(
+      withTiming(1, { duration: 160 }),
+      withTiming(0, { duration: 160 }),
+      withTiming(1, { duration: 160 }),
+      withTiming(0, { duration: 170 }),
+    );
+  }, [shot.atBoard, nx, hop]);
+  const noraStyle = useAnimatedStyle(() => ({ transform: [{ translateX: nx.value * k }, { translateY: -hop.value * 3 * k }] }));
+
+  const wipeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(wipe.value, [0, 1], [-width * 1.3, width * 1.3]) }, { skewX: '-12deg' }],
+    opacity: wipe.value < 1 ? 1 : 0,
+  }));
+
+  const palette = SURFACE_PALETTE[set];
+  const g = shot.graphic;
+  // Une même liste garde sa clé d'un plan à l'autre : seuls les nouveaux éléments s'animent.
+  const graphicKey = g.type === 'bullets' || g.type === 'steps' ? `${g.type}-${g.items.join('|')}` : g.type === 'question' ? `q-${g.prompt}-${g.reveal}` : `${index}-${g.type}`;
+  const segmentStart = index === 0 || scene.shots[index - 1]?.segment !== shot.segment;
+  const charH = CHAR_H * k;
 
   return (
-    <View style={{ width, height, overflow: 'hidden', borderRadius: 20, backgroundColor: '#EFE7D9' }} accessibilityRole="image" accessibilityLabel={`Scène : Nora et Sami au tableau. ${board.title}`}>
-      <Svg width={width} height={height} viewBox="0 0 360 223" style={{ position: 'absolute' }}>
-        {/* mur, plinthe, sol */}
-        <Rect x="0" y="0" width="360" height="223" fill="#EFE7D9" />
-        <Rect x="0" y="0" width="360" height="6" fill="#E6DCCB" />
-        <Rect x="0" y="176" width="360" height="47" fill="#DCCDB5" />
-        <Rect x="0" y="174" width="360" height="3" fill="#CDBB9E" />
-        {/* fenêtre */}
-        <Rect x="236" y="14" width="86" height="52" rx="3" fill="#FBFAF6" />
-        <Rect x="240" y="18" width="78" height="44" rx="1.5" fill="#CFE1EA" />
-        <Path d="M240 50q20-10 38-4t40-6v22h-78z" fill="#B9D3C2" />
-        <Circle cx="302" cy="30" r="6" fill="#F7D58B" />
-        <Path d="M279 18v44M240 40h78" stroke="#FBFAF6" strokeWidth="2.4" />
-        {/* tableau + rebord */}
-        <Rect x="12" y="16" width="160" height="128" rx="5" fill="#8A6A4A" />
-        <Rect x="16" y="20" width="152" height="120" rx="3" fill={BOARD} />
-        <Rect x="10" y="143" width="164" height="5" rx="2" fill="#7A5C3F" />
-        <Rect x="30" y="140.5" width="14" height="3" rx="1.2" fill={CHALK} />
-        <Rect x="50" y="140.5" width="8" height="3" rx="1.2" fill="#F0532A" />
-        {/* plante */}
-        <Path d="M20 176l4-22h22l4 22z" fill="#F0532A" />
-        <Path d="M35 154c-2-12-12-16-14-26 8 3 13 10 14 18 1-10 6-18 14-22-2 10-9 16-12 30z" fill="#5E8C6A" />
-      </Svg>
-
-      {/* contenu du tableau */}
-      <View style={{ position: 'absolute', left: 22 * k, top: 26 * k, width: 140 * k, height: 108 * k, gap: 5 * k }}>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.display, color: CHALK, fontSize: fs(15), lineHeight: fs(17) }}>
-          {board.title}
-        </Text>
-        <View style={{ height: 1, backgroundColor: CHALK, opacity: 0.35, width: '40%' }} />
-        {board.choices ? (
-          <View style={{ gap: 4 * k }}>
-            {board.choices.map((c, i) => {
-              const right = board.answer === i;
-              return (
-                <Animated.View key={`${index}-${i}`} entering={FadeInDown.delay(i * 140).duration(260)} style={{ flexDirection: 'row', gap: 5 * k, alignItems: 'center' }}>
-                  <View style={{ width: fs(13), height: fs(13), borderRadius: 99, borderWidth: 1, borderColor: right ? '#F0532A' : CHALK, backgroundColor: right ? '#F0532A' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: fonts.semibold, color: CHALK, fontSize: fs(7.5), lineHeight: fs(9) }}>{String.fromCharCode(65 + i)}</Text>
-                  </View>
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, color: CHALK, fontSize: fs(8.5), lineHeight: fs(11), opacity: board.answer === undefined || right ? 1 : 0.45 }}>
-                    {c}
-                  </Text>
-                </Animated.View>
-              );
-            })}
-          </View>
-        ) : (
-          board.lines.map((l) => (
-            <Animated.View key={l.at} entering={FadeIn.duration(500)} style={{ flexDirection: 'row', gap: 4 * k }}>
-              <Text style={{ color: '#F0532A', fontSize: fs(8.5), lineHeight: fs(11) }}>•</Text>
-              <Text numberOfLines={3} style={{ flex: 1, fontFamily: fonts.regular, color: CHALK, fontSize: fs(8.5), lineHeight: fs(11), opacity: l.at === index ? 1 : 0.7 }}>
-                {l.text}
-              </Text>
-            </Animated.View>
-          ))
-        )}
-      </View>
-
-      {/* personnages */}
-      <View style={{ position: 'absolute', left: width * 0.46, bottom: 0 }}>
-        <Character who="nora" seed={0} height={charHeight} pose={shot?.speaker === 'nora' ? shot.pose : shot?.otherPose ?? 'listen'} talking={playing && shot?.speaker === 'nora'} active={shot?.speaker === 'nora'} />
-      </View>
-      <View style={{ position: 'absolute', left: width * 0.71, bottom: 0 }}>
-        <Character who="sami" seed={1} height={charHeight} pose={shot?.speaker === 'sami' ? shot.pose : shot?.otherPose ?? 'listen'} talking={playing && shot?.speaker === 'sami'} active={shot?.speaker === 'sami'} />
-      </View>
-
-      {shot?.boardAnswer !== undefined ? (
-        <Animated.View entering={ZoomIn.duration(300)} style={{ position: 'absolute', right: 12 * k, top: 12 * k, backgroundColor: '#F0532A', borderRadius: 99, paddingHorizontal: 10 * k, paddingVertical: 4 * k }}>
-          <Text style={{ fontFamily: fonts.semibold, color: '#FFFFFF', fontSize: fs(9) }}>Réponse</Text>
+    <View
+      style={{ width, height, overflow: 'hidden', borderRadius: 20, backgroundColor: SET_BACKGROUND[set] }}
+      accessibilityRole="image"
+      accessibilityLabel={`Scène animée : Nora et Sami. ${SEGMENT_LABEL[shot.segment]}.`}
+    >
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0% 0%' }, worldStyle]}>
+        <Animated.View key={set} entering={FadeIn.duration(250)} style={{ position: 'absolute', inset: 0 }}>
+          <SetBackdrop set={set} width={W} height={H} />
         </Animated.View>
-      ) : null}
+        <GraphicView key={graphicKey} graphic={g} palette={palette} k={k} run={playing} durationMs={shotMs} picked={picked} />
+        <Animated.View style={[{ position: 'absolute', left: 0, top: H - charH }, noraStyle]}>
+          <Character
+            who="nora"
+            seed={0}
+            height={charH}
+            pose={shot.speaker === 'nora' ? shot.pose : shot.otherPose}
+            expression={shot.speaker === 'nora' ? shot.expression : shot.otherExpression}
+            gaze={gazeFor(shot, 'nora')}
+            talking={playing && shot.speaker === 'nora'}
+            lips={shot.speaker === 'nora' ? lips : null}
+            active={shot.speaker === 'nora'}
+          />
+        </Animated.View>
+        <View style={{ position: 'absolute', left: SAMI_X * k, top: H - charH }}>
+          <Character
+            who="sami"
+            seed={1}
+            height={charH}
+            pose={shot.speaker === 'sami' ? shot.pose : shot.otherPose}
+            expression={shot.speaker === 'sami' ? shot.expression : shot.otherExpression}
+            gaze={gazeFor(shot, 'sami')}
+            talking={playing && shot.speaker === 'sami'}
+            lips={shot.speaker === 'sami' ? lips : null}
+            active={shot.speaker === 'sami'}
+          />
+        </View>
+      </Animated.View>
+
+      {/* mots-clés à l'écran */}
+      <View style={{ position: 'absolute', right: 10 * screenK, top: 10 * screenK, alignItems: 'flex-end', gap: 4 * screenK }} pointerEvents="none">
+        {shot.stickers.map((s, i) => (
+          <Animated.View
+            key={`${index}-${s}`}
+            entering={ZoomIn.delay(300 + i * 200).springify().damping(12)}
+            style={{ backgroundColor: '#F0532A', borderRadius: 99, paddingHorizontal: 9 * screenK, paddingVertical: 3.5 * screenK, transform: [{ rotate: i % 2 ? '2deg' : '-3deg' }] }}
+          >
+            <Text style={{ fontFamily: fonts.semibold, color: '#FFFFFF', fontSize: Math.max(10, 9 * screenK) }}>{s}</Text>
+          </Animated.View>
+        ))}
+      </View>
+
+      {segmentStart ? <SegmentTag key={`${index}-${shot.segment}`} label={SEGMENT_LABEL[shot.segment]} k={screenK} /> : null}
+
+      {/* volet de transition entre décors */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -20, bottom: -20, left: 0, width: width * 0.9, flexDirection: 'row' }, wipeStyle]}>
+        <View style={{ flex: 1, backgroundColor: '#F0532A' }} />
+        <View style={{ flex: 3, backgroundColor: '#16161C' }} />
+        <View style={{ flex: 1, backgroundColor: '#F4F1EA' }} />
+      </Animated.View>
     </View>
   );
 }

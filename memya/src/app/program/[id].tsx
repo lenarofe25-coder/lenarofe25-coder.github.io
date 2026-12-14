@@ -182,18 +182,18 @@ export default function ProgramDetail() {
       {!program.archived && videoNotion ? (
         <Pressable
           testID="program-video"
-          onPress={() => router.push(`/video?notion=${videoNotion.id}`)}
+          onPress={() => router.push(`/video?program=${program.id}&start=${videoNotion.id}`)}
           scaleTo={0.98}
-          accessibilityLabel={`Vidéo animée : ${videoNotion.title}`}
+          accessibilityLabel={`Film du cours, à partir de ${videoNotion.title}`}
           style={{ marginTop: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}
         >
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="film" size={20} color={colors.accent} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="bodyStrong">Vidéo animée</Text>
+            <Text variant="bodyStrong">Film du cours</Text>
             <Text variant="small" tone="muted" numberOfLines={1}>
-              {videoNotion.title} · une vidéo par notion
+              Toutes les notions en vidéo · reprend à « {videoNotion.title} »
             </Text>
           </View>
           <Icon name="chevron" size={18} color={colors.muted} />

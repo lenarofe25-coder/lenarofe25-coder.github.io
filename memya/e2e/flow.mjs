@@ -254,14 +254,38 @@ try {
     await tid('tool-video').click();
     await tid('video-stage').waitFor();
     await shot('video-debut');
-    await tid('video-play').click(); // pause
+    await page.getByLabel('Couper la voix').click(); // pas de voix dans le navigateur de test : lecture minutée
+    await tid('video-play').click();
+    await page.waitForTimeout(1500);
+    await shot('video-lecture');
+    // Un plan par rubrique : définition, points, questions, exemple, piège, entraînement, quiz, récap.
+    const plans = await page.getByLabel(/^Aller au plan \d+ : /).all();
+    const seen = new Set();
+    for (const p of plans) {
+      const label = (await p.getAttribute('aria-label')) ?? '';
+      const seg = label.split(' : ')[1];
+      if (seen.has(seg)) continue;
+      seen.add(seg);
+      await p.click();
+      await page.waitForTimeout(seg === 'Exemple' || seg === 'Entraînement' ? 2200 : 1600);
+      await shot(`video-${seg.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase()}`);
+    }
+    if (seen.size < 6) throw new Error(`rubriques vues : ${[...seen].join(', ')}`);
+    await tid('video-choice-0').waitFor({ timeout: 2000 }).catch(() => {});
     await page.getByLabel('Plan suivant').click();
-    await page.getByLabel('Plan suivant').click();
-    await page.getByLabel('Plan suivant').click();
-    await shot('video-plan');
     await page.getByLabel('Masquer les sous-titres').click();
     await page.getByLabel('Afficher les sous-titres').waitFor();
     await page.goBack();
+  });
+
+  await step('film du cours', async () => {
+    await page.goto(`${url}/programs`);
+    await page.getByText('Réseaux informatiques').first().click();
+    await tid('program-video').filter({ visible: true }).first().click();
+    await tid('video-playlist-1').waitFor();
+    await shot('film-du-cours');
+    await tid('video-playlist-1').click();
+    await page.getByText('· notion 2 sur', { exact: false }).waitFor();
   });
 
   await step('examen blanc', async () => {

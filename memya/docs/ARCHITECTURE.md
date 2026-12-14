@@ -53,7 +53,7 @@ memya/
 │   ├── catalog/             Niveaux, objectifs, matières, graphes de notions et contenu rédigé (content/)
 │   ├── content/             Types de contenu, moteur de quiz/examen, aléatoire déterministe
 │   ├── import/              Texte, structure (titres → notions), génération par règles, Office, mise en page PDF
-│   ├── video/               Script de scène (plans, poses, tableau) construit depuis la fiche
+│   ├── video/               Scénario (plans, décors, caméra, graphiques), lip-sync, garde-fous de réécriture
 │   └── engine/              Construction du programme, répétition espacée, recommandations, statistiques
 ├── src/db/                  Schéma, migrations, dépôts (requêtes SQL typées)
 ├── src/features/            Droits Premium (limites de l'offre gratuite)
@@ -97,8 +97,8 @@ Règle : `src/domain` ne dépend ni de React ni de SQLite. Le moteur est donc te
 | Images / scans | Non : pas d'OCR | Astuce affichée : Texte en direct (iOS) puis « Coller ». Un OCR natif demanderait un development build. |
 | Découpage en notions | Fait : titres Markdown, numérotations, mots-clés, MAJUSCULES, styles Word, taille de police PDF ; découpage par taille à défaut | Heuristique : l'aperçu permet de retirer des notions et de renommer le programme. |
 | Fiches, cartes, quiz depuis un cours | Fait, **par règles** : définitions (« X est… », « on appelle… »), TF-IDF, phrases à trous, distracteurs du même cours et de même nombre, vrai/faux par substitution | Ce n'est pas une IA : les questions réutilisent les phrases du cours et peuvent être maladroites. |
-| Vidéos | Fait : scène SVG animée en direct, personnages originaux, dialogue par modèles nourri par la fiche, sous-titres, voix système (expo-speech) | Pas d'export MP4. Dialogue construit sur des modèles, pas écrit par une IA. Voix selon l'appareil. |
-| IA générative optionnelle | Non branchée | Piste : Foundation Models d'Apple (sur l'appareil, gratuit) via un module natif. |
+| Vidéos | Fait : scène SVG animée en direct, 3 décors, caméra, tableau écrit en direct, expressions, lip-sync par syllabes piloté par `onBoundary` d'expo-speech (repli sur un minutage estimé), sous-titres karaoké, question interactive, film du cours par chapitre | Pas d'export MP4. Lip-sync approximatif (pas d'analyse audio). Voix selon l'appareil (installer les voix françaises « améliorées »). |
+| IA générative optionnelle | Fait, optionnel : réécriture du dialogue par Apple Foundation Models via `@react-native-ai/apple` (`src/features/ai/`), contrôlée par `src/domain/video/rewrite.ts` | Development build + iPhone compatible Apple Intelligence requis ; indisponible dans Expo Go, sur Android et sur le web. Non testé sur un appareil réel depuis cet environnement. |
 | Premium | Non branché | StoreKit via `expo-iap` prévu ; aucun faux bouton d'achat. |
 
 ## 6. Offres
