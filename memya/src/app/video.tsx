@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useSQLiteContext } from 'expo-sqlite';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,33 +25,56 @@ import { radius, space } from '@/theme/tokens';
 
 type Entry = { notionId: number; title: string; chapter: string | null; content: NotionContent };
 
-/** Hauteur de voix par personnage, quand l'appareil n'a qu'une seule voix française. */
-const PITCH: Record<Speaker, number> = { nora: 1.0, sami: 1.14 };
-const RATE: Record<Speaker, number> = { nora: 0.97, sami: 1.03 };
+/** Débit naturel : on ne touche plus à la hauteur, qui rendait les voix artificielles. */
+const RATE: Record<Speaker, number> = { nora: 0.98, sami: 1.0 };
 const ANSWER_SECONDS = 12;
 
-const FEMALE = /(am[ée]lie|audrey|aur[ée]lie|marie|virginie|julie|c[ée]line|hortense|l[ée]a|chantal|sandy|flo|jacqueline|eloise|denise|vivienne|brigitte|claire|charlotte|ines)/i;
-const MALE = /(thomas|daniel|nicolas|jacques|henri|paul|mathieu|antoine|alain|reed|eddy|rocko|grandpa|remi|rémi|jerome|jérôme|claude|felix|guillaume)/i;
+const FEMALE = /(am[ée]lie|audrey|aur[ée]lie|marie|virginie|julie|c[ée]line|hortense|l[ée]a|chantal|jacqueline|eloise|denise|vivienne|brigitte|claire|charlotte|ines)/i;
+const MALE = /(thomas|daniel|nicolas|henri|paul|mathieu|antoine|alain|remi|rémi|jerome|jérôme|claude|felix|guillaume)/i;
+/** Voix « Eloquence » et voix fantaisie d'Apple : très robotiques, jamais choisies automatiquement. */
+const ROBOTIC_NAMES = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jacques|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|kathy|ralph)\b/i;
+
+type VoiceOption = { id: string; name: string; quality: number; language: string; robotic: boolean };
+
+const QUALITY_LABEL = ['Standard', 'Améliorée', 'Premium'];
 
 function clock(s: number) {
   return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 }
 
-/** Deux voix françaises distinctes si possible : une voix féminine pour Nora, masculine pour Sami. */
-async function pickVoices(): Promise<Partial<Record<Speaker, string>>> {
+/** Voix françaises de l'appareil, les meilleures d'abord ; les voix robotiques sont repérées. */
+async function listFrenchVoices(): Promise<VoiceOption[]> {
   try {
     const all = (await Speech.getAvailableVoicesAsync()).filter((v) => v.language?.toLowerCase().startsWith('fr'));
     const quality = (q: unknown) => (String(q).toLowerCase() === 'premium' ? 2 : String(q).toLowerCase() === 'enhanced' ? 1 : 0);
-    const ranked = [...all].sort(
-      (a, b) => quality(b.quality) - quality(a.quality) || Number(b.language === 'fr-FR') - Number(a.language === 'fr-FR'),
-    );
-    const name = (v: (typeof ranked)[number]) => `${v.name} ${v.identifier}`;
-    const nora = ranked.find((v) => FEMALE.test(name(v))) ?? ranked[0];
-    const sami = ranked.find((v) => MALE.test(name(v)) && v !== nora) ?? ranked.find((v) => v !== nora) ?? nora;
-    return nora ? { nora: nora.identifier, sami: sami?.identifier } : {};
+    return all
+      .map((v) => {
+        const id = String(v.identifier);
+        const name = String(v.name ?? id).replace(/\s*\((premium|enhanced|améliorée|amélioré)\)\s*/i, '');
+        const robotic = /eloquence|speech\.synthesis|novelty/i.test(id) || ROBOTIC_NAMES.test(name);
+        // Certaines plateformes ne donnent pas la qualité : on la devine d'après l'identifiant.
+        const q = Math.max(quality(v.quality), /premium/i.test(id) ? 2 : /enhanced/i.test(id) ? 1 : 0);
+        return { id, name, quality: q, language: v.language, robotic };
+      })
+      .sort(
+        (a, b) =>
+          Number(a.robotic) - Number(b.robotic) ||
+          b.quality - a.quality ||
+          Number(b.language === 'fr-FR') - Number(a.language === 'fr-FR') ||
+          a.name.localeCompare(b.name),
+      );
   } catch {
-    return {};
+    return [];
   }
+}
+
+/** Choix automatique : une voix féminine naturelle pour Nora, masculine pour Sami. */
+function autoVoices(list: VoiceOption[]): Partial<Record<Speaker, string>> {
+  const usable = list.filter((v) => !v.robotic);
+  if (!usable.length) return {};
+  const nora = usable.find((v) => FEMALE.test(v.name)) ?? usable[0];
+  const sami = usable.find((v) => MALE.test(v.name) && v !== nora) ?? usable.find((v) => v !== nora) ?? nora;
+  return { nora: nora.id, sami: sami.id };
 }
 
 /** Réplique effectivement dite : elle peut dépendre de la réponse du spectateur. */
@@ -82,6 +106,9 @@ export default function Video() {
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [word, setWord] = useState(-1);
   const voices = useRef<Partial<Record<Speaker, string>>>({});
+  const [voiceList, setVoiceList] = useState<VoiceOption[]>([]);
+  const [voiceChoice, setVoiceChoice] = useState<Partial<Record<Speaker, string>>>({});
+  const [voiceEdit, setVoiceEdit] = useState<Speaker | null>(null);
   const token = useRef(0);
   const open = useSharedValue(0);
   const round = useSharedValue(0);
@@ -90,17 +117,24 @@ export default function Video() {
   /* ---------- Chargement : une notion, ou toutes celles d'un programme (film du cours) ---------- */
   useEffect(() => {
     (async () => {
-      const [voicePref, subsPref, aiPref, status] = await Promise.all([
+      const [voicePref, subsPref, aiPref, status, noraPref, samiPref, list] = await Promise.all([
         getSetting(db, 'video.voice'),
         getSetting(db, 'video.subtitles'),
         getSetting(db, 'video.ai'),
         aiStatus(),
+        getSetting(db, 'video.voice.nora'),
+        getSetting(db, 'video.voice.sami'),
+        listFrenchVoices(),
       ]);
       if (voicePref === 'off') setVoiceOn(false);
       if (subsPref === 'off') setSubsOn(false);
       if (aiPref === 'off') setAiOn(false);
       setAi(status);
-      voices.current = await pickVoices();
+      const auto = autoVoices(list);
+      const has = (id: string | null) => (id && list.some((v) => v.id === id) ? id : undefined);
+      voices.current = { nora: has(noraPref) ?? auto.nora, sami: has(samiPref) ?? auto.sami };
+      setVoiceList(list);
+      setVoiceChoice(voices.current);
 
       if (params.program) {
         const program = await getProgram(db, Number(params.program));
@@ -247,27 +281,29 @@ export default function Video() {
     };
 
     if (voiceOn) {
-      Speech.speak(spoken, {
-        language: 'fr-FR',
-        voice: voices.current[shot.speaker],
-        pitch: voices.current.nora && voices.current.nora !== voices.current.sami ? 1 : PITCH[shot.speaker],
-        rate: RATE[shot.speaker],
-        onStart: () => {
-          timers.push(setTimeout(() => !gotBoundary && schedule(plannedMs - 400), 400));
-        },
-        onBoundary: (ev: unknown) => {
-          const charIndex = (ev as { charIndex?: number })?.charIndex;
-          if (typeof charIndex !== 'number') return;
-          gotBoundary = true;
-          let i = 0;
-          while (i + 1 < words.length && words[i + 1].index <= charIndex) i += 1;
-          sayWord(i);
-        },
-        onDone: () => {
-          timers.push(setTimeout(() => advance(my), 380));
-        },
-        onError: () => advance(my),
-      });
+      const say = (voice: string | undefined): void =>
+        Speech.speak(spoken, {
+          language: 'fr-FR',
+          voice,
+          rate: RATE[shot.speaker],
+          onStart: () => {
+            timers.push(setTimeout(() => !gotBoundary && schedule(plannedMs - 400), 400));
+          },
+          onBoundary: (ev: unknown) => {
+            const charIndex = (ev as { charIndex?: number })?.charIndex;
+            if (typeof charIndex !== 'number') return;
+            gotBoundary = true;
+            let i = 0;
+            while (i + 1 < words.length && words[i + 1].index <= charIndex) i += 1;
+            sayWord(i);
+          },
+          onDone: () => {
+            timers.push(setTimeout(() => advance(my), 380));
+          },
+          // Voix choisie indisponible : on réessaie avec la voix française par défaut au lieu de passer en silence.
+          onError: () => (voice ? say(undefined) : advance(my)),
+        });
+      say(voices.current[shot.speaker]);
       // Filet de sécurité : certaines plateformes ne signalent jamais la fin de la lecture.
       timers.push(setTimeout(() => advance(my), plannedMs * 2.2 + 3000));
     } else {
@@ -305,6 +341,10 @@ export default function Video() {
   };
 
   useEffect(() => () => void Speech.stop().catch(() => {}), []);
+  // iOS : sans cela, la synthèse vocale se tait quand l'iPhone est en mode silencieux.
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
+  }, []);
 
   if (entries === undefined || (entries?.length && !scene && preparing)) {
     return (
@@ -359,6 +399,15 @@ export default function Video() {
   const setVoice = (on: boolean) => {
     setVoiceOn(on);
     setSetting(db, 'video.voice', on ? 'on' : 'off').catch(() => {});
+  };
+  const chooseVoice = (who: Speaker, id: string) => {
+    voices.current = { ...voices.current, [who]: id };
+    setVoiceChoice(voices.current);
+    setSetting(db, `video.voice.${who}`, id).catch(() => {});
+    if (!playing) {
+      Speech.stop().catch(() => {});
+      Speech.speak(who === 'nora' ? 'Bonjour, moi c’est Nora.' : 'Salut, moi c’est Sami.', { language: 'fr-FR', voice: id, rate: RATE[who] });
+    }
   };
   const setSubs = (on: boolean) => {
     setSubsOn(on);
@@ -560,6 +609,41 @@ export default function Video() {
 
       {/* réglages et transparence */}
       <View style={{ marginTop: space.xl, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, gap: space.sm }}>
+        {voiceList.length ? (
+          <View style={{ gap: space.sm }}>
+            <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+              {(['nora', 'sami'] as const).map((who) => {
+                const v = voiceList.find((o) => o.id === voiceChoice[who]);
+                return (
+                  <Chip
+                    key={who}
+                    testID={`video-voice-${who}`}
+                    label={`Voix de ${NAMES[who]} : ${v ? v.name : 'par défaut'}`}
+                    selected={voiceEdit === who}
+                    onPress={() => setVoiceEdit(voiceEdit === who ? null : who)}
+                  />
+                );
+              })}
+            </View>
+            {voiceEdit ? (
+              <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
+                {voiceList.map((v) => (
+                  <Chip
+                    key={v.id}
+                    label={`${v.name} · ${v.robotic ? 'Robotique' : QUALITY_LABEL[v.quality]}${v.language !== 'fr-FR' ? ` · ${v.language.slice(3)}` : ''}`}
+                    selected={voiceChoice[voiceEdit] === v.id}
+                    onPress={() => chooseVoice(voiceEdit, v.id)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {voiceList.every((v) => v.quality === 0 || v.robotic) ? (
+              <Text variant="small" tone="soft">
+                Pour des voix bien plus naturelles, téléchargez une voix française « Améliorée » ou « Premium » : Réglages › Accessibilité › Contenu énoncé › Voix › Français. Revenez ensuite sur cette vidéo.
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         {ai?.available ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
             <Chip testID="video-ai" label={aiOn ? 'Dialogue IA : activé' : 'Dialogue IA : désactivé'} selected={aiOn} onPress={() => setAiPref(!aiOn)} />
