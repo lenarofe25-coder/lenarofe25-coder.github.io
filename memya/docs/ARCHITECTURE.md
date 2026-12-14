@@ -42,10 +42,18 @@ memya/
 │   ├── (tabs)/              Accueil · Programmes · Progrès · Profil
 │   ├── program/new.tsx      Assistant de création de programme
 │   ├── program/[id].tsx     Détail d'un programme (parcours ordonné)
-│   ├── notion/[id].tsx      Détail d'une notion
-│   └── session.tsx          Séance de révision (file du jour ou une notion)
+│   ├── notion/[id].tsx      Détail d'une notion (fiche + outils)
+│   ├── session.tsx          Séance de révision (fiche, mini-quiz noté, ou auto-évaluation)
+│   ├── flashcards.tsx       Cartes du jour / d'une notion / d'un programme ; cards/[notion].tsx : gestion
+│   ├── quiz.tsx, exam.tsx   Quiz d'une notion, examen blanc d'un programme
+│   ├── exercise.tsx         Exercice corrigé pas à pas
+│   ├── video.tsx            Lecteur de scène animée
+│   └── import.tsx           Import de cours (fichier ou texte collé) et aperçu
 ├── src/domain/              Logique pure, sans React, testée unitairement
-│   ├── catalog/             Niveaux, objectifs, matières et graphes de notions
+│   ├── catalog/             Niveaux, objectifs, matières, graphes de notions et contenu rédigé (content/)
+│   ├── content/             Types de contenu, moteur de quiz/examen, aléatoire déterministe
+│   ├── import/              Texte, structure (titres → notions), génération par règles, Office, mise en page PDF
+│   ├── video/               Script de scène (plans, poses, tableau) construit depuis la fiche
 │   └── engine/              Construction du programme, répétition espacée, recommandations, statistiques
 ├── src/db/                  Schéma, migrations, dépôts (requêtes SQL typées)
 ├── src/features/            Droits Premium (limites de l'offre gratuite)
@@ -74,27 +82,30 @@ Règle : `src/domain` ne dépend ni de React ni de SQLite. Le moteur est donc te
 6. **Recommandations du jour** : révisions échues d'abord (les plus en retard en tête), puis nouvelles notions
    débloquées dans l'ordre du programme, dans la limite du temps quotidien.
 
-Limite assumée : tant que les fiches et quiz ne sont pas branchés (étapes suivantes), la note d'une révision est
-une **auto-évaluation**. Les quiz alimenteront ensuite le même modèle avec des résultats objectifs.
+7. **Notation objective** : dans la séance, une notion avec du contenu est notée par un mini-quiz de 3 questions
+   (≥ 90 % Facile, ≥ 70 % Bien, ≥ 50 % Difficile, sinon À revoir). Un examen blanc met aussi à jour les notions
+   ayant au moins 2 questions. L'auto-évaluation reste pour les notions sans contenu (matières personnelles).
+8. **Flashcards** : chaque carte a son propre état SM-2 (table `card`), indépendant de celui de la notion.
 
-## 5. Fonctionnalités à venir et solutions locales retenues
+## 5. Fonctionnalités de contenu : ce qui est fait et limites honnêtes
 
-| Fonctionnalité | Solution gratuite et locale | Limites honnêtes |
+| Fonctionnalité | État | Limites |
 |---|---|---|
-| Import PDF | pdf.js (`pdfjs-dist`, licence Apache 2.0) exécuté dans un composant DOM Expo, sur l'appareil | Fonctionne sur les PDF contenant du texte. Un PDF scanné n'a pas de texte : il faut l'OCR. |
-| Import d'images / scans | OCR natif sur l'appareil (Vision sur iOS, ML Kit sur Android) via un module natif | Nécessite un « development build » (pas Expo Go). Qualité dépendante de la photo, écriture manuscrite mal reconnue. |
-| Découpage en chapitres et notions | Analyse des titres, numérotations, mises en forme et densité de termes (règles + TF-IDF) | Heuristique : l'étudiant peut corriger le découpage proposé. |
-| Fiches, flashcards, quiz depuis un cours | Extraction de définitions (« X est… », « on appelle… »), termes clés, phrases à trous, QCM avec distracteurs pris dans le même cours | Ce n'est pas une IA qui « comprend » le cours : les questions sont fabriquées à partir de phrases du cours. Toujours modifiables. |
-| IA générative optionnelle | Framework Foundation Models d'Apple (modèle sur l'appareil, gratuit) via un module natif | Uniquement sur les appareils compatibles Apple Intelligence ; l'app doit fonctionner pleinement sans. |
-| Vidéos pédagogiques | Scènes décrites en JSON (personnages SVG articulés, décors, dialogues, poses), jouées en temps réel avec Reanimated ; sous-titres synchronisés ; voix via la synthèse vocale du système | Lecture dans l'app, pas d'export MP4. La qualité des voix dépend des voix installées sur l'appareil. |
-| Premium | StoreKit via une bibliothèque open source (`expo-iap`), droits mis en cache dans SQLite | Pas de partage des droits entre iOS et Android sans serveur. |
-| Langues | Textes regroupés par langue ; français d'abord | Le catalogue suit les programmes français ; d'autres systèmes scolaires sont à ajouter. |
+| Contenu du catalogue | 84 notions rédigées à la main (fiche, cartes, QCM, exercice) | Couvre les 7 matières du catalogue uniquement. |
+| Import PDF | Fait : pdf.js (`pdfjs-dist`, Apache 2.0) dans un composant DOM Expo ; titres détectés par la taille de police, en-têtes/pieds répétés retirés | PDF texte uniquement. Testé dans le navigateur ; **pas encore testé sur iPhone**. 300 pages max. |
+| Import Word / PowerPoint / OpenDocument / texte | Fait : lecture du ZIP (fflate) et du XML sur l'appareil | Tableaux et images ignorés. Ancien format .doc/.ppt non pris en charge. |
+| Images / scans | Non : pas d'OCR | Astuce affichée : Texte en direct (iOS) puis « Coller ». Un OCR natif demanderait un development build. |
+| Découpage en notions | Fait : titres Markdown, numérotations, mots-clés, MAJUSCULES, styles Word, taille de police PDF ; découpage par taille à défaut | Heuristique : l'aperçu permet de retirer des notions et de renommer le programme. |
+| Fiches, cartes, quiz depuis un cours | Fait, **par règles** : définitions (« X est… », « on appelle… »), TF-IDF, phrases à trous, distracteurs du même cours et de même nombre, vrai/faux par substitution | Ce n'est pas une IA : les questions réutilisent les phrases du cours et peuvent être maladroites. |
+| Vidéos | Fait : scène SVG animée en direct, personnages originaux, dialogue par modèles nourri par la fiche, sous-titres, voix système (expo-speech) | Pas d'export MP4. Dialogue construit sur des modèles, pas écrit par une IA. Voix selon l'appareil. |
+| IA générative optionnelle | Non branchée | Piste : Foundation Models d'Apple (sur l'appareil, gratuit) via un module natif. |
+| Premium | Non branché | StoreKit via `expo-iap` prévu ; aucun faux bouton d'achat. |
 
 ## 6. Offres
 
-- **Gratuit** : profil, jusqu'à 3 programmes actifs, matières du catalogue et matières personnelles, répétition
-  espacée, recommandations, statistiques essentielles ; plus tard fiches, quiz, flashcards et import limité.
-- **Premium** : programmes illimités, statistiques détaillées, personnalisation avancée, imports étendus, vidéos.
+- **Gratuit** : jusqu'à 3 programmes actifs (imports compris) avec **toutes** les fonctions de révision :
+  import, fiches, flashcards, quiz, examens blancs, exercices, vidéos, répétition espacée.
+- **Premium** : programmes illimités, statistiques détaillées, personnalisation avancée.
 
 Les limites sont centralisées dans `src/features/entitlements.ts`. L'achat n'est pas encore branché :
 l'écran Premium l'indique clairement et ne propose aucun faux bouton d'achat.

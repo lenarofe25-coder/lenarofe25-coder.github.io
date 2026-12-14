@@ -17,7 +17,8 @@ import { replanRemaining } from '@/domain/engine/programBuilder';
 import { isUnlocked, nextInProgram } from '@/domain/engine/recommender';
 import { masteryOf, stageOf } from '@/domain/engine/spacedRepetition';
 import { programProgress, scheduleDelta } from '@/domain/engine/stats';
-import { deleteProgram, getProgram, listNotions, setProgramArchived, updatePlannedDates } from '@/db/repository';
+import { deleteProgram, getDocument, getProgram, listAssessments, listNotions, programContents, setProgramArchived, updatePlannedDates } from '@/db/repository';
+import { toTwenty } from '@/domain/content/quizEngine';
 import { useFocusData } from '@/db/useData';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -29,14 +30,22 @@ export default function ProgramDetail() {
   const stageColors = useStageColors();
   const { data, reload, db } = useFocusData(
     async (db) => {
-      const [program, notions] = await Promise.all([getProgram(db, programId), listNotions(db, programId)]);
-      return { program, notions };
+      const [program, notions, document, exams] = await Promise.all([
+        getProgram(db, programId),
+        listNotions(db, programId),
+        getDocument(db, programId),
+        listAssessments(db, { programId, kind: 'exam', limit: 3 }),
+      ]);
+      const contents = program ? await programContents(db, program) : [];
+      const questions = contents.reduce((n, c) => n + c.content.quiz.length, 0);
+      const cards = contents.reduce((n, c) => n + c.content.cards.length, 0);
+      return { program, notions, document, exams, questions, cards };
     },
     [programId],
   );
 
   if (!data) return <Screen header={<TopBar />}>{null}</Screen>;
-  const { program, notions } = data;
+  const { program, notions, document, exams, questions, cards } = data;
   if (!program) {
     return (
       <Screen header={<TopBar />}>
@@ -126,6 +135,54 @@ export default function ProgramDetail() {
             </Text>
           </View>
         </Card>
+      ) : null}
+
+      {!program.archived && (questions > 0 || cards > 0) ? (
+        <View style={{ marginTop: space.lg, flexDirection: 'row', gap: space.sm }}>
+          {questions > 0 ? (
+            <Pressable
+              testID="program-exam"
+              onPress={() => router.push(`/exam?program=${program.id}`)}
+              scaleTo={0.98}
+              accessibilityLabel={`Examen blanc, ${questions} questions disponibles`}
+              style={{ flex: 1, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, gap: space.sm }}
+            >
+              <Icon name="timer" size={22} color={colors.accent} />
+              <View style={{ gap: 2 }}>
+                <Text variant="bodyStrong">Examen blanc</Text>
+                <Text variant="small" tone="muted">
+                  {exams[0] ? `Dernier : ${String(toTwenty(exams[0].score, exams[0].total)).replace('.', ',')}/20` : `${questions} questions`}
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
+          {cards > 0 ? (
+            <Pressable
+              testID="program-cards"
+              onPress={() => router.push(`/flashcards?program=${program.id}`)}
+              scaleTo={0.98}
+              accessibilityLabel="Flashcards du programme"
+              style={{ flex: 1, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, gap: space.sm }}
+            >
+              <Icon name="cards" size={22} color={colors.ink} />
+              <View style={{ gap: 2 }}>
+                <Text variant="bodyStrong">Flashcards</Text>
+                <Text variant="small" tone="muted">
+                  Cartes du jour
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {document ? (
+        <View style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Icon name="doc" size={16} color={colors.muted} />
+          <Text variant="small" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+            Importé de « {document.file_name} » · {document.char_count.toLocaleString('fr-FR')} caractères
+          </Text>
+        </View>
       ) : null}
 
       {progress.behind > 0 && !program.archived ? (

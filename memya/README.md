@@ -6,19 +6,27 @@ par répétition espacée. **Tout fonctionne sur l'appareil, sans serveur, sans 
 
 Architecture, contraintes, limites et feuille de route : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Ce qui fonctionne (v0.1)
+## Ce qui fonctionne (v0.2)
 
 - Onboarding en 7 étapes (prénom, niveau, formation, objectifs, difficultés, rythme, récapitulatif modifiable).
-- Création de programme : 7 matières du catalogue (graphes de notions avec prérequis) ou matière personnelle
-  (un chapitre par ligne), auto-évaluation par notion, date d'examen, aperçu calculé avec alerte si le
-  programme ne tient pas avant l'examen et correction proposée en un appui.
-- Séance du jour : révisions échues, prérequis d'une notion ratée deux fois, nouvelles notions débloquées,
-  dans la limite du temps quotidien. Rappel actif, chronomètre, notation en 4 niveaux (SM-2), une notion
-  ratée revient en fin de séance.
-- Détail d'un programme (parcours, avance/retard, replanification, archivage, suppression) et d'une notion.
-- Progrès : maîtrise globale, série de jours, activité sur 14 jours, répartition par stade, par programme.
-- Profil : modification, offres Gratuit/Premium (limites centralisées, achat non encore branché), effacement.
-- Thème clair et sombre, retours haptiques, animations Reanimated, lecteur d'écran (libellés et rôles).
+- Création de programme : 7 matières du catalogue (84 notions avec prérequis **et contenu rédigé** : fiche,
+  flashcards, QCM, vrai/faux, exercice corrigé), matière personnelle, ou **import d'un cours**.
+- **Import de cours** sur l'appareil : PDF texte (pdf.js), Word (.docx), PowerPoint (.pptx), OpenDocument (.odt),
+  texte/Markdown ou texte collé. Découpage en chapitres et notions d'après les titres, puis fiches, flashcards,
+  QCM et exercices **générés par des règles** (définitions, mots-clés TF-IDF, phrases à trous) — pas par une IA.
+  Aperçu modifiable avant création.
+- **Fiches** (essentiel, à retenir, exemple, piège à éviter) dans chaque notion et dans la séance.
+- **Flashcards** à retournement 3D, répétition espacée par carte, cartes du jour sur l'accueil, cartes
+  personnelles (ajout, modification, masquage).
+- **Quiz** corrigés et expliqués ; la séance du jour note désormais la notion **par un mini-quiz** (score →
+  note SM-2), l'auto-évaluation ne reste que pour les matières personnelles sans contenu.
+- **Examens blancs** chronométrés (10/20/30 questions, toutes notions ou notions étudiées), note sur 20,
+  bilan par notion et corrections complètes.
+- **Exercices corrigés** pas à pas.
+- **Vidéos animées** : scène dessinée (tableau, décor) avec deux personnages originaux, Nora et Sami, animés
+  en direct (respiration, clignements, bouche, gestes), dialogue construit depuis la fiche, sous-titres,
+  voix de synthèse de l'appareil, navigation par plan.
+- Séance du jour, détail programme/notion, progrès, profil, thème clair/sombre, haptique, accessibilité.
 
 ## Identité
 
@@ -35,7 +43,7 @@ suivant, la connaissance acquise. Nom en Instrument Serif, interface en Geist, p
 
 ```bash
 npm install
-npm test               # 18 tests du moteur pédagogique
+npm test               # 37 tests (moteur, contenu du catalogue, import et génération)
 npm run typecheck
 npx expo start         # QR code à scanner avec l'app Expo Go sur iPhone (même réseau Wi-Fi)
 ```

@@ -1,34 +1,47 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 
-import { Button, IconButton } from '@/components/Button';
+import { Button } from '@/components/Button';
+import { FicheView } from '@/components/content/FicheView';
+import { FinishBadge, FlowHeader } from '@/components/content/FlowHeader';
+import { QuestionView } from '@/components/content/QuestionView';
+import { formatInterval, RatingBar, RATINGS } from '@/components/content/RatingBar';
 import { Icon } from '@/components/Icon';
 import { goBack } from '@/components/navigation';
-import { haptic, Pressable } from '@/components/Pressable';
+import { haptic } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Surfaces';
 import { Text } from '@/components/Text';
+import { scoreToRating, sessionQuestions, type PreparedQuestion } from '@/domain/content/quizEngine';
+import { hashString, seededRng } from '@/domain/content/random';
+import { EMPTY_CONTENT, type NotionContent } from '@/domain/content/types';
 import { today } from '@/domain/dates';
 import { buildDailyPlan, studyMinutes, type PlanItem } from '@/domain/engine/recommender';
 import { previewIntervals, RATING_LABEL } from '@/domain/engine/spacedRepetition';
 import { streak } from '@/domain/engine/stats';
 import type { Rating } from '@/domain/types';
-import { getNotion, getProfile, getProgram, listAllNotions, listPrograms, recordReview, reviewDays } from '@/db/repository';
+import {
+  getNotion,
+  getNotionContent,
+  getProfile,
+  getProgram,
+  listAllNotions,
+  listPrograms,
+  recordReview,
+  reviewDays,
+  syncCards,
+} from '@/db/repository';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 type QueueItem = PlanItem & { retry?: boolean };
-type Phase = 'prompt' | 'rate';
+/** prompt : étude ou rappel · quiz : questions corrigées · rate : auto-évaluation (notions sans quiz). */
+type Phase = 'prompt' | 'quiz' | 'rate';
 
-const RATINGS: Rating[] = ['again', 'hard', 'good', 'easy'];
-
-function formatInterval(days: number) {
-  if (days < 30) return `${days} j`;
-  return `${Math.round(days / 30)} mois`;
-}
+const QUIZ_SIZE = 3;
 
 function formatClock(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -41,7 +54,11 @@ export default function Session() {
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prompt');
-  const [results, setResults] = useState<Rating[]>([]);
+  const [content, setContent] = useState<NotionContent | null>(null);
+  const [qIndex, setQIndex] = useState(0);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<boolean[]>([]);
+  const [results, setResults] = useState<{ rating: Rating; objective: boolean }[]>([]);
   const [saving, setSaving] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [finalStreak, setFinalStreak] = useState<number | null>(null);
@@ -70,8 +87,27 @@ export default function Session() {
       const [profile, programs, notions] = await Promise.all([getProfile(db), listPrograms(db), listAllNotions(db)]);
       const groups = programs.map((program) => ({ program, notions: notions.filter((n) => n.programId === program.id) }));
       setQueue(buildDailyPlan(groups, day, profile?.dailyMinutes ?? 30).items);
-    })();
+    })().catch(() => setQueue([]));
   }, [db, notionParam]);
+
+  const item = queue && index < queue.length ? queue[index] : null;
+
+  // Contenu de la notion en cours (fiche, questions) ; ses cartes deviennent disponibles.
+  useEffect(() => {
+    if (!item) return;
+    let cancelled = false;
+    setContent(null);
+    (async () => {
+      const c = await getNotionContent(db, item.notion, item.program);
+      await syncCards(db, item.notion, c);
+      if (!cancelled) setContent(c);
+    })().catch(() => !cancelled && setContent(EMPTY_CONTENT));
+    return () => {
+      cancelled = true;
+    };
+    // L'identité de la notion suffit : l'état de mémorisation change après la note.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, item?.notion.id, index]);
 
   // Chronomètre de l'activité en cours (remis à zéro à chaque notion).
   useEffect(() => {
@@ -80,6 +116,11 @@ export default function Session() {
     const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt.current) / 1000)), 1000);
     return () => clearInterval(t);
   }, [index]);
+
+  const questions = useMemo<PreparedQuestion[]>(
+    () => (item && content ? sessionQuestions(content.quiz, item.notion.id, QUIZ_SIZE, seededRng(hashString(`${item.notion.id}-${index}-${today()}`))) : []),
+    [item, content, index],
+  );
 
   const done = queue !== null && index >= queue.length;
 
@@ -90,15 +131,7 @@ export default function Session() {
   if (queue === null) return <Screen>{null}</Screen>;
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.xs, maxWidth: 680, width: '100%', alignSelf: 'center' }}>
-      <IconButton icon="close" label="Fermer la séance" onPress={goBack} />
-      <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.line, overflow: 'hidden' }}>
-        <View style={{ width: `${queue.length ? (Math.min(index, queue.length) / queue.length) * 100 : 0}%`, height: 4, backgroundColor: colors.accent }} />
-      </View>
-      <Text variant="label" tone="muted" style={{ minWidth: 36, textAlign: 'right' }}>
-        {Math.min(index + 1, queue.length)}/{queue.length}
-      </Text>
-    </View>
+    <FlowHeader done={index} total={queue.length} closeLabel="Fermer la séance" />
   );
 
   if (queue.length === 0) {
@@ -113,19 +146,18 @@ export default function Session() {
     );
   }
 
-  if (done) {
-    const counts = RATINGS.map((r) => ({ r, n: results.filter((x) => x === r).length }));
-    const success = results.filter((r) => r === 'good' || r === 'easy').length;
+  if (done || !item) {
+    const success = results.filter((r) => r.rating === 'good' || r.rating === 'easy').length;
+    const objective = results.filter((r) => r.objective).length;
     return (
       <Screen header={header} footer={<Button testID="session-finish" label="Terminer" onPress={goBack} />}>
         <Animated.View entering={FadeInDown.duration(500)} style={{ marginTop: space.xxl, gap: space.lg }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="check" size={30} color={colors.accentInk} strokeWidth={2.4} />
-          </View>
+          <FinishBadge />
           <Text variant="title">Séance terminée</Text>
           <Text tone="soft">
-            {success} notion{success > 1 ? 's' : ''} sur {results.length} bien retenue{success > 1 ? 's' : ''}. Les prochaines révisions
-            sont planifiées automatiquement.
+            {success} notion{success > 1 ? 's' : ''} sur {results.length} bien retenue{success > 1 ? 's' : ''}
+            {objective ? `, dont ${objective} notée${objective > 1 ? 's' : ''} par quiz` : ''}. Les prochaines révisions sont planifiées
+            automatiquement.
           </Text>
           {finalStreak ? (
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -136,9 +168,9 @@ export default function Session() {
             </Card>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {counts.map(({ r, n }) => (
+            {RATINGS.map((r) => (
               <Card key={r} style={{ flexBasis: '47%', flexGrow: 1, padding: space.md, flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-                <Text variant="heading">{n}</Text>
+                <Text variant="heading">{results.filter((x) => x.rating === r).length}</Text>
                 <Text variant="label" tone="muted">
                   {RATING_LABEL[r]}
                 </Text>
@@ -150,77 +182,73 @@ export default function Session() {
     );
   }
 
-  const item = queue[index];
   const isStudy = item.kind === 'new' && !item.retry;
-  const intervals = previewIntervals(item.notion.state, today());
+  const hasQuiz = questions.length > 0;
+  const quizDone = answers.length === questions.length && hasQuiz;
+  const score = answers.filter(Boolean).length;
+  const quizRating = quizDone ? scoreToRating(score, questions.length) : null;
 
-  const rate = async (rating: Rating) => {
+  const record = async (rating: Rating, objective: boolean) => {
     if (saving) return;
     setSaving(true);
     try {
-      const state = await recordReview(db, item.notion, rating);
+      const state = await recordReview(db, item.notion, rating, objective ? 'quiz' : 'self');
       haptic(rating === 'again' ? 'light' : 'success');
-      setResults((r) => [...r, rating]);
+      setResults((r) => [...r, { rating, objective }]);
       setQueue((q) => {
         if (!q) return q;
         const updated = q.map((x, i) => (i === index ? { ...x, notion: { ...x.notion, state } } : x));
         // Une notion ratée revient une fois en fin de séance : on teste à nouveau la mémoire à court terme.
         if (rating === 'again' && !item.retry)
-          updated.push({ ...item, notion: { ...item.notion, state }, kind: 'review', retry: true, reason: 'Nouvelle tentative' });
+          updated.push({ ...item, notion: { ...item.notion, state }, kind: 'review', retry: true, reason: 'Ratée plus tôt dans cette séance' });
         return updated;
       });
       setPhase('prompt');
+      setQIndex(0);
+      setChosen(null);
+      setAnswers([]);
       setIndex((i) => i + 1);
     } finally {
       setSaving(false);
     }
   };
 
+  const validate = () => {
+    if (chosen === null) return;
+    const ok = questions[qIndex].options[chosen]?.correct === true;
+    haptic(ok ? 'success' : 'light');
+    setAnswers((a) => [...a, ok]);
+  };
+
+  /* ---------- Pied de page selon la phase ---------- */
+  let footer: React.ReactNode;
+  if (phase === 'prompt') {
+    footer = (
+      <Button
+        testID="session-reveal"
+        label={content === null ? 'Chargement…' : hasQuiz ? (isStudy ? 'J’ai terminé, vérifier' : 'Vérifier avec un quiz') : isStudy ? 'J’ai terminé' : 'Voir le résumé'}
+        disabled={content === null}
+        onPress={() => setPhase(hasQuiz ? 'quiz' : 'rate')}
+      />
+    );
+  } else if (phase === 'quiz') {
+    const revealed = answers.length > qIndex;
+    footer = quizDone && qIndex >= questions.length ? (
+      <Button testID="session-quiz-continue" label="Continuer" onPress={() => quizRating && record(quizRating, true)} loading={saving} />
+    ) : revealed ? (
+      <Button testID="quiz-next" label={qIndex === questions.length - 1 ? 'Voir le résultat' : 'Question suivante'} onPress={() => { setChosen(null); setQIndex((i) => i + 1); }} />
+    ) : (
+      <Button testID="quiz-validate" label="Valider" disabled={chosen === null} onPress={validate} />
+    );
+  } else {
+    footer = <RatingBar state={item.notion.state} onRate={(r) => record(r, false)} disabled={saving} prompt="Pouvez-vous l’expliquer sans vos notes ?" />;
+  }
+
+  // Après la dernière correction, qIndex dépasse la liste : on affiche le bilan du mini-quiz.
+  const showQuizResult = phase === 'quiz' && quizDone && qIndex >= questions.length;
+
   return (
-    <Screen
-      header={header}
-      footer={
-        phase === 'prompt' ? (
-          <Button testID="session-reveal" label={isStudy ? 'J’ai terminé' : 'Voir le résumé'} onPress={() => setPhase('rate')} />
-        ) : (
-          <View style={{ gap: space.sm }}>
-            <Text variant="label" tone="soft" style={{ textAlign: 'center' }}>
-              Pouvez-vous l’expliquer sans vos notes ?
-            </Text>
-            <View style={{ flexDirection: 'row', gap: space.xs }}>
-              {RATINGS.map((r) => (
-                <Pressable
-                  key={r}
-                  testID={`rate-${r}`}
-                  onPress={() => rate(r)}
-                  disabled={saving}
-                  hapticKind={null}
-                  accessibilityLabel={`${RATING_LABEL[r]}, prochaine révision dans ${formatInterval(intervals[r])}`}
-                  style={{
-                    flex: 1,
-                    minHeight: 62,
-                    borderRadius: radius.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 2,
-                    backgroundColor: r === 'good' ? colors.ink : colors.surface,
-                    borderWidth: r === 'good' ? 0 : 1,
-                    borderColor: r === 'again' ? colors.accent : colors.line,
-                  }}
-                >
-                  <Text variant="label" style={{ color: r === 'good' ? colors.bg : r === 'again' ? colors.accent : colors.ink }}>
-                    {RATING_LABEL[r]}
-                  </Text>
-                  <Text variant="small" style={{ fontSize: 12, color: r === 'good' ? colors.bg : colors.muted, opacity: r === 'good' ? 0.7 : 1 }}>
-                    {formatInterval(intervals[r])}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )
-      }
-    >
+    <Screen header={header} footer={footer}>
       <Animated.View key={`${index}`} entering={FadeInRight.duration(320)} exiting={FadeOutLeft.duration(160)} style={{ marginTop: space.xl, gap: space.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="overline" tone="accent">
@@ -234,54 +262,100 @@ export default function Session() {
           </View>
         </View>
         <View style={{ gap: space.xs }}>
-          <Text variant="small" tone="muted">
-            {item.program.title}
-          </Text>
-          <Text variant="title" accessibilityRole="header">
+          {phase === 'quiz' ? null : (
+            <Text variant="small" tone="muted">
+              {item.program.title}
+            </Text>
+          )}
+          <Text variant={phase === 'quiz' ? 'heading' : 'title'} accessibilityRole="header">
             {item.notion.title}
           </Text>
-          <Text variant="small" tone="muted">
-            {item.reason}
-          </Text>
+          {phase === 'quiz' ? null : (
+            <Text variant="small" tone="muted">
+              {item.reason}
+            </Text>
+          )}
         </View>
 
         {phase === 'prompt' ? (
-          <Card style={{ gap: space.md }}>
-            {isStudy ? (
-              <>
-                <Text variant="subheading">Étudiez cette notion</Text>
-                <Text tone="soft">
-                  Prenez votre cours ou votre manuel et travaillez ce point pendant environ {item.minutes} minutes.
-                  {item.notion.state.selfLevel === 'known' ? ' Vous la connaissez déjà : relisez-la rapidement et vérifiez qu’elle est solide.' : ''}
+          isStudy && content?.fiche ? (
+            <View style={{ gap: space.md }}>
+              <FicheView fiche={content.fiche} />
+              <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+                <Button label="Voir la vidéo" icon="film" variant="secondary" compact onPress={() => router.push(`/video?notion=${item.notion.id}`)} />
+                {content.exercises.length ? (
+                  <Button label="Exercice" icon="pen" variant="ghost" compact onPress={() => router.push(`/exercise?notion=${item.notion.id}`)} />
+                ) : null}
+              </View>
+            </View>
+          ) : (
+            <Card style={{ gap: space.md }}>
+              {isStudy ? (
+                <>
+                  <Text variant="subheading">Étudiez cette notion</Text>
+                  <Text tone="soft">
+                    Prenez votre cours ou votre manuel et travaillez ce point pendant environ {item.minutes} minutes.
+                    {item.notion.state.selfLevel === 'known' ? ' Vous la connaissez déjà : relisez-la rapidement et vérifiez qu’elle est solide.' : ''}
+                  </Text>
+                  {item.notion.summary ? (
+                    <View style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md }}>
+                      <Text variant="overline" tone="muted">
+                        Objectif
+                      </Text>
+                      <Text style={{ marginTop: 4 }}>{item.notion.summary}</Text>
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Text variant="subheading">Rappel actif</Text>
+                  <Text tone="soft">
+                    Sans regarder vos notes, expliquez cette notion à voix haute ou par écrit : la définition, la méthode, un exemple. C’est
+                    cet effort de mémoire qui fait retenir.
+                    {hasQuiz ? ' Un court quiz vérifiera ensuite ce que vous avez retenu.' : ''}
+                  </Text>
+                </>
+              )}
+            </Card>
+          )
+        ) : phase === 'quiz' ? (
+          showQuizResult && quizRating ? (
+            <Animated.View entering={FadeIn.duration(300)}>
+              <Card style={{ gap: space.sm }} testID="session-quiz-result">
+                <Text variant="overline" tone="muted">
+                  Résultat du quiz
                 </Text>
-                {item.notion.summary ? (
-                  <View style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md }}>
+                <Text variant="heading">
+                  {score}/{questions.length} · {RATING_LABEL[quizRating]}
+                </Text>
+                <Text variant="small" tone="soft">
+                  Note calculée à partir de vos réponses. Prochaine révision dans {formatInterval(previewIntervals(item.notion.state, today())[quizRating])}.
+                </Text>
+                {content?.fiche && quizRating !== 'easy' ? (
+                  <View style={{ marginTop: space.xs, borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: space.md, gap: 4 }}>
                     <Text variant="overline" tone="muted">
-                      Objectif
+                      À relire
                     </Text>
-                    <Text style={{ marginTop: 4 }}>{item.notion.summary}</Text>
+                    <Text>{content.fiche.definition}</Text>
                   </View>
                 ) : null}
-              </>
-            ) : (
-              <>
-                <Text variant="subheading">Rappel actif</Text>
-                <Text tone="soft">
-                  Sans regarder vos notes, expliquez cette notion à voix haute ou par écrit : la définition, la méthode, un
-                  exemple. C’est cet effort de mémoire qui fait retenir.
-                </Text>
-              </>
-            )}
-          </Card>
+              </Card>
+            </Animated.View>
+          ) : questions[qIndex] ? (
+            <Animated.View key={`q${qIndex}`} entering={FadeInRight.duration(260)} style={{ gap: space.sm }}>
+              <Text variant="overline" tone="muted">
+                Quiz · question {qIndex + 1} sur {questions.length}
+              </Text>
+              <QuestionView question={questions[qIndex]} chosen={chosen} onChoose={setChosen} reveal={answers.length > qIndex} />
+            </Animated.View>
+          ) : null
         ) : (
           <Animated.View entering={FadeIn.duration(300)}>
             <Card style={{ gap: space.sm }}>
               <Text variant="overline" tone="muted">
                 {item.notion.summary ? 'À retenir' : 'Auto-évaluation'}
               </Text>
-              <Text style={{ fontSize: 17, lineHeight: 26 }}>
-                {item.notion.summary || 'Comparez avec votre cours : qu’avez-vous oublié ou confondu ?'}
-              </Text>
+              <Text style={{ fontSize: 17, lineHeight: 26 }}>{item.notion.summary || 'Comparez avec votre cours : qu’avez-vous oublié ou confondu ?'}</Text>
             </Card>
           </Animated.View>
         )}

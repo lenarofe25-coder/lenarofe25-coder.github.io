@@ -18,6 +18,20 @@ const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', (e) => errors.push(String(e)));
 
+const PASTED_COURSE = `Chapitre 1 : La cellule
+
+La cellule est l'unité de base de tout être vivant. Elle est délimitée par une membrane plasmique qui contrôle les échanges avec le milieu extérieur.
+
+On appelle organites les structures spécialisées présentes dans le cytoplasme. Les mitochondries sont les organites qui produisent l'énergie de la cellule grâce à la respiration cellulaire.
+
+Le noyau contient l'ADN, qui porte l'information génétique. Par exemple, chez l'humain, chaque cellule contient 46 chromosomes.
+
+Chapitre 2 : La division cellulaire
+
+La mitose est le mécanisme de division qui produit deux cellules filles identiques à la cellule mère. Elle comprend quatre phases : la prophase, la métaphase, l'anaphase et la télophase.
+
+La méiose est une division qui produit quatre cellules à n chromosomes. Attention à ne pas confondre la mitose et la méiose : seule la méiose produit des gamètes.`;
+
 let n = 0;
 const shot = async (name) => {
   await page.waitForTimeout(900); // laisser finir les animations d'entrée
@@ -32,6 +46,27 @@ const step = async (label, fn) => {
     console.log('✗', label, '\n ', String(e).split('\n')[0]);
     await page.screenshot({ path: `${out}/ERREUR-${label.replace(/\W+/g, '-')}.png` });
     throw e;
+  }
+};
+
+// Une notion de la séance : mini-quiz si la notion a du contenu, sinon auto-évaluation.
+const answerSessionItem = async (selfRating = 'good', shotName) => {
+  await tid('session-reveal').click();
+  await tid('quiz-option-0').or(tid(`rate-${selfRating}`)).first().waitFor();
+  if (await tid('quiz-option-0').isVisible()) {
+    for (let i = 0; i < 6; i++) {
+      await tid('quiz-option-0').click();
+      await tid('quiz-validate').click();
+      if (shotName && i === 0) await shot(shotName);
+      await tid('quiz-next').click();
+      await tid('session-quiz-continue').or(tid('quiz-option-0')).first().waitFor();
+      if (await tid('session-quiz-continue').isVisible()) break;
+    }
+    if (shotName) await shot(`${shotName}-resultat`);
+    await tid('session-quiz-continue').click();
+  } else {
+    if (shotName) await shot(shotName);
+    await tid(`rate-${selfRating}`).click();
   }
 };
 
@@ -92,10 +127,14 @@ try {
 
   await step('séance sur une notion', async () => {
     await tid('program-continue').click();
-    await tid('session-reveal').click();
-    await shot('seance-notation');
-    await tid('rate-good').click();
-    await tid('session-finish').waitFor();
+    await tid('session-reveal').waitFor();
+    await shot('seance-fiche');
+    await answerSessionItem('good', 'seance-quiz');
+    for (let i = 0; i < 4; i++) {
+      await tid('session-finish').or(tid('session-reveal')).first().waitFor();
+      if (await tid('session-finish').isVisible()) break;
+      await answerSessionItem('good');
+    }
     await shot('seance-terminee');
     await tid('session-finish').click();
     await tid('program-continue').waitFor(); // retour effectif sur le programme
@@ -120,13 +159,11 @@ try {
     await tid('home-start-session').waitFor({ timeout: 15000 });
     await shot('accueil');
     await tid('home-start-session').click();
-    await tid('session-reveal').click();
-    await tid('rate-again').click(); // la notion ratée doit revenir en fin de séance
-    for (let i = 0; i < 12; i++) {
+    await answerSessionItem('again');
+    for (let i = 0; i < 16; i++) {
       await tid('session-finish').or(tid('session-reveal')).first().waitFor();
       if (await tid('session-finish').isVisible()) break;
-      await tid('session-reveal').click();
-      await tid('rate-good').click();
+      await answerSessionItem('good');
     }
     await shot('seance-du-jour-terminee');
     await tid('session-finish').waitFor();
@@ -152,6 +189,117 @@ try {
     await tid('notion-row-1').click();
     await tid('notion-review').waitFor();
     await shot('notion');
+    await page.mouse.wheel(0, 900);
+    await shot('notion-fiche');
+  });
+
+  await step('flashcards d’une notion', async () => {
+    await tid('tool-cards').click();
+    await tid('card-flip').click();
+    await shot('flashcard-verso');
+    for (let i = 0; i < 20; i++) {
+      await tid('cards-finish').or(tid('card-flip')).or(tid('card-rate-good')).first().waitFor();
+      if (await tid('cards-finish').isVisible()) break;
+      if (await tid('card-flip').isVisible()) await tid('card-flip').click();
+      await tid('card-rate-good').waitFor();
+      await tid('card-rate-good').click();
+      await tid('card-rate-good').waitFor({ state: 'detached' });
+    }
+    await shot('flashcards-fin');
+    await tid('cards-finish').click();
+    await tid('notion-review').waitFor();
+  });
+
+  await step('quiz d’une notion', async () => {
+    await tid('tool-quiz').click();
+    for (let i = 0; i < 12; i++) {
+      await tid('quiz-option-1').click();
+      await tid('quiz-validate').click();
+      if (i === 0) await shot('quiz-correction');
+      await tid('quiz-next').click();
+      await tid('quiz-finish').or(tid('quiz-option-1')).first().waitFor();
+      if (await tid('quiz-finish').isVisible()) break;
+    }
+    await tid('quiz-score').waitFor();
+    await shot('quiz-resultat');
+    await tid('quiz-finish').click();
+    await tid('notion-review').waitFor();
+  });
+
+  await step('exercice corrigé', async () => {
+    await tid('tool-exercise').click();
+    await tid('exercise-step').click();
+    await shot('exercice');
+    for (let i = 0; i < 8 && (await tid('exercise-step').isVisible()); i++) await tid('exercise-step').click();
+    await tid('exercise-rate-good').click();
+    await tid('exercise-finish').click();
+    await tid('notion-review').waitFor();
+  });
+
+  await step('vidéo animée', async () => {
+    await tid('tool-video').click();
+    await tid('video-stage').waitFor();
+    await shot('video-debut');
+    await tid('video-play').click(); // pause
+    await page.getByLabel('Plan suivant').click();
+    await page.getByLabel('Plan suivant').click();
+    await page.getByLabel('Plan suivant').click();
+    await shot('video-plan');
+    await page.getByLabel('Masquer les sous-titres').click();
+    await page.getByLabel('Afficher les sous-titres').waitFor();
+    await page.goBack();
+  });
+
+  await step('examen blanc', async () => {
+    await page.goto(`${url}/programs`);
+    await page.getByText('Réseaux informatiques').first().click();
+    await tid('program-exam').click();
+    await tid('exam-scope-all').click();
+    await tid('exam-count-10').click();
+    await shot('examen-reglages');
+    await tid('exam-start').click();
+    for (let i = 0; i < 10; i++) {
+      await tid('quiz-option-0').click();
+      if (i === 0) await shot('examen-question');
+      if (i < 9) await tid('exam-next').click();
+    }
+    await tid('exam-submit').click();
+    await tid('exam-grade').waitFor();
+    await shot('examen-note');
+    await page.mouse.wheel(0, 1200);
+    await shot('examen-corrections');
+    await tid('exam-finish').click();
+    await tid('program-exam').waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="program-exam"]')].some((e) => /Dernier\s*:\s*\d/.test(e.textContent ?? '')));
+  });
+
+  await step('import de cours collé', async () => {
+    await page.goto(`${url}/import`);
+    await tid('import-source-paste').click();
+    await tid('import-paste').fill(PASTED_COURSE);
+    await tid('import-paste-continue').click();
+    await tid('import-create').waitFor({ timeout: 20000 });
+    await shot('import-apercu');
+    await tid('import-title').fill('Biologie · la cellule');
+    await tid('import-create').click();
+    await page.getByText('Programme créé.', { exact: false }).waitFor({ timeout: 15000 });
+    await shot('import-programme');
+    await tid('notion-row-0').click();
+    await tid('notion-review').waitFor();
+    await page.mouse.wheel(0, 900);
+    await shot('import-notion-fiche');
+  });
+
+  await step('import d’un PDF', async () => {
+    await page.goto(`${url}/programs`);
+    await tid('programs-import').click();
+    const chooser = page.waitForEvent('filechooser');
+    await tid('import-source-file').click();
+    await (await chooser).setFiles(new URL('./cours-ondes.pdf', import.meta.url).pathname);
+    await tid('import-create').or(tid('import-error')).first().waitFor({ timeout: 60000 });
+    await shot('import-pdf-apercu');
+    if (await tid('import-error').isVisible()) throw new Error(await tid('import-error').innerText());
+    await page.getByText('Ondes mécaniques').first().waitFor();
   });
 
   await step('persistance après rechargement', async () => {

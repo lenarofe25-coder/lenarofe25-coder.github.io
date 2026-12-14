@@ -13,7 +13,7 @@ import { Text } from '@/components/Text';
 import { DIFFICULTIES, GOALS, stageTitle } from '@/domain/catalog/meta';
 import { eraseAllData, getProfile } from '@/db/repository';
 import { useFocusData } from '@/db/useData';
-import { PREMIUM_FEATURES } from '@/features/entitlements';
+import { FREE_FEATURES, PREMIUM_FEATURES } from '@/features/entitlements';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 
@@ -69,7 +69,7 @@ export default function ProfileScreen() {
             </Text>
           </View>
           <Text tone="soft">
-            Programmes, répétition espacée, séances du jour et statistiques essentielles, sans publicité ni compte.
+            {FREE_FEATURES}
           </Text>
         </Card>
         <Card style={{ marginTop: space.sm, gap: space.md, backgroundColor: colors.ink, borderColor: colors.ink }}>

@@ -34,7 +34,10 @@ export default function Programs() {
         <Text variant="title" accessibilityRole="header">
           Programmes
         </Text>
-        <Button testID="programs-new" compact icon="plus" label="Nouveau" onPress={() => router.push('/program/new')} />
+        <View style={{ flexDirection: 'row', gap: space.xs }}>
+          <Button testID="programs-import" compact variant="secondary" icon="upload" label="Importer" onPress={() => router.push('/import')} />
+          <Button testID="programs-new" compact icon="plus" label="Nouveau" onPress={() => router.push('/program/new')} />
+        </View>
       </View>
       <Text variant="small" tone="muted" style={{ marginTop: space.xs }}>
         {active.length} actif{active.length > 1 ? 's' : ''} sur {FREE_LIMITS.activePrograms} dans l’offre gratuite
@@ -44,7 +47,7 @@ export default function Programs() {
         {active.length === 0 ? (
           <Card style={{ gap: space.sm }}>
             <Text variant="subheading">Aucun programme actif</Text>
-            <Text tone="soft">Créez un programme à partir d’une matière du catalogue ou de vos propres chapitres.</Text>
+            <Text tone="soft">Créez un programme à partir d’une matière du catalogue ou de vos propres chapitres, ou importez votre cours.</Text>
           </Card>
         ) : (
           active.map((d, i) => <ProgramCard key={d.program.id} {...d} index={i} />)

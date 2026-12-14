@@ -76,7 +76,11 @@ export type Program = {
   daysPerWeek: number;
   createdAt: string;
   archived: boolean;
+  /** Origine du contenu : catalogue Memya, matière saisie à la main ou cours importé. */
+  source: ProgramSource;
 };
+
+export type ProgramSource = 'catalog' | 'custom' | 'import';
 
 export type ReviewLogEntry = {
   programNotionId: number;

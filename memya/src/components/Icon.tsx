@@ -21,7 +21,22 @@ export type IconName =
   | 'route'
   | 'archive'
   | 'trash'
-  | 'spark';
+  | 'spark'
+  | 'cards'
+  | 'quiz'
+  | 'pen'
+  | 'film'
+  | 'doc'
+  | 'upload'
+  | 'pause'
+  | 'prev'
+  | 'next'
+  | 'volume'
+  | 'mute'
+  | 'subtitles'
+  | 'edit'
+  | 'timer'
+  | 'clipboard';
 
 export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
   const p = { stroke: color, strokeWidth, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -116,6 +131,72 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: Icon
             return <Path {...p} d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.1a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7" />;
           case 'spark':
             return <Path {...p} d="M12 3.5c.5 4.3 2.2 6 6.5 6.5-4.3.5-6 2.2-6.5 6.5-.5-4.3-2.2-6-6.5-6.5 4.3-.5 6-2.2 6.5-6.5zM18.5 16c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z" />;
+          case 'cards':
+            return (
+              <>
+                <Rect {...p} x="7.5" y="3.5" width="12" height="15" rx="2" />
+                <Path {...p} d="M5 6.5a2 2 0 0 0-1.5 2V19a2 2 0 0 0 2 2h8.5a2 2 0 0 0 2-1.5" />
+              </>
+            );
+          case 'quiz':
+            return (
+              <>
+                <Circle {...p} cx="12" cy="12" r="8.5" />
+                <Path {...p} d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4" />
+                <Circle cx="12" cy="16.6" r="1" fill={color} />
+              </>
+            );
+          case 'pen':
+            return <Path {...p} d="M15.5 5.5 18.5 8.5M4 20l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.2 19 4 20z" />;
+          case 'film':
+            return (
+              <>
+                <Rect {...p} x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+                <Path {...p} d="m10.5 9.5 4 2.5-4 2.5z" />
+              </>
+            );
+          case 'doc':
+            return (
+              <>
+                <Path {...p} d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z" />
+                <Path {...p} d="M13.5 3.5v5h5M9 13h6M9 16.5h4" />
+              </>
+            );
+          case 'upload':
+            return <Path {...p} d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M5 14.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5" />;
+          case 'pause':
+            return <Path {...p} d="M9 6v12M15 6v12" strokeWidth={strokeWidth + 0.6} />;
+          case 'prev':
+            return <Path {...p} d="M6.5 6v12M18 6.5 10 12l8 5.5z" />;
+          case 'next':
+            return <Path {...p} d="M17.5 6v12M6 6.5l8 5.5-8 5.5z" />;
+          case 'volume':
+            return <Path {...p} d="M4.5 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />;
+          case 'mute':
+            return <Path {...p} d="M4.5 9.5v5h3.5l4.5 4v-13l-4.5 4zM16 9.5l5 5M21 9.5l-5 5" />;
+          case 'subtitles':
+            return (
+              <>
+                <Rect {...p} x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+                <Path {...p} d="M7 14.5h4M13.5 14.5H17M7 11h7" />
+              </>
+            );
+          case 'edit':
+            return <Path {...p} d="M4 20h4.5L19 9.5a2.1 2.1 0 0 0-3-3L5.5 17V20M13.5 9l1.5 1.5" />;
+          case 'timer':
+            return (
+              <>
+                <Circle {...p} cx="12" cy="13.5" r="7" />
+                <Path {...p} d="M12 10v3.5l2 1.5M10 3.5h4" />
+              </>
+            );
+          case 'clipboard':
+            return (
+              <>
+                <Rect {...p} x="5.5" y="5" width="13" height="15.5" rx="2" />
+                <Path {...p} d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h6M9 18h3.5" />
+              </>
+            );
         }
       })()}
     </Svg>

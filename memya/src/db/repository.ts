@@ -4,7 +4,9 @@ import { Platform } from 'react-native';
 import { today } from '@/domain/dates';
 import type { BuildResult } from '@/domain/engine/programBuilder';
 import { review } from '@/domain/engine/spacedRepetition';
-import type { Profile, Program, ProgramNotion, Rating, ReviewState, SelfLevel } from '@/domain/types';
+import { catalogContent } from '@/domain/catalog/content';
+import { EMPTY_CONTENT, type NotionContent } from '@/domain/content/types';
+import type { Profile, Program, ProgramNotion, ProgramSource, Rating, ReviewState, SelfLevel } from '@/domain/types';
 
 /**
  * Transaction : exclusive sur iOS/Android (aucune autre requête ne s'intercale),
@@ -79,6 +81,7 @@ type ProgramRow = {
   days_per_week: number;
   created_at: string;
   archived: number;
+  source: ProgramSource;
 };
 
 const toProgram = (r: ProgramRow): Program => ({
@@ -91,6 +94,7 @@ const toProgram = (r: ProgramRow): Program => ({
   daysPerWeek: r.days_per_week,
   createdAt: r.created_at,
   archived: r.archived === 1,
+  source: r.source ?? (r.subject_key ? 'catalog' : 'custom'),
 });
 
 type NotionRow = {
@@ -183,6 +187,10 @@ export type NewProgram = {
   examDate: string | null;
   dailyMinutes: number;
   daysPerWeek: number;
+  source?: ProgramSource;
+  /** Contenu propre à chaque notion (cours importé), indexé par clé de notion. */
+  contents?: Record<string, NotionContent>;
+  document?: { fileName: string; kind: string; charCount: number };
 };
 
 /** Enregistre un programme et ses notions planifiées en une seule transaction. */
@@ -190,8 +198,8 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
   let programId = 0;
   await transaction(db, async (txn) => {
     const res = await txn.runAsync(
-      `INSERT INTO program (title, subject_key, level_label, exam_date, daily_minutes, days_per_week, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO program (title, subject_key, level_label, exam_date, daily_minutes, days_per_week, created_at, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       input.title.trim(),
       input.subjectKey,
       input.levelLabel,
@@ -199,13 +207,24 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
       input.dailyMinutes,
       input.daysPerWeek,
       new Date().toISOString(),
+      input.source ?? (input.subjectKey ? 'catalog' : 'custom'),
     );
     programId = res.lastInsertRowId;
+    if (input.document) {
+      await txn.runAsync(
+        'INSERT INTO document (program_id, file_name, kind, char_count, created_at) VALUES (?, ?, ?, ?, ?)',
+        programId,
+        input.document.fileName,
+        input.document.kind,
+        input.document.charCount,
+        new Date().toISOString(),
+      );
+    }
     for (const item of plan.items) {
       const n = item.notion;
       await txn.runAsync(
-        `INSERT INTO program_notion (program_id, notion_key, title, summary, difficulty, minutes, prereqs, position, planned_date, self_level, ease)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO program_notion (program_id, notion_key, title, summary, difficulty, minutes, prereqs, position, planned_date, self_level, ease, content)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         programId,
         n.key,
         n.title,
@@ -217,6 +236,7 @@ export async function createProgram(db: SQLiteDatabase, input: NewProgram, plan:
         item.plannedDate,
         item.selfLevel,
         item.selfLevel === 'known' ? 2.6 : item.selfLevel === 'fragile' ? 2.3 : 2.5,
+        input.contents?.[n.key] ? JSON.stringify(input.contents[n.key]) : null,
       );
     }
   });
@@ -240,6 +260,9 @@ export async function updatePlannedDates(db: SQLiteDatabase, dates: { id: number
 
 /* ---------- Révisions ---------- */
 
+/** Origine d'une note : auto-évaluation, quiz de séance, quiz dédié, examen blanc ou exercice. */
+export type ReviewKind = 'self' | 'quiz' | 'exam' | 'exercise';
+
 async function writeState(db: SQLiteDatabase, id: number, s: ReviewState) {
   await db.runAsync(
     `UPDATE program_notion SET reps = ?, lapses = ?, fail_streak = ?, ease = ?, interval_days = ?, due_date = ?, last_reviewed_at = ?
@@ -260,7 +283,7 @@ export async function recordReview(
   db: SQLiteDatabase,
   notion: ProgramNotion,
   rating: Rating,
-  kind: 'self' | 'quiz' | 'flashcard' = 'self',
+  kind: ReviewKind = 'self',
 ): Promise<ReviewState> {
   const now = new Date();
   const day = today(now);
@@ -279,10 +302,14 @@ export async function recordReview(
   return next;
 }
 
+/** Jours d'activité (une entrée par révision de notion ou de carte) : alimente la série et le graphique. */
 export async function reviewDays(db: SQLiteDatabase, sinceDay?: string): Promise<string[]> {
-  const rows = sinceDay
-    ? await db.getAllAsync<{ day: string }>('SELECT day FROM review_log WHERE day >= ? ORDER BY day', sinceDay)
-    : await db.getAllAsync<{ day: string }>('SELECT day FROM review_log ORDER BY day');
+  const since = sinceDay ?? '0000-00-00';
+  const rows = await db.getAllAsync<{ day: string }>(
+    'SELECT day FROM review_log WHERE day >= ? UNION ALL SELECT day FROM card_log WHERE day >= ? ORDER BY day',
+    since,
+    since,
+  );
   return rows.map((r) => r.day);
 }
 
@@ -294,8 +321,8 @@ export async function ratingCounts(db: SQLiteDatabase): Promise<Record<Rating, n
 }
 
 export async function notionHistory(db: SQLiteDatabase, notionId: number) {
-  return db.getAllAsync<{ rating: Rating; day: string }>(
-    'SELECT rating, day FROM review_log WHERE program_notion_id = ? ORDER BY created_at DESC LIMIT 20',
+  return db.getAllAsync<{ rating: Rating; day: string; kind: ReviewKind }>(
+    'SELECT rating, day, kind FROM review_log WHERE program_notion_id = ? ORDER BY created_at DESC LIMIT 20',
     notionId,
   );
 }
@@ -317,6 +344,283 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
 
 export async function eraseAllData(db: SQLiteDatabase): Promise<void> {
   await transaction(db, async (txn) => {
-    await txn.execAsync('DELETE FROM review_log; DELETE FROM program_notion; DELETE FROM program; DELETE FROM setting; DELETE FROM profile;');
+    await txn.execAsync(
+      'DELETE FROM card_log; DELETE FROM card; DELETE FROM assessment; DELETE FROM document; DELETE FROM review_log; DELETE FROM program_notion; DELETE FROM program; DELETE FROM setting; DELETE FROM profile;',
+    );
   });
+}
+
+/* ---------- Contenu pédagogique ---------- */
+
+/**
+ * Contenu d'une notion : celui stocké avec la notion (cours importé) en priorité,
+ * sinon celui du catalogue pour les programmes du catalogue, sinon vide.
+ */
+export async function getNotionContent(db: SQLiteDatabase, notion: ProgramNotion, program: Program): Promise<NotionContent> {
+  const r = await db.getFirstAsync<{ content: string | null }>('SELECT content FROM program_notion WHERE id = ?', notion.id);
+  if (r?.content) {
+    try {
+      return JSON.parse(r.content) as NotionContent;
+    } catch {
+      // Contenu illisible : on retombe sur le catalogue plutôt que de bloquer l'écran.
+    }
+  }
+  if (program.subjectKey) return catalogContent(program.subjectKey, notion.key) ?? EMPTY_CONTENT;
+  return EMPTY_CONTENT;
+}
+
+/* ---------- Cartes mémoire ---------- */
+
+export type CardOrigin = 'catalog' | 'import' | 'user';
+
+export type Card = {
+  id: number;
+  notionId: number;
+  key: string;
+  origin: CardOrigin;
+  front: string;
+  back: string;
+  state: ReviewState;
+};
+
+type CardRow = {
+  id: number;
+  program_notion_id: number;
+  card_key: string;
+  origin: CardOrigin;
+  front: string;
+  back: string;
+  reps: number;
+  lapses: number;
+  fail_streak: number;
+  ease: number;
+  interval_days: number;
+  due_date: string | null;
+  last_reviewed_at: string | null;
+};
+
+const toCard = (r: CardRow): Card => ({
+  id: r.id,
+  notionId: r.program_notion_id,
+  key: r.card_key,
+  origin: r.origin,
+  front: r.front,
+  back: r.back,
+  state: {
+    reps: r.reps,
+    lapses: r.lapses,
+    failStreak: r.fail_streak,
+    ease: r.ease,
+    intervalDays: r.interval_days,
+    dueDate: r.due_date,
+    lastReviewedAt: r.last_reviewed_at,
+    selfLevel: 'unknown',
+  },
+});
+
+/**
+ * Crée les cartes issues du contenu (catalogue ou import) qui n'existent pas encore pour cette notion,
+ * et met à jour leur texte si le contenu a évolué. L'historique de mémorisation est conservé.
+ */
+export async function syncCards(db: SQLiteDatabase, notion: ProgramNotion, content: NotionContent): Promise<Card[]> {
+  const origin: CardOrigin = content.source === 'import' ? 'import' : 'catalog';
+  const prefix = origin === 'import' ? 'imp' : 'cat';
+  if (content.cards.length) {
+    await transaction(db, async (txn) => {
+      const now = new Date().toISOString();
+      for (let i = 0; i < content.cards.length; i += 1) {
+        const c = content.cards[i];
+        await txn.runAsync(
+          `INSERT INTO card (program_notion_id, card_key, origin, front, back, created_at) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(program_notion_id, card_key) DO UPDATE SET front = excluded.front, back = excluded.back`,
+          notion.id,
+          `${prefix}:${i}`,
+          origin,
+          c.front,
+          c.back,
+          now,
+        );
+      }
+    });
+  }
+  return listCards(db, notion.id);
+}
+
+export async function listCards(db: SQLiteDatabase, notionId: number): Promise<Card[]> {
+  const rows = await db.getAllAsync<CardRow>(
+    'SELECT * FROM card WHERE program_notion_id = ? AND suspended = 0 ORDER BY origin = \'user\', id',
+    notionId,
+  );
+  return rows.map(toCard);
+}
+
+/**
+ * Cartes du jour : celles dont la révision est due, puis les cartes jamais vues des notions
+ * déjà étudiées (une notion ouvre ses cartes une fois qu'on l'a travaillée).
+ */
+const STUDY_CARDS_WHERE = `p.archived = 0 AND c.suspended = 0 AND (
+    (c.due_date IS NOT NULL AND c.due_date <= ?) OR (c.due_date IS NULL AND n.last_reviewed_at IS NOT NULL)
+  )`;
+
+export async function listDueCards(db: SQLiteDatabase, day: string, programId?: number, limit = 40): Promise<Card[]> {
+  const rows = await db.getAllAsync<CardRow>(
+    `SELECT c.* FROM card c
+       JOIN program_notion n ON n.id = c.program_notion_id
+       JOIN program p ON p.id = n.program_id
+     WHERE ${STUDY_CARDS_WHERE} ${programId ? 'AND p.id = ?' : ''}
+     ORDER BY c.due_date IS NULL, c.due_date, n.program_id, n.position, c.id
+     LIMIT ?`,
+    ...(programId ? [day, programId, limit] : [day, limit]),
+  );
+  return rows.map(toCard);
+}
+
+export async function countDueCards(db: SQLiteDatabase, day: string): Promise<number> {
+  const r = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM card c
+       JOIN program_notion n ON n.id = c.program_notion_id
+       JOIN program p ON p.id = n.program_id
+     WHERE ${STUDY_CARDS_WHERE}`,
+    day,
+  );
+  return r?.c ?? 0;
+}
+
+/** Crée les cartes du contenu de chaque notion d'un programme (après une création ou un import). */
+export async function syncProgramCards(db: SQLiteDatabase, program: Program): Promise<void> {
+  for (const notion of await listNotions(db, program.id)) await syncCards(db, notion, await getNotionContent(db, notion, program));
+}
+
+export async function addUserCard(db: SQLiteDatabase, notionId: number, front: string, back: string): Promise<void> {
+  const key = `user:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  await db.runAsync(
+    'INSERT INTO card (program_notion_id, card_key, origin, front, back, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    notionId,
+    key,
+    'user',
+    front.trim(),
+    back.trim(),
+    new Date().toISOString(),
+  );
+}
+
+export async function updateUserCard(db: SQLiteDatabase, cardId: number, front: string, back: string): Promise<void> {
+  await db.runAsync("UPDATE card SET front = ?, back = ? WHERE id = ? AND origin = 'user'", front.trim(), back.trim(), cardId);
+}
+
+/** Supprime une carte personnelle ; une carte du contenu est seulement masquée (elle reviendrait sinon à la synchronisation). */
+export async function removeCard(db: SQLiteDatabase, card: Card): Promise<void> {
+  if (card.origin === 'user') await db.runAsync('DELETE FROM card WHERE id = ?', card.id);
+  else await db.runAsync('UPDATE card SET suspended = 1 WHERE id = ?', card.id);
+}
+
+export async function reviewCard(db: SQLiteDatabase, card: Card, rating: Rating): Promise<ReviewState> {
+  const now = new Date();
+  const day = today(now);
+  const next = review(card.state, rating, day, now.toISOString());
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE card SET reps = ?, lapses = ?, fail_streak = ?, ease = ?, interval_days = ?, due_date = ?, last_reviewed_at = ? WHERE id = ?`,
+      next.reps,
+      next.lapses,
+      next.failStreak,
+      next.ease,
+      next.intervalDays,
+      next.dueDate,
+      next.lastReviewedAt,
+      card.id,
+    );
+    await db.runAsync('INSERT INTO card_log (card_id, rating, day, created_at) VALUES (?, ?, ?, ?)', card.id, rating, day, now.toISOString());
+  });
+  return next;
+}
+
+/* ---------- Quiz et examens blancs ---------- */
+
+export type AssessmentKind = 'quiz' | 'exam';
+
+export type Assessment = {
+  id: number;
+  programId: number | null;
+  notionId: number | null;
+  kind: AssessmentKind;
+  score: number;
+  total: number;
+  durationS: number;
+  day: string;
+  createdAt: string;
+};
+
+export async function saveAssessment(
+  db: SQLiteDatabase,
+  a: { programId: number | null; notionId: number | null; kind: AssessmentKind; score: number; total: number; durationS: number; detail: unknown },
+): Promise<void> {
+  const now = new Date();
+  await db.runAsync(
+    `INSERT INTO assessment (program_id, program_notion_id, kind, score, total, duration_s, detail, day, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    a.programId,
+    a.notionId,
+    a.kind,
+    a.score,
+    a.total,
+    Math.round(a.durationS),
+    JSON.stringify(a.detail),
+    today(now),
+    now.toISOString(),
+  );
+}
+
+export async function listAssessments(db: SQLiteDatabase, opts: { programId?: number; kind?: AssessmentKind; limit?: number } = {}): Promise<Assessment[]> {
+  const where: string[] = [];
+  const args: (string | number)[] = [];
+  if (opts.programId) {
+    where.push('program_id = ?');
+    args.push(opts.programId);
+  }
+  if (opts.kind) {
+    where.push('kind = ?');
+    args.push(opts.kind);
+  }
+  const rows = await db.getAllAsync<{
+    id: number;
+    program_id: number | null;
+    program_notion_id: number | null;
+    kind: AssessmentKind;
+    score: number;
+    total: number;
+    duration_s: number;
+    day: string;
+    created_at: string;
+  }>(
+    `SELECT * FROM assessment ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`,
+    ...args,
+    opts.limit ?? 20,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    programId: r.program_id,
+    notionId: r.program_notion_id,
+    kind: r.kind,
+    score: r.score,
+    total: r.total,
+    durationS: r.duration_s,
+    day: r.day,
+    createdAt: r.created_at,
+  }));
+}
+
+/** Contenu de toutes les notions d'un programme (pour composer un examen blanc). */
+export async function programContents(db: SQLiteDatabase, program: Program): Promise<{ notion: ProgramNotion; content: NotionContent }[]> {
+  const notions = await listNotions(db, program.id);
+  const out: { notion: ProgramNotion; content: NotionContent }[] = [];
+  for (const notion of notions) out.push({ notion, content: await getNotionContent(db, notion, program) });
+  return out;
+}
+
+export async function getDocument(db: SQLiteDatabase, programId: number) {
+  return db.getFirstAsync<{ file_name: string; kind: string; char_count: number; created_at: string }>(
+    'SELECT file_name, kind, char_count, created_at FROM document WHERE program_id = ?',
+    programId,
+  );
 }

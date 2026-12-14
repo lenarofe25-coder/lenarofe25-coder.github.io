@@ -40,6 +40,7 @@ const PROGRAM: Program = {
   daysPerWeek: 5,
   createdAt: ISO,
   archived: false,
+  source: 'catalog',
 };
 
 describe('dates', () => {

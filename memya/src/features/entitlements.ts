@@ -27,10 +27,12 @@ export function entitlementsFor(plan: Plan): Entitlements {
   };
 }
 
+/** Ce que l'offre gratuite contient déjà : tout fonctionne sur l'appareil, sans service payant. */
+export const FREE_FEATURES =
+  'Programmes, import de cours (PDF, Word, PowerPoint, texte), fiches, flashcards, quiz, examens blancs, exercices corrigés, vidéos animées et répétition espacée, sans publicité ni compte.';
+
 export const PREMIUM_FEATURES: { title: string; detail: string }[] = [
-  { title: 'Programmes illimités', detail: `L’offre gratuite en garde ${FREE_LIMITS.activePrograms} actifs en même temps.` },
+  { title: 'Programmes illimités', detail: `L’offre gratuite en garde ${FREE_LIMITS.activePrograms} actifs en même temps, imports compris.` },
   { title: 'Statistiques détaillées', detail: 'Évolution de la maîtrise par notion, prévisions de charge, historique complet.' },
   { title: 'Personnalisation avancée', detail: 'Réglage fin des intervalles de révision et des séances.' },
-  { title: 'Imports étendus', detail: 'Plus de cours importés et de documents par programme.' },
-  { title: 'Vidéos pédagogiques', detail: 'Scènes animées avec personnages, dialogues et voix de l’appareil.' },
 ];

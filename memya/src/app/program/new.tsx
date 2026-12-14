@@ -205,6 +205,14 @@ export default function NewProgram() {
                   setLevels({});
                 }}
               />
+              <Choice
+                testID="subject-import"
+                title="Importer mon cours"
+                hint="PDF, Word, PowerPoint ou texte : fiches, cartes et quiz tirés de votre document"
+                selected={false}
+                onPress={() => router.replace('/import')}
+                right={<Icon name="upload" size={20} color={colors.accent} />}
+              />
             </View>
             {others.length ? (
               <View style={{ gap: space.sm }}>

@@ -15,7 +15,7 @@ import { DIFFICULTIES } from '@/domain/catalog/meta';
 import { diffDays, formatDay, formatLongDay, today } from '@/domain/dates';
 import { buildDailyPlan, nextInProgram, type PlanItemKind } from '@/domain/engine/recommender';
 import { programProgress, streak } from '@/domain/engine/stats';
-import { getProfile, listAllNotions, listPrograms, reviewDays } from '@/db/repository';
+import { countDueCards, getProfile, listAllNotions, listPrograms, reviewDays } from '@/db/repository';
 import { useFocusData } from '@/db/useData';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -32,14 +32,20 @@ export default function Today() {
   const { colors } = useTheme();
   const { data } = useFocusData(async (db) => {
     const day = today();
-    const [profile, programs, notions, days] = await Promise.all([getProfile(db), listPrograms(db), listAllNotions(db), reviewDays(db)]);
+    const [profile, programs, notions, days, dueCards] = await Promise.all([
+      getProfile(db),
+      listPrograms(db),
+      listAllNotions(db),
+      reviewDays(db),
+      countDueCards(db, day),
+    ]);
     const groups = programs.map((program) => ({ program, notions: notions.filter((n) => n.programId === program.id) }));
     const plan = buildDailyPlan(groups, day, profile?.dailyMinutes ?? 30);
     const nextDue = notions
       .map((n) => n.state.dueDate)
       .filter((d): d is string => !!d && d > day)
       .sort()[0];
-    return { profile, groups, plan, day, streak: streak(days, day), doneToday: days.filter((d) => d === day).length, nextDue };
+    return { profile, groups, plan, day, streak: streak(days, day), doneToday: days.filter((d) => d === day).length, nextDue, dueCards };
   });
 
   if (!data) return <Screen>{null}</Screen>;
@@ -88,6 +94,7 @@ export default function Today() {
               Choisissez une matière ou créez la vôtre : MEMYA ordonne les notions et planifie vos séances.
             </Text>
             <Button testID="home-create" label="Créer un programme" icon="plus" onPress={() => router.push('/program/new')} />
+            <Button testID="home-import" label="Importer mon cours" icon="upload" variant="secondary" onPress={() => router.push('/import')} />
           </Card>
         </Animated.View>
       ) : (
@@ -175,6 +182,27 @@ export default function Today() {
             </View>
           </Animated.View>
 
+          {data.dueCards > 0 ? (
+            <Animated.View entering={FadeInDown.delay(120).duration(400)} style={{ marginTop: space.md }}>
+              <Pressable
+                testID="home-cards"
+                onPress={() => router.push('/flashcards')}
+                scaleTo={0.985}
+                accessibilityLabel={`Flashcards du jour : ${data.dueCards} cartes`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}
+              >
+                <Icon name="cards" size={24} color={colors.accent} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="bodyStrong">Flashcards du jour</Text>
+                  <Text variant="small" tone="muted">
+                    {data.dueCards} carte{data.dueCards > 1 ? 's' : ''} · environ {Math.max(1, Math.round(data.dueCards * 0.25))} min
+                  </Text>
+                </View>
+                <Icon name="chevron" size={18} color={colors.muted} />
+              </Pressable>
+            </Animated.View>
+          ) : null}
+
           <View style={{ marginTop: space.xxl }}>
             <SectionTitle
               action={<Button label="Tout voir" variant="ghost" compact onPress={() => router.push('/(tabs)/programs')} />}
@@ -217,6 +245,15 @@ export default function Today() {
                 );
               })}
             </View>
+            <Button
+              testID="home-import"
+              label="Importer un cours"
+              icon="upload"
+              variant="ghost"
+              compact
+              onPress={() => router.push('/import')}
+              style={{ alignSelf: 'flex-start', marginTop: space.sm }}
+            />
           </View>
         </>
       )}

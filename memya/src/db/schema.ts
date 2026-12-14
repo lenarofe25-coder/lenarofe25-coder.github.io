@@ -72,6 +72,63 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // v2 : contenu pédagogique, cartes mémoire, quiz / examens, cours importés.
+  `
+  ALTER TABLE program_notion ADD COLUMN content TEXT;
+  ALTER TABLE program ADD COLUMN source TEXT NOT NULL DEFAULT 'catalog';
+
+  CREATE TABLE card (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    program_notion_id INTEGER NOT NULL REFERENCES program_notion(id) ON DELETE CASCADE,
+    card_key TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    reps INTEGER NOT NULL DEFAULT 0,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    fail_streak INTEGER NOT NULL DEFAULT 0,
+    ease REAL NOT NULL DEFAULT 2.5,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    due_date TEXT,
+    last_reviewed_at TEXT,
+    suspended INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    UNIQUE (program_notion_id, card_key)
+  );
+  CREATE INDEX idx_card_due ON card(due_date);
+
+  CREATE TABLE card_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id INTEGER NOT NULL REFERENCES card(id) ON DELETE CASCADE,
+    rating TEXT NOT NULL,
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_card_log_day ON card_log(day);
+
+  CREATE TABLE assessment (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    program_id INTEGER REFERENCES program(id) ON DELETE CASCADE,
+    program_notion_id INTEGER REFERENCES program_notion(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    duration_s INTEGER NOT NULL DEFAULT 0,
+    detail TEXT NOT NULL DEFAULT '[]',
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_assessment_program ON assessment(program_id, created_at);
+
+  CREATE TABLE document (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    program_id INTEGER NOT NULL REFERENCES program(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    char_count INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
