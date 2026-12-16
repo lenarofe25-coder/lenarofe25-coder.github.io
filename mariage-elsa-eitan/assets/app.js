@@ -131,7 +131,7 @@
     if (a.dataset.target === "#rsvp") {
       // on arrive juste au-dessus du titre « Votre réponse »
       const title = el.querySelector(".title") || el;
-      const y = title.getBoundingClientRect().top + scrollY - 24;
+      const y = title.getBoundingClientRect().top + scrollY - 80;
       window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
     } else {
       (el.querySelector(".card") || el).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
