@@ -90,18 +90,35 @@
   }
 
   // ---------------- Version classique : les prénoms s'effacent, la salle s'assombrit sous le texte ----------------
-  const heroText = $("#heroText"), heroDim = $("#heroDim");
-  if (heroText && heroDim && $(".scene")) {
+  const heroText = $("#heroText"), heroDim = $("#heroDim"), heroVeil = $("#heroVeil"), scene = $(".scene");
+  if (heroText && heroDim && scene) {
     const cue = $(".scroll-cue");
+    const backdrop = $(".scene .hero__backdrop");
+    const texts = [...scene.querySelectorAll(".glass")];
     let ticking = false;
     const onScroll = () => {
       ticking = false;
-      const k = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.55)));
+      const vh = innerHeight;
+      // 1) les prénoms s'effacent dès qu'on commence à descendre
+      const k = Math.min(1, Math.max(0, scrollY / (vh * 0.55)));
       heroText.style.opacity = (1 - k).toFixed(3);
       if (cue) cue.style.visibility = k > 0.05 ? "hidden" : "";
-      heroDim.style.opacity = k.toFixed(3);
+      // 2) la salle s'assombrit seulement quand un bloc de texte est devant
+      let v = 0;
+      for (const el of texts) {
+        const r = el.getBoundingClientRect();
+        const overlap = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        if (overlap > 0) v = Math.max(v, Math.min(1, overlap / (Math.min(r.height, vh) * 0.6)));
+      }
+      heroDim.style.opacity = v.toFixed(3);
+      // 3) à la fin, la salle se fond dans le papier avant de laisser place au formulaire (pas de coupure)
+      const end = scene.getBoundingClientRect().bottom;
+      const f = Math.min(1, Math.max(0, (vh * 1.3 - end) / (vh * 0.3)));
+      heroVeil.style.opacity = f.toFixed(3);
+      if (backdrop) backdrop.style.opacity = (0.55 * (1 - f)).toFixed(3);
     };
     addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    addEventListener("resize", onScroll);
     onScroll();
   }
 
