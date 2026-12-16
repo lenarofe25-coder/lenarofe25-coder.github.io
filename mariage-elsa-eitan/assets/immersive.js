@@ -109,9 +109,35 @@
   resize(); measure();
   requestAnimationFrame(frame);
 
+  // Après l'enveloppe : la page descend toute seule jusqu'à la date et au lieu (la salle se dessine en chemin).
+  // Le moindre geste de l'invité (toucher, molette, clavier) arrête la descente.
+  function autoScroll() {
+    const card = document.querySelector("#invitation .card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const to = Math.max(0, r.top + scrollY + r.height / 2 - innerHeight / 2);
+    const from = scrollY, dur = 4200;
+    if (to <= from) return;
+    const t0 = performance.now();
+    let stop = false;
+    const cancel = () => { stop = true; };
+    const evs = ["touchstart", "wheel", "keydown", "mousedown"];
+    evs.forEach((e) => addEventListener(e, cancel, { passive: true, once: true }));
+    const ease = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+    (function step(now) {
+      if (stop) return;
+      const k = Math.min(1, (now - t0) / dur);
+      window.scrollTo({ top: from + (to - from) * ease(k), behavior: "instant" });
+      if (k < 1) requestAnimationFrame(step);
+      else evs.forEach((e) => removeEventListener(e, cancel));
+    })(t0);
+  }
+
   document.addEventListener("invitation:open", () => {
     document.body.classList.add("is-opened");
     measure();
     if (window.__petals) window.__petals.start();
+    // les prénoms restent 1,8 s à l'écran (le temps de leur apparition), puis on descend
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(autoScroll, 1800);
   });
 })();

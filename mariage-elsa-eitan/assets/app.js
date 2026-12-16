@@ -52,11 +52,11 @@
   });
 
   // ---------------- Enveloppe ----------------
-  // Déroulé : sceau (0 s) → rabat (0,35 s) → la carte sort (1,2 s → 3 s) → on la lit → fondu (4,6 s).
+  // Déroulé : sceau (0 s) → rabat (0,35 s) → la carte sort (1,2 s → 3 s) → reste 1 s → fondu (4 s).
   const opening = $("#opening");
   const hero = $("#hero");
   const video = $("#heroVideo");
-  const OPEN_FADE = reduceMotion ? 50 : 4600;
+  const OPEN_FADE = reduceMotion ? 50 : 4000;
   let opened = false;
 
   function finishHero() {
