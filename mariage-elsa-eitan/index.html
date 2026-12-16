@@ -42,9 +42,25 @@
 
 <!-- ============ MUSIQUE ============ -->
 <audio id="music" src="assets/musique.mp3" preload="auto" loop></audio>
-<button class="music-btn" id="musicBtn" aria-label="Couper la musique" aria-pressed="true" hidden>
-  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-</button>
+<!-- ============ MENU DU BAS ============ -->
+<nav class="tabbar" id="tabbar" aria-label="Menu de l’invitation">
+  <a class="tabbar__item" href="#invitation" data-target="#invitation">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2c-1.3 0-2.3 1-2.3 2.2 0 1.6 2.3 3.3 2.3 3.3s2.3-1.7 2.3-3.3c0-1.2-1-2.2-2.3-2.2z"/></svg>
+    <span>Date &amp; lieu</span>
+  </a>
+  <a class="tabbar__item" href="#programme" data-target="#programme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M5 8v12M19 8v12M4 8c2.5-3 5-4 8-4s5.5 1 8 4"/><path d="M8 8c0 1.7 1 2.8 2.5 2.8S13 9.7 13 8M11 8c0 1.7 1 2.8 2.5 2.8S16 9.7 16 8"/></svg>
+    <span>Programme</span>
+  </a>
+  <a class="tabbar__item" href="#rsvp" data-target="#rsvp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/></svg>
+    <span>Réponse</span>
+  </a>
+  <button class="tabbar__item music-btn" id="musicBtn" aria-label="Couper la musique" aria-pressed="true" hidden>
+    <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span>Musique</span>
+  </button>
+</nav>
 
 <canvas class="petals" id="petals" aria-hidden="true"></canvas>
 

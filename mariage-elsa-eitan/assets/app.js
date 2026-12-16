@@ -122,6 +122,36 @@
     onScroll();
   }
 
+  // ---------------- Menu du bas ----------------
+  const tabs = [...document.querySelectorAll(".tabbar__item[data-target]")];
+  tabs.forEach((a) => a.addEventListener("click", (e) => {
+    const el = $(a.dataset.target);
+    if (!el) return;
+    e.preventDefault();
+    if (a.dataset.target === "#rsvp") {
+      // on arrive juste au-dessus du titre « Votre réponse »
+      const title = el.querySelector(".title") || el;
+      const y = title.getBoundingClientRect().top + scrollY - 24;
+      window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
+    } else {
+      (el.querySelector(".card") || el).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }
+  }));
+  // l'icône de la partie affichée s'allume
+  const sections = tabs.map((a) => $(a.dataset.target));
+  let navTick = false;
+  function updateTabs() {
+    navTick = false;
+    const mid = innerHeight * 0.5;
+    let current = -1;
+    sections.forEach((sec, i) => { if (sec && sec.getBoundingClientRect().top < mid) current = i; });
+    // avant la date et le lieu (les prénoms) : rien d'allumé ; après le formulaire : « Réponse »
+    if (current === 1 && sections[1].getBoundingClientRect().bottom < mid * 0.2 && sections[2].getBoundingClientRect().top > mid) current = -1;
+    tabs.forEach((a, i) => a.classList.toggle("is-active", i === current));
+  }
+  addEventListener("scroll", () => { if (!navTick) { navTick = true; requestAnimationFrame(updateTabs); } }, { passive: true });
+  updateTabs();
+
   // ---------------- Apparition au défilement ----------------
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
