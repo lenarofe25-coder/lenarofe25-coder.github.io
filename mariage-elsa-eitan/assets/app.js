@@ -150,13 +150,18 @@
     btn.disabled = true;
     const data = new FormData(form);
     if (data.get("presence")?.startsWith("Non")) data.set("personnes", "0");
+    const body = new URLSearchParams(data).toString();
+    const sheetUrl = (window.INVITATION_CONFIG || {}).SHEET_URL;
+    // 1) Google Sheets (liste des présents / absents) si configuré ; 2) Netlify Forms en copie de secours.
+    const toSheet = sheetUrl
+      ? fetch(sheetUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body })
+          .then(() => true, () => false)
+      : Promise.resolve(false);
+    const toNetlify = fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body })
+      .then((r) => r.ok, () => false);
     try {
-      const res = await fetch("/", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams(data).toString(),
-      });
-      if (!res.ok) throw new Error(res.status);
+      const [okSheet, okNetlify] = await Promise.all([toSheet, toNetlify]);
+      if (!okSheet && !okNetlify) throw new Error("envoi");
       const yes = !data.get("presence").startsWith("Non");
       form.classList.add("is-sent");
       status.className = "form-status is-ok";

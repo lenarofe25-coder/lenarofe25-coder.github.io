@@ -6,6 +6,12 @@ Parcours : enveloppe à cacheter qui s'ouvre (démarre la musique), animation de
 invitation (prénoms en français et en hébreu), compte à rebours, programme, lieu (itinéraires, calendrier) et
 formulaire de réponse.
 
+## Suivi des réponses (présents / absents)
+- Les réponses vont dans un Google Sheet (ouvrable dans Excel) : mise en place unique dans `google-sheets/README.md`.
+- `liste.html` : page réservée aux mariés (mot de passe) avec totaux, filtres Présents / Absents, recherche
+  et bouton « Télécharger en Excel ». Tant que le Google Sheet n'est pas relié, elle montre des données d'exemple.
+- Netlify Forms reçoit aussi chaque réponse, en copie de secours.
+
 ## Modifier
 - Date, heure, adresse : objet `EVENT` en haut de `assets/app.js` (heure provisoire 19h).
 - Horaires du programme : section `#programme` de `index.html` (« Horaire à venir »).

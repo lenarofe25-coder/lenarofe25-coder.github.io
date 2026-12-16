@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Liste des invités · Elsa &amp; Eitan</title>
+<meta name="theme-color" content="#f8f1e4">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body { font-size: 17px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 18px 80px; }
+  .head { text-align: center; margin-bottom: 28px; }
+  .head .script { font-size: clamp(2.6rem, 10vw, 3.4rem); color: var(--gold-deep); line-height: 1; margin: 0; }
+  .head p { margin: 6px 0 0; color: var(--ink-soft); font-style: italic; }
+  .demo { background: #fff4d8; border: 1px dashed var(--gold); padding: 10px 14px; border-radius: 8px; text-align: center; font-size: .95rem; margin-bottom: 22px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+  .stat { background: var(--ivory); border: 1px solid rgba(176,132,58,.3); border-radius: 12px; padding: 16px 10px; text-align: center; }
+  .stat b { display: block; font-size: 2.2rem; line-height: 1; font-weight: 500; color: var(--gold-deep); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+  .stat--yes b { color: #2e6b2a; } .stat--no b { color: var(--rose); }
+  .bar { height: 8px; border-radius: 9px; background: #f2dede; overflow: hidden; margin: -6px 0 24px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #6aa463, #2e6b2a); transition: width .8s var(--ease); }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .tabs { display: flex; background: var(--ivory); border: 1px solid rgba(176,132,58,.35); border-radius: 99px; padding: 3px; }
+  .tabs button { border: 0; background: none; padding: 8px 14px; border-radius: 99px; cursor: pointer; font-size: .9rem; color: var(--ink-soft); }
+  .tabs button[aria-pressed="true"] { background: linear-gradient(135deg, #c39a4f, #9c7130); color: #fffaf0; }
+  .search { flex: 1; min-width: 160px; padding: 10px 14px; border-radius: 99px; border: 1px solid rgba(176,132,58,.35); background: var(--ivory); font: inherit; color: var(--ink); outline: none; }
+  .search:focus { border-color: var(--gold); }
+  table { width: 100%; border-collapse: collapse; background: var(--ivory); border: 1px solid rgba(176,132,58,.3); border-radius: 12px; overflow: hidden; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid rgba(176,132,58,.18); vertical-align: top; }
+  th { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-deep); background: #f6ecd9; cursor: pointer; user-select: none; white-space: nowrap; }
+  td.num { text-align: center; font-variant-numeric: tabular-nums; }
+  td.msg { font-style: italic; color: var(--ink-soft); max-width: 280px; }
+  td.date { white-space: nowrap; color: var(--ink-soft); font-size: .9rem; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .85rem; white-space: nowrap; }
+  .pill--yes { background: #e3f2e1; color: #2e6b2a; } .pill--no { background: #f8e1e1; color: #8e1b22; }
+  td a { color: var(--gold-deep); text-decoration: none; border-bottom: 1px dotted rgba(176,132,58,.5); }
+  .empty { text-align: center; padding: 30px; color: var(--ink-soft); font-style: italic; }
+  .login { max-width: 360px; margin: 10vh auto 0; text-align: center; }
+  .login input { width: 100%; margin: 18px 0 12px; text-align: center; }
+  .err { color: var(--rose); min-height: 1.4em; font-style: italic; }
+  .foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { padding: 12px 14px; border-bottom: 1px solid rgba(176,132,58,.25); }
+    td { border: 0; padding: 2px 0; }
+    td.nom { font-size: 1.15rem; font-weight: 600; }
+    td.num::before { content: "Personnes : "; color: var(--ink-soft); }
+    td.num { text-align: left; }
+    td.date { font-size: .8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <h1 class="script">Liste des invités</h1>
+    <p>Mariage d’Elsa &amp; Eitan · 12 juillet 2027</p>
+  </header>
+
+  <form class="login" id="login" hidden>
+    <p>Cette page est réservée aux mariés.</p>
+    <input class="search" id="pwd" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+    <button class="btn btn--solid btn--wide">Voir les réponses</button>
+    <p class="err" id="loginErr"></p>
+  </form>
+
+  <div id="app" hidden>
+    <p class="demo" id="demo" hidden>Données d’exemple : le Google Sheet n’est pas encore relié (voir google-sheets/README.md).</p>
+    <div class="stats">
+      <div class="stat stat--yes"><b id="sPers">0</b><span>personnes présentes</span></div>
+      <div class="stat stat--yes"><b id="sYes">0</b><span>réponses « oui »</span></div>
+      <div class="stat stat--no"><b id="sNo">0</b><span>réponses « non »</span></div>
+      <div class="stat"><b id="sAll">0</b><span>réponses en tout</span></div>
+    </div>
+    <div class="bar" title="Part des réponses positives"><i id="bar" style="width:0"></i></div>
+
+    <div class="tools">
+      <div class="tabs" role="group" aria-label="Filtrer">
+        <button data-f="all" aria-pressed="true">Tous</button>
+        <button data-f="yes" aria-pressed="false">Présents</button>
+        <button data-f="no" aria-pressed="false">Absents</button>
+      </div>
+      <input class="search" id="q" type="search" placeholder="Rechercher un nom…">
+    </div>
+
+    <table>
+      <thead><tr>
+        <th data-s="nom">Nom</th><th data-s="presence">Présence</th><th data-s="personnes">Pers.</th>
+        <th data-s="telephone">Téléphone</th><th>Message</th><th data-s="date">Reçue le</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div class="foot">
+      <button class="btn btn--solid" id="xls">Télécharger en Excel</button>
+      <button class="btn" id="refresh">Actualiser</button>
+      <a class="btn btn--ghost" id="sheetLink" target="_blank" rel="noopener" hidden>Ouvrir le Google Sheet</a>
+    </div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script>
+(() => {
+  "use strict";
+  const CFG = window.INVITATION_CONFIG || {};
+  const $ = (s) => document.querySelector(s);
+  const DEMO = [
+    { date: "2027-01-08T19:12:00Z", nom: "Sarah et David Cohen", presence: "Oui, avec joie", personnes: 2, telephone: "06 12 34 56 78", message: "Mazal tov ! On a hâte !" },
+    { date: "2027-01-09T08:40:00Z", nom: "Famille Benhamou", presence: "Oui, avec joie", personnes: 4, telephone: "06 98 76 54 32", message: "" },
+    { date: "2027-01-10T21:05:00Z", nom: "Léa Attal", presence: "Non, avec regret", personnes: 0, telephone: "", message: "Je serai à l’étranger, je pense fort à vous ❤️" },
+    { date: "2027-01-11T12:30:00Z", nom: "Jonathan Levy", presence: "Oui, avec joie", personnes: 1, telephone: "07 11 22 33 44", message: "" },
+    { date: "2027-01-12T17:45:00Z", nom: "Myriam et Ilan Sebban", presence: "Oui, avec joie", personnes: 2, telephone: "", message: "Merci pour l’invitation !" },
+    { date: "2027-01-13T10:02:00Z", nom: "Noa Haddad", presence: "Non, avec regret", personnes: 0, telephone: "06 55 44 33 22", message: "" },
+  ];
+  let data = [], filter = "all", sort = { k: "date", dir: -1 };
+  const isYes = (r) => /^oui/i.test(r.presence);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (d) => { const x = new Date(d); return isNaN(x) ? esc(d) : x.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
+
+  async function load(key) {
+    if (!CFG.SHEET_URL) { data = DEMO; $("#demo").hidden = false; return show(); }
+    const res = await fetch(CFG.SHEET_URL + "?cle=" + encodeURIComponent(key));
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.erreur || "erreur");
+    data = json.reponses; localStorage.setItem("cle-invites", key); show();
+  }
+  function show() {
+    $("#login").hidden = true; $("#app").hidden = false;
+    if (CFG.SHEET_LINK) { $("#sheetLink").href = CFG.SHEET_LINK; $("#sheetLink").hidden = false; }
+    const yes = data.filter(isYes);
+    $("#sPers").textContent = yes.reduce((n, r) => n + (Number(r.personnes) || 0), 0);
+    $("#sYes").textContent = yes.length;
+    $("#sNo").textContent = data.length - yes.length;
+    $("#sAll").textContent = data.length;
+    $("#bar").style.width = data.length ? (yes.length / data.length * 100) + "%" : "0";
+    render();
+  }
+  function render() {
+    const q = $("#q").value.trim().toLowerCase();
+    const rows = data
+      .filter((r) => filter === "all" || (filter === "yes") === isYes(r))
+      .filter((r) => !q || String(r.nom).toLowerCase().includes(q))
+      .sort((a, b) => { const x = a[sort.k], y = b[sort.k]; return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "fr")) * sort.dir; });
+    $("#rows").innerHTML = rows.length ? rows.map((r) => `<tr>
+      <td class="nom">${esc(r.nom)}</td>
+      <td><span class="pill ${isYes(r) ? "pill--yes" : "pill--no"}">${isYes(r) ? "Présent" : "Absent"}</span></td>
+      <td class="num">${isYes(r) ? esc(r.personnes) : "–"}</td>
+      <td>${r.telephone ? `<a href="tel:${esc(String(r.telephone).replace(/\s/g, ""))}">${esc(r.telephone)}</a>` : ""}</td>
+      <td class="msg">${esc(r.message)}</td>
+      <td class="date">${fmt(r.date)}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">Aucune réponse pour l’instant.</td></tr>`;
+  }
+  // Export Excel : CSV avec séparateur « ; » et BOM UTF-8, s'ouvre directement dans Excel en français.
+  $("#xls").addEventListener("click", () => {
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [["Nom", "Présence", "Personnes", "Téléphone", "Message", "Reçue le"].join(";")]
+      .concat(data.map((r) => [r.nom, isYes(r) ? "Présent" : "Absent", isYes(r) ? r.personnes : 0, r.telephone, r.message, fmt(r.date)].map(cell).join(";")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "invites-elsa-eitan.csv" });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+  document.querySelectorAll("th[data-s]").forEach((th) => th.addEventListener("click", () => {
+    sort = { k: th.dataset.s, dir: sort.k === th.dataset.s ? -sort.dir : 1 }; render();
+  }));
+  $("#q").addEventListener("input", render);
+  $("#refresh").addEventListener("click", () => load(localStorage.getItem("cle-invites") || "").catch(() => {}));
+  $("#login").addEventListener("submit", (e) => {
+    e.preventDefault(); $("#loginErr").textContent = "";
+    load($("#pwd").value).catch(() => { $("#loginErr").textContent = "Mot de passe incorrect."; });
+  });
+
+  const saved = localStorage.getItem("cle-invites");
+  if (!CFG.SHEET_URL) load("");
+  else if (saved) load(saved).catch(() => { $("#login").hidden = false; });
+  else $("#login").hidden = false;
+})();
+</script>
+</body>
+</html>
