@@ -2,7 +2,14 @@
 [build]
   publish = "."
 
+# Images, polices et musique : gardées 7 jours sur le téléphone.
+# Les fichiers .css et .js ne sont pas listés : Netlify les revérifie à chaque visite (mises à jour immédiates).
 [[headers]]
-  for = "/assets/*"
+  for = "/assets/salle/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/assets/fonts/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"

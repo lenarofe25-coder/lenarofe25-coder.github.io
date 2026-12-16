@@ -52,11 +52,11 @@
   });
 
   // ---------------- Enveloppe ----------------
-  // Déroulé : sceau (0 s) → rabat (0,35 s) → la carte sort (1,2 s → 3 s) → reste 1 s → fondu (4 s).
+  // Déroulé : sceau (0 s) → rabat (0,15 s) → la carte sort (0,6 s → 1,8 s) → reste 1 s → fondu (2,8 s).
   const opening = $("#opening");
   const hero = $("#hero");
   const video = $("#heroVideo");
-  const OPEN_FADE = reduceMotion ? 50 : 4000;
+  const OPEN_FADE = reduceMotion ? 50 : 2800;
   let opened = false;
 
   function finishHero() {
@@ -80,7 +80,7 @@
       if (video) video.play().catch(finishHero);
       document.dispatchEvent(new CustomEvent("invitation:open"));
     }, OPEN_FADE);
-    setTimeout(() => opening.remove(), OPEN_FADE + 1800);
+    setTimeout(() => opening.remove(), OPEN_FADE + 1200);
   }
   $("#openBtn").addEventListener("click", openInvitation);
   if (video) {

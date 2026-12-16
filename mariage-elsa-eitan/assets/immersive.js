@@ -116,7 +116,7 @@
     if (!card) return;
     const r = card.getBoundingClientRect();
     const to = Math.max(0, r.top + scrollY + r.height / 2 - innerHeight / 2);
-    const from = scrollY, dur = 4200;
+    const from = scrollY, dur = 3800;
     if (to <= from) return;
     const t0 = performance.now();
     let stop = false;
@@ -137,7 +137,7 @@
     document.body.classList.add("is-opened");
     measure();
     if (window.__petals) window.__petals.start();
-    // les prénoms restent 1,8 s à l'écran (le temps de leur apparition), puis on descend
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(autoScroll, 1800);
+    // les prénoms apparaissent pendant que la page commence déjà à descendre vers « Plus que »
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(autoScroll, 700);
   });
 })();

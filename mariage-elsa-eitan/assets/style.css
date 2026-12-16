@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; }
     var(--paper);
   transition: opacity 1.1s var(--ease), visibility 1.1s;
 }
-.opening.is-gone { opacity: 0; visibility: hidden; transition-duration: 1.4s; }
+.opening.is-gone { opacity: 0; visibility: hidden; transition-duration: 1s; }
 .opening__inner { transition: transform 1.6s var(--ease); }
 .opening.is-gone .opening__inner { transform: scale(1.1) translateY(4%); }
 .opening.is-gone .opening__kicker { opacity: 0 !important; transition: opacity .6s; }
@@ -101,7 +101,7 @@ button { font: inherit; color: inherit; }
   background: linear-gradient(180deg, #f3e7cf, #e4d0ab);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
-  transition: transform 1.3s .35s var(--ease), z-index 0s .95s;
+  transition: transform .9s .15s var(--ease), z-index 0s .55s;
   filter: drop-shadow(0 4px 4px rgba(90, 60, 20, .2));
 }
 .envelope__letter {
@@ -111,7 +111,7 @@ button { font: inherit; color: inherit; }
   background: var(--ivory);
   border: 1px solid rgba(176, 132, 58, .4);
   box-shadow: 0 0 0 4px var(--ivory), 0 0 0 5px rgba(176, 132, 58, .35);
-  transition: transform 1.8s 1.2s cubic-bezier(.3, .7, .2, 1);
+  transition: transform 1.2s .6s cubic-bezier(.3, .7, .2, 1);
   color: var(--ink);
 }
 .envelope__letter .script { font-size: 2rem; color: var(--gold-deep); line-height: 1.1; }
