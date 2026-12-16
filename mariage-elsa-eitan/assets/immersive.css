@@ -21,7 +21,7 @@
 /* ---- Contenu par-dessus ---- */
 .chapters { position: relative; z-index: 1; }
 .chapter {
-  min-height: 105svh; padding: 18svh 18px;
+  min-height: 88svh; padding: 10svh 18px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
 .chapter > * { width: 100%; max-width: 420px; }
@@ -70,7 +70,7 @@
 .glass .cal { margin-top: 20px; }
 
 /* Le couple apparaît : rien devant l'illustration, juste une citation en bas */
-.chapter--couple { min-height: 190svh; justify-content: flex-end; padding-bottom: 8svh; }
+.chapter--couple { min-height: 135svh; justify-content: flex-end; padding-bottom: 8svh; }
 .couple-quote {
   margin: 0; text-align: center; padding: 16px 18px; border-radius: 14px;
   background: rgba(255, 253, 248, .82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -87,3 +87,4 @@
 @media (min-width: 700px) {
   .chapter > * { max-width: 460px; }
 }
+.immersive .footer__info { background: rgba(255, 253, 248, .85); display: inline-block; padding: 12px 20px; border-radius: 12px; }

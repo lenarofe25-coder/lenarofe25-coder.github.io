@@ -67,16 +67,22 @@
     </div>
   </section>
 
-  <!-- ============ L'INVITATION ============ -->
+  <!-- ============ L'ESSENTIEL : COMPTE À REBOURS, DATE, LIEU ============ -->
   <section class="section" id="invitation">
-    <article class="card reveal">
+    <article class="card essentiel reveal">
       <svg class="corner corner--tl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--tr" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--bl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--br" aria-hidden="true"><use href="#corner"/></svg>
-
       <p class="bsd-inline" lang="he" dir="rtl">בס״ד</p>
-      <h2 class="card__title script">Le grand jour</h2>
+      <p class="caps essentiel__kicker">Plus que</p>
+      <div class="countdown" id="countdown" aria-live="off">
+        <div><b data-k="d">000</b><span>jours</span></div>
+        <div><b data-k="h">00</b><span>heures</span></div>
+        <div><b data-k="m">00</b><span>minutes</span></div>
+        <div><b data-k="s">00</b><span>secondes</span></div>
+      </div>
+
       <svg class="divider" aria-hidden="true"><use href="#divider"/></svg>
 
       <div class="when">
@@ -87,23 +93,19 @@
 
       <svg class="divider" aria-hidden="true"><use href="#divider"/></svg>
 
-      <p class="where caps">InterContinental Paris Le Grand</p>
+      <p class="where caps">InterContinental<br>Paris Le Grand</p>
       <p class="where__addr">2, rue Scribe · 75009 Paris</p>
-
-      <p class="soon">Les horaires vous seront communiqués très prochainement.</p>
+      <p class="place__metro">Métro Opéra · RER A Auber</p>
+      <div class="btns">
+        <a class="btn js-maps" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn js-waze" target="_blank" rel="noopener">Waze</a>
+        <a class="btn js-apple" target="_blank" rel="noopener">Plans</a>
+      </div>
+      <div class="cal">
+        <button class="btn btn--solid" id="icsBtn">Ajouter à mon calendrier</button>
+        <a class="btn btn--ghost" id="gcalLink" target="_blank" rel="noopener">Google Agenda</a>
+      </div>
     </article>
-  </section>
-
-  <!-- ============ COMPTE À REBOURS ============ -->
-  <section class="section section--tight" id="compte">
-    <h2 class="title reveal"><span class="script">Plus que</span></h2>
-    <div class="countdown reveal" id="countdown" aria-live="off">
-      <div><b data-k="d">000</b><span>jours</span></div>
-      <div><b data-k="h">00</b><span>heures</span></div>
-      <div><b data-k="m">00</b><span>minutes</span></div>
-      <div><b data-k="s">00</b><span>secondes</span></div>
-    </div>
-    <p class="countdown__after reveal">avant le grand jour</p>
   </section>
 
   <!-- ============ PROGRAMME ============ -->
@@ -141,30 +143,6 @@
         </div>
       </li>
     </ol>
-  </section>
-
-  <!-- ============ LIEU ============ -->
-  <section class="section" id="lieu">
-    <h2 class="title reveal"><span class="script">Le lieu</span></h2>
-    <div class="place reveal">
-      <figure class="place__img">
-        <img src="assets/houppa.jpg" alt="Illustration de la houppa fleurie dans le salon doré de l’InterContinental" loading="lazy">
-      </figure>
-      <div class="place__body">
-        <p class="caps place__name">InterContinental<br>Paris Le Grand</p>
-        <p class="place__addr">2, rue Scribe<br>75009 Paris</p>
-        <p class="place__metro">Métro Opéra · RER A Auber</p>
-        <div class="btns">
-          <a class="btn" id="mapsLink" target="_blank" rel="noopener">Google Maps</a>
-          <a class="btn" id="wazeLink" target="_blank" rel="noopener">Waze</a>
-          <a class="btn" id="appleLink" target="_blank" rel="noopener">Plans</a>
-        </div>
-      </div>
-    </div>
-    <div class="cal reveal">
-      <button class="btn btn--solid" id="icsBtn">Ajouter à mon calendrier</button>
-      <a class="btn btn--ghost" id="gcalLink" target="_blank" rel="noopener">Google Agenda</a>
-    </div>
   </section>
 
   <!-- ============ RSVP ============ -->
@@ -205,13 +183,21 @@
 
       <button class="btn btn--solid btn--wide" type="submit">Envoyer ma réponse</button>
       <p class="form-status" id="formStatus" role="status"></p>
+      <div class="recap" aria-hidden="true">
+        <p class="caps recap__kicker">Rendez-vous le</p>
+        <p class="recap__date">Lundi 12 juillet 2027</p>
+        <p class="recap__he" lang="he" dir="rtl">ז׳ בתמוז תשפ״ז</p>
+        <p class="caps recap__place">InterContinental<br>Paris Le Grand</p>
+        <p class="recap__addr">2, rue Scribe · 75009 Paris</p>
+        <a class="btn js-maps" target="_blank" rel="noopener">Voir l’itinéraire</a>
+      </div>
     </form>
   </section>
 
   <!-- ============ FIN ============ -->
   <footer class="footer">
     <div class="monogram reveal" aria-hidden="true"><span>E</span><i>&amp;</i><span>E</span></div>
-    <p class="caps footer__date reveal">12 · 07 · 2027 · Paris</p>
+    <p class="footer__info reveal">Lundi 12 juillet 2027<br><span class="caps">InterContinental<br>Paris Le Grand</span><br>2, rue Scribe · 75009 Paris</p>
     <p class="footer__quote reveal" lang="he" dir="rtl">אני לדודי ודודי לי</p>
   </footer>
 </main>

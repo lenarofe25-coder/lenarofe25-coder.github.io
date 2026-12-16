@@ -112,9 +112,12 @@
 
   // ---------------- Itinéraires & calendrier ----------------
   const q = encodeURIComponent(EVENT.place + ", " + EVENT.address);
-  $("#mapsLink").href = `https://www.google.com/maps/search/?api=1&query=${q}`;
-  $("#wazeLink").href = `https://waze.com/ul?ll=${EVENT.lat},${EVENT.lng}&navigate=yes`;
-  $("#appleLink").href = `https://maps.apple.com/?q=${encodeURIComponent(EVENT.place)}&address=${encodeURIComponent(EVENT.address)}&ll=${EVENT.lat},${EVENT.lng}`;
+  const links = {
+    ".js-maps": `https://www.google.com/maps/search/?api=1&query=${q}`,
+    ".js-waze": `https://waze.com/ul?ll=${EVENT.lat},${EVENT.lng}&navigate=yes`,
+    ".js-apple": `https://maps.apple.com/?q=${encodeURIComponent(EVENT.place)}&address=${encodeURIComponent(EVENT.address)}&ll=${EVENT.lat},${EVENT.lng}`,
+  };
+  for (const [sel, href] of Object.entries(links)) document.querySelectorAll(sel).forEach((a) => (a.href = href));
 
   const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   $("#gcalLink").href = "https://calendar.google.com/calendar/render?action=TEMPLATE"
@@ -170,6 +173,7 @@
       if (!okSheet && !okNetlify) throw new Error("envoi");
       const yes = !data.get("presence").startsWith("Non");
       form.classList.add("is-sent");
+      form.querySelector(".recap")?.setAttribute("aria-hidden", "false");
       status.className = "form-status is-ok";
       status.textContent = yes ? "Merci ! Nous avons hâte de vous voir." : "Merci pour votre réponse, vous nous manquerez.";
       if (yes) petals.burst();

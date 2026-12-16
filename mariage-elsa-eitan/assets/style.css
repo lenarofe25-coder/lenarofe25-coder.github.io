@@ -345,3 +345,26 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Carte « l'essentiel » : compte à rebours, date, lieu */
+.essentiel__kicker { margin: 0 0 14px; font-size: .72rem; color: var(--ink-soft); }
+.essentiel .countdown { max-width: 380px; gap: 8px; }
+.essentiel .countdown div { padding: 14px 2px 10px; }
+.essentiel .divider { margin: 24px auto; }
+.essentiel .place__metro { margin: 4px 0 18px; }
+.essentiel .cal { margin-top: 12px; }
+
+/* Récapitulatif qui reste affiché après l'envoi de la réponse */
+.recap { display: none; text-align: center; margin-top: 18px; padding-top: 22px; border-top: 1px solid rgba(176,132,58,.3); }
+.rsvp.is-sent .recap { display: block; animation: rise 1s .3s var(--ease) both; }
+.rsvp.is-sent .recap .btn { display: inline-flex; margin-top: 16px; }
+.recap p { margin: 0; }
+.recap__kicker { font-size: .68rem; color: var(--ink-soft); }
+.recap__date { font-family: var(--script); font-size: 2.3rem; line-height: 1.2; color: var(--gold-deep); margin-top: 4px !important; }
+.recap__he { color: var(--ink-soft); }
+.recap__place { margin-top: 14px !important; font-size: .82rem; }
+.recap__addr { font-style: italic; }
+
+/* Date et lieu toujours visibles en bas de page */
+.footer__info { margin: 22px 0 0; line-height: 1.7; color: var(--ink); }
+.footer__info .caps { font-size: .78rem; }

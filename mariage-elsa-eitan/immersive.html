@@ -69,35 +69,44 @@
     <p class="intro__hint">Faites défiler<span aria-hidden="true"></span></p>
   </section>
 
-  <!-- 2. La date -->
+  <!-- ============ L'ESSENTIEL : COMPTE À REBOURS, DATE, LIEU ============ -->
   <section class="chapter" id="invitation">
-    <article class="card glass reveal">
+    <article class="card essentiel glass reveal">
       <svg class="corner corner--tl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--tr" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--bl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--br" aria-hidden="true"><use href="#corner"/></svg>
-      <h2 class="card__title script">Le grand jour</h2>
+
+      <p class="caps essentiel__kicker">Plus que</p>
+      <div class="countdown" id="countdown" aria-live="off">
+        <div><b data-k="d">000</b><span>jours</span></div>
+        <div><b data-k="h">00</b><span>heures</span></div>
+        <div><b data-k="m">00</b><span>minutes</span></div>
+        <div><b data-k="s">00</b><span>secondes</span></div>
+      </div>
+
       <svg class="divider" aria-hidden="true"><use href="#divider"/></svg>
+
       <div class="when">
         <p class="when__day caps">Lundi</p>
         <p class="when__date"><span>12</span><em>juillet</em><span>2027</span></p>
         <p class="when__hebrew" lang="he" dir="rtl">ז׳ בתמוז תשפ״ז</p>
       </div>
-    </article>
-  </section>
 
-  <!-- 3. Le lieu -->
-  <section class="chapter" id="lieu">
-    <article class="card glass reveal">
-      <p class="caps card__kicker">Sous la coupole de</p>
+      <svg class="divider" aria-hidden="true"><use href="#divider"/></svg>
+
       <p class="where caps">InterContinental<br>Paris Le Grand</p>
       <p class="where__addr">2, rue Scribe · 75009 Paris</p>
       <p class="place__metro">Métro Opéra · RER A Auber</p>
       <div class="btns">
-          <a class="btn" id="mapsLink" target="_blank" rel="noopener">Google Maps</a>
-          <a class="btn" id="wazeLink" target="_blank" rel="noopener">Waze</a>
-          <a class="btn" id="appleLink" target="_blank" rel="noopener">Plans</a>
-        </div>
+        <a class="btn js-maps" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn js-waze" target="_blank" rel="noopener">Waze</a>
+        <a class="btn js-apple" target="_blank" rel="noopener">Plans</a>
+      </div>
+      <div class="cal">
+        <button class="btn btn--solid" id="icsBtn">Ajouter à mon calendrier</button>
+        <a class="btn btn--ghost" id="gcalLink" target="_blank" rel="noopener">Google Agenda</a>
+      </div>
     </article>
   </section>
 
@@ -137,24 +146,6 @@
         </div>
       </li>
     </ol>
-    </article>
-  </section>
-
-  <!-- 5. Le compte à rebours -->
-  <section class="chapter" id="compte">
-    <article class="card glass card--slim reveal">
-      <h2 class="card__title card__title--sm script">Plus que</h2>
-      <div class="countdown reveal" id="countdown" aria-live="off">
-      <div><b data-k="d">000</b><span>jours</span></div>
-      <div><b data-k="h">00</b><span>heures</span></div>
-      <div><b data-k="m">00</b><span>minutes</span></div>
-      <div><b data-k="s">00</b><span>secondes</span></div>
-    </div>
-      <p class="countdown__after">avant le grand jour</p>
-      <div class="cal">
-        <button class="btn btn--solid" id="icsBtn">Ajouter à mon calendrier</button>
-        <a class="btn btn--ghost" id="gcalLink" target="_blank" rel="noopener">Google Agenda</a>
-      </div>
     </article>
   </section>
 
@@ -200,12 +191,20 @@
 
       <button class="btn btn--solid btn--wide" type="submit">Envoyer ma réponse</button>
       <p class="form-status" id="formStatus" role="status"></p>
+      <div class="recap" aria-hidden="true">
+        <p class="caps recap__kicker">Rendez-vous le</p>
+        <p class="recap__date">Lundi 12 juillet 2027</p>
+        <p class="recap__he" lang="he" dir="rtl">ז׳ בתמוז תשפ״ז</p>
+        <p class="caps recap__place">InterContinental<br>Paris Le Grand</p>
+        <p class="recap__addr">2, rue Scribe · 75009 Paris</p>
+        <a class="btn js-maps" target="_blank" rel="noopener">Voir l’itinéraire</a>
+      </div>
     </form>
   </section>
 
   <footer class="footer">
     <div class="monogram reveal" aria-hidden="true"><span>E</span><i>&amp;</i><span>E</span></div>
-    <p class="caps footer__date reveal">12 · 07 · 2027 · Paris</p>
+    <p class="footer__info reveal">Lundi 12 juillet 2027<br><span class="caps">InterContinental<br>Paris Le Grand</span><br>2, rue Scribe · 75009 Paris</p>
   </footer>
 </main>
 
