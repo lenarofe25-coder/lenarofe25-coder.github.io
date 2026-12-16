@@ -27,3 +27,8 @@ Détails : [revisions/README.md](revisions/README.md).
 Le dossier [`year2027/`](year2027/) contient MY YEAR 2027, mon journal, planner, habit tracker et tableau de bord
 de progression (PWA installable sur iPhone) : https://lenarofe25-coder.github.io/year2027/.
 Sources et instructions : [my-year-2027/README.md](my-year-2027/README.md).
+
+## Invitation de mariage Elsa & Eitan
+
+Le dossier [`mariage-elsa-eitan/`](mariage-elsa-eitan/) contient un site d'invitation de mariage, prévu pour Netlify.
+Détails : [mariage-elsa-eitan/README.md](mariage-elsa-eitan/README.md).

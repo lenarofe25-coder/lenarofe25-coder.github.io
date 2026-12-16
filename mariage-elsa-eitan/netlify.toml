@@ -1,0 +1,8 @@
+# Déploiement Netlify : publier ce dossier tel quel (aucune compilation).
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
