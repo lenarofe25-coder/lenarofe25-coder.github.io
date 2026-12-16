@@ -47,6 +47,8 @@
 <canvas class="petals" id="petals" aria-hidden="true"></canvas>
 
 <main>
+  <!-- La salle reste en fond (sticky) pendant que la date, le lieu et le programme passent par-dessus -->
+  <div class="scene">
   <!-- ============ HERO : LA SALLE QUI SE DESSINE ============ -->
   <section class="hero" id="hero">
     <div class="hero__backdrop" aria-hidden="true"></div>
@@ -54,6 +56,7 @@
       <video class="hero__video" id="heroVideo" src="assets/ouverture.mp4" poster="assets/poster.jpg" muted playsinline preload="auto"></video>
       <img class="hero__still" id="heroStill" src="assets/salle.jpg" alt="Illustration de la salle de l’InterContinental Paris Le Grand : sous la coupole dorée, Elsa et Eitan sous la houppa.">
       <div class="hero__shade" aria-hidden="true"></div>
+      <div class="hero__dim" id="heroDim" aria-hidden="true"></div>
       <div class="hero__text" id="heroText">
         <p class="hero__kicker">Nous nous marions</p>
         <h1 class="hero__names script">Elsa <span>&amp;</span> Eitan</h1>
@@ -68,13 +71,12 @@
   </section>
 
   <!-- ============ L'ESSENTIEL : COMPTE À REBOURS, DATE, LIEU ============ -->
-  <section class="section" id="invitation">
-    <article class="card essentiel reveal">
+  <section class="section section--over" id="invitation">
+    <article class="card essentiel glass reveal">
       <svg class="corner corner--tl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--tr" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--bl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--br" aria-hidden="true"><use href="#corner"/></svg>
-      <p class="bsd-inline" lang="he" dir="rtl">בס״ד</p>
       <p class="caps essentiel__kicker">Plus que</p>
       <div class="countdown" id="countdown" aria-live="off">
         <div><b data-k="d">000</b><span>jours</span></div>
@@ -109,8 +111,9 @@
   </section>
 
   <!-- ============ PROGRAMME ============ -->
-  <section class="section" id="programme">
-    <h2 class="title reveal"><span class="script">Le programme</span><small class="caps">Lundi 12 juillet 2027</small></h2>
+  <section class="section section--over" id="programme">
+    <article class="card glass reveal">
+    <h2 class="card__title card__title--sm script">Le programme</h2>
     <ol class="timeline">
       <li class="reveal">
         <span class="timeline__icon" aria-hidden="true">
@@ -143,7 +146,9 @@
         </div>
       </li>
     </ol>
+    </article>
   </section>
+  </div>
 
   <!-- ============ RSVP ============ -->
   <section class="section" id="rsvp">

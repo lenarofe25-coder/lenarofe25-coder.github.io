@@ -89,6 +89,22 @@
     $("#skipBtn").addEventListener("click", () => { video.pause(); finishHero(); });
   }
 
+  // ---------------- Version classique : les prénoms s'effacent, la salle s'assombrit sous le texte ----------------
+  const heroText = $("#heroText"), heroDim = $("#heroDim");
+  if (heroText && heroDim && $(".scene")) {
+    const cue = $(".scroll-cue");
+    let ticking = false;
+    const onScroll = () => {
+      ticking = false;
+      const k = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.55)));
+      heroText.style.opacity = (1 - k).toFixed(3);
+      if (cue) cue.style.visibility = k > 0.05 ? "hidden" : "";
+      heroDim.style.opacity = k.toFixed(3);
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    onScroll();
+  }
+
   // ---------------- Apparition au défilement ----------------
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
