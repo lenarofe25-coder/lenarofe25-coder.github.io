@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elsa &amp; Eitan · 12 juillet 2027</title>
+<meta name="description" content="Elsa & Eitan ont la joie de vous inviter à leur mariage, le lundi 12 juillet 2027 à l’InterContinental Paris Le Grand.">
+<meta name="theme-color" content="#f8f1e4">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Elsa & Eitan · 12 juillet 2027">
+<meta property="og:description" content="Vous êtes invités à notre mariage, à l’InterContinental Paris Le Grand.">
+<!-- Une fois en ligne sur Netlify, remplacer par l’adresse complète : https://VOTRE-SITE.netlify.app/assets/partage.jpg -->
+<meta property="og:image" content="assets/partage.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%237f1820'/%3E%3Ctext x='32' y='42' font-family='Georgia' font-style='italic' font-size='28' fill='%23e9c987' text-anchor='middle'%3EE%26E%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/great-vibes-latin-1402a2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/immersive.css">
+<link rel="preload" href="assets/salle/001.webp" as="image">
+</head>
+<body class="is-locked immersive">
+
+<!-- ============ ÉCRAN D'OUVERTURE : L'ENVELOPPE ============ -->
+<div class="opening" id="opening" role="dialog" aria-label="Ouvrir l’invitation">
+  <span class="bsd" lang="he" dir="rtl">בס״ד</span>
+  <div class="opening__inner">
+    <p class="opening__kicker">Une invitation pour vous</p>
+    <button class="envelope" id="openBtn" aria-label="Ouvrir l’invitation">
+      <span class="envelope__back"></span>
+      <span class="envelope__letter">
+        <span class="script">Elsa &amp; Eitan</span>
+        <span class="caps small">12 · 07 · 2027</span>
+      </span>
+      <span class="envelope__pocket"></span>
+      <span class="envelope__flap"></span>
+      <span class="seal" aria-hidden="true"><span>E<i>&amp;</i>E</span></span>
+    </button>
+    <p class="opening__hint">Touchez l’enveloppe pour l’ouvrir</p>
+    <p class="opening__sound">♪ avec le son, c’est encore mieux</p>
+  </div>
+</div>
+
+<!-- ============ MUSIQUE ============ -->
+<audio id="music" src="assets/musique.mp3" preload="auto" loop></audio>
+<button class="music-btn" id="musicBtn" aria-label="Couper la musique" aria-pressed="true" hidden>
+  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+</button>
+
+<canvas class="petals" id="petals" aria-hidden="true"></canvas>
+
+<!-- ============ DÉCOR : LA SALLE SE DESSINE AU DÉFILEMENT ============ -->
+<div class="stage" aria-hidden="true">
+  <div class="stage__backdrop"></div>
+  <div class="stage__frame">
+    <canvas class="stage__canvas" id="stage"></canvas>
+    <div class="stage__veil" id="veil"></div>
+  </div>
+</div>
+
+<main class="chapters">
+  <!-- 1. Les prénoms, sur le croquis -->
+  <section class="chapter chapter--intro" id="haut">
+    <span class="bsd bsd--intro" lang="he" dir="rtl">בס״ד</span>
+    <div class="intro">
+      <h1 class="intro__names script"><span class="intro__line">Elsa</span> <span class="intro__amp">&amp;</span> <span class="intro__line">Eitan</span></h1>
+      <p class="intro__he" lang="he" dir="rtl">אלזה <span>&amp;</span> איתן</p>
+      <p class="intro__date caps">12 · 07 · 2027</p>
+    </div>
+    <p class="intro__hint">Faites défiler<span aria-hidden="true"></span></p>
+  </section>
+
+  <!-- 2. La date -->
+  <section class="chapter" id="invitation">
+    <article class="card glass reveal">
+      <svg class="corner corner--tl" aria-hidden="true"><use href="#corner"/></svg>
+      <svg class="corner corner--tr" aria-hidden="true"><use href="#corner"/></svg>
+      <svg class="corner corner--bl" aria-hidden="true"><use href="#corner"/></svg>
+      <svg class="corner corner--br" aria-hidden="true"><use href="#corner"/></svg>
+      <h2 class="card__title script">Le grand jour</h2>
+      <svg class="divider" aria-hidden="true"><use href="#divider"/></svg>
+      <div class="when">
+        <p class="when__day caps">Lundi</p>
+        <p class="when__date"><span>12</span><em>juillet</em><span>2027</span></p>
+        <p class="when__hebrew" lang="he" dir="rtl">ז׳ בתמוז תשפ״ז</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- 3. Le lieu -->
+  <section class="chapter" id="lieu">
+    <article class="card glass reveal">
+      <p class="caps card__kicker">Sous la coupole de</p>
+      <p class="where caps">InterContinental<br>Paris Le Grand</p>
+      <p class="where__addr">2, rue Scribe · 75009 Paris</p>
+      <p class="place__metro">Métro Opéra · RER A Auber</p>
+      <div class="btns">
+          <a class="btn" id="mapsLink" target="_blank" rel="noopener">Google Maps</a>
+          <a class="btn" id="wazeLink" target="_blank" rel="noopener">Waze</a>
+          <a class="btn" id="appleLink" target="_blank" rel="noopener">Plans</a>
+        </div>
+    </article>
+  </section>
+
+  <!-- 4. Le programme -->
+  <section class="chapter" id="programme">
+    <article class="card glass reveal">
+      <h2 class="card__title card__title--sm script">Le programme</h2>
+      <ol class="timeline">
+      <li class="reveal">
+        <span class="timeline__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M8 14h32M10 14v26M38 14v26M8 14c4-5 10-7 16-7s12 2 16 7" /><path d="M14 14c0 3 2 5 5 5s5-2 5-5c0 3 2 5 5 5s5-2 5-5" /><path d="M24 30c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" /></svg>
+        </span>
+        <div>
+          <h3>Houppa</h3>
+          <p>Cérémonie religieuse sous la coupole</p>
+          <time>Horaire à venir</time>
+        </div>
+      </li>
+      <li class="reveal">
+        <span class="timeline__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M14 8h10l-1 10a4 4 0 0 1-8 0zM19 22v16M14 40h10" /><path d="M26 10h10l-1 10a4 4 0 0 1-8 0zM31 24v14M26 40h10" /><path d="M23 6l2-3M27 7l3-2" /></svg>
+        </span>
+        <div>
+          <h3>Cocktail</h3>
+          <p>Pour trinquer ensemble</p>
+          <time>Horaire à venir</time>
+        </div>
+      </li>
+      <li class="reveal">
+        <span class="timeline__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M24 6v6M20 12h8M14 18c0-3 4-6 10-6s10 3 10 6" /><path d="M10 18h28l-3 6H13z" /><path d="M16 24v4M24 24v8M32 24v4" /><circle cx="16" cy="31" r="2" /><circle cx="24" cy="35" r="2" /><circle cx="32" cy="31" r="2" /><path d="M8 42h32" /></svg>
+        </span>
+        <div>
+          <h3>Dîner &amp; soirée</h3>
+          <p>Pour célébrer jusqu’au bout de la nuit</p>
+          <time>Horaire à venir</time>
+        </div>
+      </li>
+    </ol>
+    </article>
+  </section>
+
+  <!-- 5. Le compte à rebours -->
+  <section class="chapter" id="compte">
+    <article class="card glass card--slim reveal">
+      <h2 class="card__title card__title--sm script">Plus que</h2>
+      <div class="countdown reveal" id="countdown" aria-live="off">
+      <div><b data-k="d">000</b><span>jours</span></div>
+      <div><b data-k="h">00</b><span>heures</span></div>
+      <div><b data-k="m">00</b><span>minutes</span></div>
+      <div><b data-k="s">00</b><span>secondes</span></div>
+    </div>
+      <p class="countdown__after">avant le grand jour</p>
+      <div class="cal">
+        <button class="btn btn--solid" id="icsBtn">Ajouter à mon calendrier</button>
+        <a class="btn btn--ghost" id="gcalLink" target="_blank" rel="noopener">Google Agenda</a>
+      </div>
+    </article>
+  </section>
+
+  <!-- 6. Le couple apparaît : on laisse l'illustration respirer -->
+  <section class="chapter chapter--couple" id="couple">
+    <p class="couple-quote reveal"><span lang="he" dir="rtl">אני לדודי ודודי לי</span><em>« Je suis à mon bien-aimé et mon bien-aimé est à moi »</em></p>
+  </section>
+
+  <!-- 7. La réponse -->
+  <section class="chapter chapter--rsvp" id="rsvp">
+    <h2 class="title reveal"><span class="script">Votre réponse</span><small class="caps">Merci de nous répondre</small></h2>
+    <form class="rsvp card card--plain reveal" id="rsvpForm" name="rsvp" method="POST" data-netlify="true" netlify-honeypot="site-web">
+      <input type="hidden" name="form-name" value="rsvp">
+      <p class="hp"><label>Ne pas remplir <input name="site-web" tabindex="-1" autocomplete="off"></label></p>
+
+      <label class="field">
+        <span>Nom et prénom</span>
+        <input name="nom" required autocomplete="name" placeholder="Ex. Sarah et David Cohen">
+      </label>
+
+      <fieldset class="field choice">
+        <legend>Serez-vous des nôtres&nbsp;?</legend>
+        <label><input type="radio" name="presence" value="Oui, avec joie" required><span>Oui, avec joie</span></label>
+        <label><input type="radio" name="presence" value="Non, avec regret"><span>Non, avec regret</span></label>
+      </fieldset>
+
+      <label class="field" id="guestsField">
+        <span>Nombre de personnes</span>
+        <select name="personnes">
+          <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Téléphone <em>(facultatif)</em></span>
+        <input name="telephone" type="tel" autocomplete="tel" inputmode="tel">
+      </label>
+
+      <label class="field">
+        <span>Un petit mot pour les mariés <em>(facultatif)</em></span>
+        <textarea name="message" rows="3"></textarea>
+      </label>
+
+      <button class="btn btn--solid btn--wide" type="submit">Envoyer ma réponse</button>
+      <p class="form-status" id="formStatus" role="status"></p>
+    </form>
+  </section>
+
+  <footer class="footer">
+    <div class="monogram reveal" aria-hidden="true"><span>E</span><i>&amp;</i><span>E</span></div>
+    <p class="caps footer__date reveal">12 · 07 · 2027 · Paris</p>
+  </footer>
+</main>
+
+<!-- ============ ORNEMENTS SVG ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9b46a"/><stop offset=".5" stop-color="#a87b2f"/><stop offset="1" stop-color="#cfa75b"/>
+    </linearGradient>
+    <symbol id="corner" viewBox="0 0 100 100">
+      <g fill="none" stroke="url(#gold)" stroke-width="1.4" stroke-linecap="round">
+        <path d="M4 96V30C4 14 14 4 30 4h66"/>
+        <path d="M12 96V34c0-12 10-22 22-22h62" opacity=".55"/>
+        <path d="M22 40c6-14 20-18 30-12-10 0-17 5-20 14"/>
+        <path d="M40 22c14-6 18 8 12 14"/>
+        <path d="M22 40c-2 8 2 14 8 16"/>
+      </g>
+      <g fill="url(#gold)">
+        <path d="M30 30c5-1 9 3 8 8-5 1-9-3-8-8z"/>
+        <path d="M46 16c4 2 5 6 3 9-4-2-5-6-3-9z"/>
+        <path d="M16 46c2 4 6 5 9 3-2-4-6-5-9-3z"/>
+        <circle cx="4" cy="96" r="1.8"/><circle cx="96" cy="4" r="1.8"/>
+      </g>
+    </symbol>
+    <symbol id="divider" viewBox="0 0 240 24">
+      <g fill="none" stroke="url(#gold)" stroke-width="1" stroke-linecap="round">
+        <path d="M6 12h84"/><path d="M150 12h84"/>
+        <path d="M90 12c8 0 12-8 20-8-6 3-6 13 0 16-8 0-12-8-20-8z"/>
+        <path d="M150 12c-8 0-12-8-20-8 6 3 6 13 0 16 8 0 12-8 20-8z"/>
+      </g>
+      <path d="M120 5l5 7-5 7-5-7z" fill="url(#gold)"/>
+      <circle cx="6" cy="12" r="1.6" fill="#b88a3e"/><circle cx="234" cy="12" r="1.6" fill="#b88a3e"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script src="assets/config.js"></script>
+<script src="assets/app.js" defer></script>
+<script src="assets/immersive.js" defer></script>
+</body>
+</html>

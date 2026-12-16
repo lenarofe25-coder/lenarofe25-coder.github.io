@@ -52,13 +52,15 @@
   });
 
   // ---------------- Enveloppe ----------------
+  // Déroulé : sceau (0 s) → rabat (0,35 s) → la carte sort (1,2 s → 3 s) → on la lit → fondu (4,6 s).
   const opening = $("#opening");
   const hero = $("#hero");
   const video = $("#heroVideo");
+  const OPEN_FADE = reduceMotion ? 50 : 4600;
   let opened = false;
 
   function finishHero() {
-    if (hero.classList.contains("is-done")) return;
+    if (!hero || hero.classList.contains("is-done")) return;
     hero.classList.add("is-done");
     petals.start();
   }
@@ -69,19 +71,23 @@
     playMusic();
     musicBtn.hidden = false;
     opening.classList.add("is-open");
-    // La vidéo démarre pendant que l'enveloppe s'efface (geste utilisateur : lecture autorisée).
-    video.play().catch(finishHero);
+    // La vidéo est lancée tout de suite (geste de l'utilisateur, lecture autorisée sur iPhone) puis mise
+    // en pause : elle repart au moment où l'enveloppe s'efface, pour qu'on voie bien la salle se dessiner.
+    if (video) video.play().then(() => { video.pause(); video.currentTime = 0; }, finishHero);
     setTimeout(() => {
       opening.classList.add("is-gone");
       document.body.classList.remove("is-locked");
-    }, reduceMotion ? 50 : 1700);
-    setTimeout(() => opening.remove(), 3200);
+      if (video) video.play().catch(finishHero);
+      document.dispatchEvent(new CustomEvent("invitation:open"));
+    }, OPEN_FADE);
+    setTimeout(() => opening.remove(), OPEN_FADE + 1800);
   }
   $("#openBtn").addEventListener("click", openInvitation);
-  video.addEventListener("ended", finishHero);
-  video.addEventListener("error", finishHero);
-  $("#skipBtn").addEventListener("click", () => { video.pause(); finishHero(); });
-  if (reduceMotion) video.removeAttribute("autoplay");
+  if (video) {
+    video.addEventListener("ended", finishHero);
+    video.addEventListener("error", finishHero);
+    $("#skipBtn").addEventListener("click", () => { video.pause(); finishHero(); });
+  }
 
   // ---------------- Apparition au défilement ----------------
   const io = new IntersectionObserver((entries) => {
@@ -235,4 +241,5 @@
       },
     };
   })();
+  window.__petals = petals;
 })();

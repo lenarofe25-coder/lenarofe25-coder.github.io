@@ -1,0 +1,89 @@
+/* Version immersive : l'illustration reste en fond et se dessine au fil du défilement. */
+
+.immersive { background: #efe4cf; }
+
+/* ---- Décor fixe ---- */
+.stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+.stage__backdrop {
+  position: absolute; inset: -40px;
+  background: url("salle.jpg") center / cover;
+  filter: blur(30px) saturate(1.05); opacity: .5; transform: scale(1.1);
+}
+.stage__frame {
+  position: relative; height: 100%; margin: 0 auto;
+  width: min(100%, calc(100lvh * .5625));
+  box-shadow: 0 0 90px rgba(90, 60, 20, .25);
+  background: #fbf7ef;
+}
+.stage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(248, 241, 228, .2), rgba(248, 241, 228, .85)); opacity: 0; }
+
+/* ---- Contenu par-dessus ---- */
+.chapters { position: relative; z-index: 1; }
+.chapter {
+  min-height: 105svh; padding: 18svh 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.chapter > * { width: 100%; max-width: 420px; }
+
+/* Ouverture : les prénoms sur le croquis */
+.chapter--intro { min-height: 100svh; padding-top: 0; padding-bottom: 0; justify-content: flex-start; position: relative; }
+.bsd--intro { position: absolute; color: var(--gold-deep); }
+.intro { margin-top: 15svh; text-align: center; }
+.intro > * { opacity: 0; transform: translateY(14px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); }
+.is-opened .intro > * { opacity: 1; transform: none; }
+.is-opened .intro > :nth-child(2) { transition-delay: .5s; }
+.is-opened .intro > :nth-child(3) { transition-delay: .9s; }
+.intro__names { margin: 0; font-size: clamp(3.6rem, 17vw, 5.2rem); line-height: 1; color: var(--gold-deep); text-shadow: 0 0 22px rgba(255, 253, 248, .95), 0 0 6px rgba(255, 253, 248, .9); }
+.intro__line { white-space: nowrap; }
+.intro__amp { font-size: .7em; color: var(--rose); }
+.intro__he { margin: 8px 0 0; font-size: 1.6rem; color: var(--ink); text-shadow: 0 0 14px rgba(255, 253, 248, 1); }
+.intro__he span { font-family: var(--serif); }
+.intro__date { margin: 16px 0 0; font-size: .9rem; color: var(--ink-soft); text-shadow: 0 0 10px #fff; }
+.intro__hint {
+  position: absolute; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); margin: 0;
+  text-align: center; font-size: .7rem; letter-spacing: .24em; text-transform: uppercase; color: var(--gold-deep);
+  opacity: 0; transition: opacity 1s 1.6s;
+}
+.is-opened .intro__hint { opacity: 1; }
+.intro__hint span { display: block; width: 1px; height: 34px; margin: 10px auto 0; background: linear-gradient(var(--gold), transparent); animation: drip 2s ease-in-out infinite; transform-origin: top; }
+@keyframes drip { 0% { transform: scaleY(0); opacity: 1; } 70% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* Cartes « papier glacé » */
+.glass {
+  background: rgba(255, 253, 248, .9);
+  backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  padding: 44px 26px 40px;
+  box-shadow: 0 30px 60px -30px rgba(70, 40, 10, .55);
+}
+.card--slim { padding: 34px 18px 30px; }
+.card__title--sm { font-size: clamp(2.6rem, 11vw, 3.2rem); margin-bottom: 18px; }
+.card__kicker { margin: 0 0 10px; font-size: .7rem; color: var(--ink-soft); }
+.glass .where { font-size: 1.05rem; line-height: 1.7; }
+.glass .where__addr { font-size: 1.15rem; }
+.glass .place__metro { margin: 4px 0 22px; }
+.glass .timeline { text-align: left; }
+.glass .timeline li { padding: 10px 0; }
+.glass .timeline__icon { box-shadow: 0 0 0 6px rgba(255, 253, 248, .95); }
+.glass .countdown { gap: 6px; }
+.glass .countdown div { padding: 14px 2px 10px; }
+.glass .cal { margin-top: 20px; }
+
+/* Le couple apparaît : rien devant l'illustration, juste une citation en bas */
+.chapter--couple { min-height: 190svh; justify-content: flex-end; padding-bottom: 8svh; }
+.couple-quote {
+  margin: 0; text-align: center; padding: 16px 18px; border-radius: 14px;
+  background: rgba(255, 253, 248, .82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.couple-quote span { display: block; font-size: 1.35rem; color: var(--gold-deep); }
+.couple-quote em { display: block; margin-top: 4px; font-size: .92rem; color: var(--ink-soft); }
+
+.chapter--rsvp { min-height: auto; padding-top: 14svh; padding-bottom: 4svh; }
+.chapter--rsvp .title .script, .chapter--rsvp .title small { text-shadow: 0 0 18px rgba(255, 253, 248, .95); }
+.chapter--rsvp .rsvp { background: rgba(255, 253, 248, .94); }
+.immersive .footer { position: relative; }
+.immersive .monogram { background: rgba(255, 253, 248, .85); }
+
+@media (min-width: 700px) {
+  .chapter > * { max-width: 460px; }
+}
