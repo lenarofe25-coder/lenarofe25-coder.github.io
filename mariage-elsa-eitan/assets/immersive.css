@@ -16,6 +16,12 @@
   background: #fbf7ef;
 }
 .stage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage__shade { /* assombrissement chaud quand du texte est posé sur l'illustration */
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 70% at 50% 50%, rgba(52, 28, 8, .5), rgba(52, 28, 8, .3) 70%, rgba(52, 28, 8, .12)),
+    linear-gradient(rgba(52, 28, 8, .2), rgba(52, 28, 8, .2));
+}
 .stage__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(248, 241, 228, .2), rgba(248, 241, 228, .85)); opacity: 0; }
 
 /* ---- Contenu par-dessus ---- */
@@ -49,37 +55,69 @@
 .intro__hint span { display: block; width: 1px; height: 34px; margin: 10px auto 0; background: linear-gradient(var(--gold), transparent); animation: drip 2s ease-in-out infinite; transform-origin: top; }
 @keyframes drip { 0% { transform: scaleY(0); opacity: 1; } 70% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
-/* Cartes « papier glacé » */
+/* Texte posé directement sur l'illustration (plus de cartes blanches) :
+   lettres claires et une ombre douce derrière, comme le titre de la première version. */
 .glass {
-  background: rgba(255, 253, 248, .9);
-  backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
-  padding: 44px 26px 40px;
-  box-shadow: 0 30px 60px -30px rgba(70, 40, 10, .55);
+  position: relative; isolation: isolate;
+  background: none; border: 0; outline: 0; box-shadow: none;
+  padding: 30px 8px;
+  color: #fff8e9;
+  text-shadow: 0 1px 2px rgba(40, 22, 6, .6), 0 2px 16px rgba(40, 22, 6, .7);
 }
-.card--slim { padding: 34px 18px 30px; }
-.card__title--sm { font-size: clamp(2.6rem, 11vw, 3.2rem); margin-bottom: 18px; }
-.card__kicker { margin: 0 0 10px; font-size: .7rem; color: var(--ink-soft); }
+.glass .corner { display: none; }
+.glass .card__title { color: #fff8e9; }
+.glass .essentiel__kicker, .glass .card__kicker { color: #f3dfb4; }
+.glass .divider { filter: brightness(1.35) drop-shadow(0 1px 3px rgba(40, 22, 6, .5)); }
+.glass .when__day, .glass .when__hebrew, .glass .place__metro { color: #f6e9cf; }
+.glass .when__date span { border-color: rgba(255, 240, 210, .55); }
+.glass .when__date em { color: #ffd9a8; }
+.glass .when__date span, .glass .where, .glass .where__addr { color: #fff8e9; }
+.card__kicker { margin: 0 0 10px; font-size: .7rem; }
+.card__title--sm { font-size: clamp(2.8rem, 12vw, 3.4rem); margin-bottom: 18px; }
 .glass .where { font-size: 1.05rem; line-height: 1.7; }
 .glass .where__addr { font-size: 1.15rem; }
-.glass .place__metro { margin: 4px 0 22px; }
+.glass .place__metro { margin: 4px 0 20px; }
+
+/* Compte à rebours en verre dépoli */
+.glass .countdown { gap: 8px; }
+.glass .countdown div {
+  padding: 14px 2px 10px;
+  background: rgba(255, 248, 233, .16); border: 1px solid rgba(255, 240, 210, .45);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.glass .countdown b { color: #fff8e9; }
+.glass .countdown span { color: #f3dfb4; }
+
+/* Boutons clairs sur l'image */
+.glass .btn {
+  color: #fff8e9; border-color: rgba(255, 240, 210, .75); text-shadow: none;
+  background: rgba(255, 248, 233, .12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.glass .btn:hover { background: rgba(255, 248, 233, .25); }
+.glass .btn--solid { background: linear-gradient(135deg, #d6b067, #a87b2f); border-color: transparent; }
+.glass .cal { margin-top: 14px; }
+
+/* Programme */
 .glass .timeline { text-align: left; }
+.glass .timeline::before { background: linear-gradient(transparent, rgba(255, 240, 210, .7), transparent); }
 .glass .timeline li { padding: 10px 0; }
-.glass .timeline__icon { box-shadow: 0 0 0 6px rgba(255, 253, 248, .95); }
-.glass .countdown { gap: 6px; }
-.glass .countdown div { padding: 14px 2px 10px; }
-.glass .cal { margin-top: 20px; }
+.glass .timeline__icon { background: rgba(255, 248, 233, .16); border-color: rgba(255, 240, 210, .6); box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.glass .timeline__icon svg { stroke: #fff8e9; }
+.glass .timeline h3 { color: #fff8e9; }
+.glass .timeline p { color: #f6e9cf; }
+.glass .timeline time { color: #ffe4bd; font-weight: 600; }
 
 /* Le couple apparaît : rien devant l'illustration, juste une citation en bas */
 .chapter--couple { min-height: 135svh; justify-content: flex-end; padding-bottom: 8svh; }
 .couple-quote {
   margin: 0; text-align: center; padding: 16px 18px; border-radius: 14px;
-  background: rgba(255, 253, 248, .82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: radial-gradient(closest-side, rgba(48, 26, 8, .5), transparent); text-shadow: 0 2px 14px rgba(40, 22, 6, .6);
 }
-.couple-quote span { display: block; font-size: 1.35rem; color: var(--gold-deep); }
+.couple-quote span { display: block; font-size: 1.5rem; color: #fff8e9; }
 .couple-quote em { display: block; margin-top: 4px; font-size: .92rem; color: var(--ink-soft); }
 
 .chapter--rsvp { min-height: auto; padding-top: 14svh; padding-bottom: 4svh; }
-.chapter--rsvp .title .script, .chapter--rsvp .title small { text-shadow: 0 0 18px rgba(255, 253, 248, .95); }
+.chapter--rsvp .title .script, .chapter--rsvp .title small { color: #fff8e9; text-shadow: 0 1px 2px rgba(40, 22, 6, .6), 0 2px 16px rgba(40, 22, 6, .75); }
 .chapter--rsvp .rsvp { background: rgba(255, 253, 248, .94); }
 .immersive .footer { position: relative; }
 .immersive .monogram { background: rgba(255, 253, 248, .85); }

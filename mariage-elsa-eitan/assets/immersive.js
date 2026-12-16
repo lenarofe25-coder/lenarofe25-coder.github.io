@@ -1,10 +1,12 @@
 /* Version immersive : la salle se dessine au rythme du défilement (séquence d'images sur un canvas). */
 (() => {
   "use strict";
-  const COUNT = 194;                      // images assets/salle/001.webp → 194.webp (10 images/s de la vidéo)
+  const COUNT = 97;                       // images assets/salle/001.webp → 097.webp (5 images/s, nettes, agrandies par IA)
   const src = (i) => `assets/salle/${String(i + 1).padStart(3, "0")}.webp`;
   const canvas = document.getElementById("stage");
   const veil = document.getElementById("veil");
+  const shade = document.getElementById("shade");
+  const texts = [...document.querySelectorAll(".glass")];
   const ctx = canvas.getContext("2d");
   const frames = new Array(COUNT);
 
@@ -43,6 +45,7 @@
   }
 
   function cover(img, alpha) {
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
     const w = img.naturalWidth * s, h = img.naturalHeight * s;
     ctx.globalAlpha = alpha;
@@ -74,7 +77,22 @@
     veil.style.opacity = Math.min(1, after).toFixed(3);
   }
 
+  // L'illustration s'assombrit doucement quand un bloc de texte passe devant, puis s'éclaircit.
+  let shadeNow = 0;
+  function updateShade() {
+    const vh = innerHeight;
+    let v = 0;
+    for (const el of texts) {
+      const r = el.getBoundingClientRect();
+      const overlap = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      if (overlap > 0) v = Math.max(v, Math.min(1, overlap / (Math.min(r.height, vh) * 0.6)));
+    }
+    shadeNow += (v - shadeNow) * 0.15;
+    shade.style.opacity = shadeNow.toFixed(3);
+  }
+
   function frame() {
+    updateShade();
     const t = target();
     // Petite inertie : l'image suit le doigt en douceur, sans à-coups.
     const d = t - shown;
