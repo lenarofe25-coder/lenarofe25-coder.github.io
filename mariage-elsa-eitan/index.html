@@ -15,8 +15,10 @@
 <link rel="preload" href="assets/fonts/great-vibes-latin-1402a2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/immersive.css">
+<link rel="preload" href="assets/salle/001.webp" as="image">
 </head>
-<body class="is-locked">
+<body class="is-locked immersive">
 
 <!-- ============ ÉCRAN D'OUVERTURE : L'ENVELOPPE ============ -->
 <div class="opening" id="opening" role="dialog" aria-label="Ouvrir l’invitation">
@@ -46,38 +48,36 @@
 
 <canvas class="petals" id="petals" aria-hidden="true"></canvas>
 
-<main>
-  <!-- La salle reste en fond (sticky) pendant que la date, le lieu et le programme passent par-dessus -->
-  <div class="scene">
-  <!-- ============ HERO : LA SALLE QUI SE DESSINE ============ -->
-  <section class="hero" id="hero">
-    <div class="hero__backdrop" aria-hidden="true"></div>
-    <div class="hero__frame">
-      <video class="hero__video" id="heroVideo" src="assets/ouverture.mp4" poster="assets/poster.jpg" muted playsinline preload="auto"></video>
-      <img class="hero__still" id="heroStill" src="assets/salle.jpg" alt="Illustration de la salle de l’InterContinental Paris Le Grand : sous la coupole dorée, Elsa et Eitan sous la houppa.">
-      <div class="hero__shade" aria-hidden="true"></div>
-      <div class="hero__dim" id="heroDim" aria-hidden="true"></div>
-      <div class="hero__veil" id="heroVeil" aria-hidden="true"></div>
-      <div class="hero__text" id="heroText">
-        <p class="hero__kicker">Nous nous marions</p>
-        <h1 class="hero__names script">Elsa <span>&amp;</span> Eitan</h1>
-        <p class="hero__hebrew" lang="he" dir="rtl">אלזה <span>&amp;</span> איתן</p>
-        <p class="hero__date caps">12 juillet 2027</p>
-        <p class="hero__place">Paris</p>
-      </div>
-      <span class="bsd bsd--hero" lang="he" dir="rtl">בס״ד</span>
-      <button class="skip" id="skipBtn">Passer ›</button>
-      <a class="scroll-cue" href="#invitation" aria-label="Découvrir l’invitation"><span></span></a>
+<!-- ============ DÉCOR : LA SALLE SE DESSINE AU DÉFILEMENT ============ -->
+<div class="stage" aria-hidden="true">
+  <div class="stage__backdrop"></div>
+  <div class="stage__frame">
+    <canvas class="stage__canvas" id="stage"></canvas>
+    <div class="stage__shade" id="shade"></div>
+    <div class="stage__veil" id="veil"></div>
+  </div>
+</div>
+
+<main class="chapters">
+  <!-- 1. Les prénoms, sur le croquis -->
+  <section class="chapter chapter--intro" id="haut">
+    <span class="bsd bsd--intro" lang="he" dir="rtl">בס״ד</span>
+    <div class="intro">
+      <h1 class="intro__names script"><span class="intro__line">Elsa</span> <span class="intro__amp">&amp;</span> <span class="intro__line">Eitan</span></h1>
+      <p class="intro__he" lang="he" dir="rtl">אלזה <span>&amp;</span> איתן</p>
+      <p class="intro__date caps">12 · 07 · 2027</p>
     </div>
+    <p class="intro__hint">Faites défiler<span aria-hidden="true"></span></p>
   </section>
 
   <!-- ============ L'ESSENTIEL : COMPTE À REBOURS, DATE, LIEU ============ -->
-  <section class="section section--over" id="invitation">
+  <section class="chapter" id="invitation">
     <article class="card essentiel glass reveal">
       <svg class="corner corner--tl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--tr" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--bl" aria-hidden="true"><use href="#corner"/></svg>
       <svg class="corner corner--br" aria-hidden="true"><use href="#corner"/></svg>
+
       <p class="caps essentiel__kicker">Plus que</p>
       <div class="countdown" id="countdown" aria-live="off">
         <div><b data-k="d">000</b><span>jours</span></div>
@@ -111,11 +111,11 @@
     </article>
   </section>
 
-  <!-- ============ PROGRAMME ============ -->
-  <section class="section section--over" id="programme">
+  <!-- 4. Le programme -->
+  <section class="chapter" id="programme">
     <article class="card glass reveal">
-    <h2 class="card__title card__title--sm script">Le programme</h2>
-    <ol class="timeline">
+      <h2 class="card__title card__title--sm script">Le programme</h2>
+      <ol class="timeline">
       <li class="reveal">
         <span class="timeline__icon" aria-hidden="true">
           <svg viewBox="0 0 48 48"><path d="M8 14h32M10 14v26M38 14v26M8 14c4-5 10-7 16-7s12 2 16 7" /><path d="M14 14c0 3 2 5 5 5s5-2 5-5c0 3 2 5 5 5s5-2 5-5" /><path d="M24 30c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" /></svg>
@@ -149,12 +149,15 @@
     </ol>
     </article>
   </section>
-  </div>
 
-  <!-- ============ RSVP ============ -->
-  <section class="section" id="rsvp">
+  <!-- 6. Le couple apparaît : on laisse l'illustration respirer -->
+  <section class="chapter chapter--couple" id="couple">
+    <p class="couple-quote reveal"><span lang="he" dir="rtl">אני לדודי ודודי לי</span></p>
+  </section>
+
+  <!-- 7. La réponse -->
+  <section class="chapter chapter--rsvp" id="rsvp">
     <h2 class="title reveal"><span class="script">Votre réponse</span><small class="caps">Merci de nous répondre</small></h2>
-
     <form class="rsvp card card--plain reveal" id="rsvpForm" name="rsvp" method="POST" data-netlify="true" netlify-honeypot="site-web">
       <input type="hidden" name="form-name" value="rsvp">
       <p class="hp"><label>Ne pas remplir <input name="site-web" tabindex="-1" autocomplete="off"></label></p>
@@ -200,11 +203,9 @@
     </form>
   </section>
 
-  <!-- ============ FIN ============ -->
   <footer class="footer">
     <div class="monogram reveal" aria-hidden="true"><span>E</span><i>&amp;</i><span>E</span></div>
     <p class="footer__info reveal">Lundi 12 juillet 2027<br><span class="caps">InterContinental<br>Paris Le Grand</span><br>2, rue Scribe · 75009 Paris</p>
-    <p class="footer__quote reveal" lang="he" dir="rtl">אני לדודי ודודי לי</p>
   </footer>
 </main>
 
@@ -243,5 +244,6 @@
 
 <script src="assets/config.js"></script>
 <script src="assets/app.js" defer></script>
+<script src="assets/immersive.js" defer></script>
 </body>
 </html>

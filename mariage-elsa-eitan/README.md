@@ -2,11 +2,9 @@
 
 Site d'invitation : lundi 12 juillet 2027, InterContinental Paris Le Grand, 2 rue Scribe, 75009 Paris.
 
-Deux versions à comparer (mêmes réglages, même formulaire) :
-- `index.html` : version classique. L'enveloppe s'ouvre, la salle se dessine (vidéo), puis l'invitation défile.
-- `immersive.html` : version immersive. La salle reste en fond et se dessine au rythme du défilement
-  (séquence d'images `assets/salle/`, environ 9 Mo chargés progressivement).
-Une fois la version choisie, renommer le fichier retenu en `index.html`.
+Version retenue : la salle reste en fond et se dessine au rythme du défilement
+(séquence d'images `assets/salle/`, agrandie par IA, environ 10 Mo chargés progressivement).
+L'ancienne version « classique » reste disponible dans l'historique Git.
 
 Parcours : enveloppe à cacheter qui s'ouvre (démarre la musique), animation de la salle tirée du save the date,
 invitation (prénoms en français et en hébreu), compte à rebours, programme, lieu (itinéraires, calendrier) et
@@ -24,8 +22,9 @@ formulaire de réponse.
 - Musique : remplacer `assets/musique.mp3` (même nom) ou changer l'attribut `src` de `<audio id="music">`.
 
 ## Mettre en ligne sur Netlify
-1. Sur app.netlify.com : « Add new site » → « Deploy manually », glisser le dossier `mariage-elsa-eitan`.
-   (Ou relier le dépôt GitHub avec « Base directory » = `mariage-elsa-eitan`.)
+1. Sur app.netlify.com : « Add new project » → « Import an existing project » → GitHub → ce dépôt,
+   branche de travail, « Base directory » = `mariage-elsa-eitan`, commande de build vide, « Publish directory » = `mariage-elsa-eitan`.
+   (Depuis un ordinateur, on peut aussi glisser le dossier sur app.netlify.com/drop.)
 2. Site configuration → Forms → activer la détection des formulaires, puis redéployer : les réponses
    arrivent dans l'onglet Forms (notifications e-mail possibles).
 3. Remplacer `assets/partage.jpg` dans la balise `og:image` par l'adresse complète du site pour l'aperçu WhatsApp.
